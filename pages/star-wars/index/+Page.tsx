@@ -266,7 +266,7 @@ export default function Page() {
                     {/* Skeleton cards that match the exact size of real cards */}
                     {[...Array(3)].map((_, i) => (
                       <Card
-                        key={`skeleton-${i}`}
+                        key={`skeleton-${Date.now()}-${i}`}
                         shadow="sm"
                         padding="lg"
                         radius="md"
