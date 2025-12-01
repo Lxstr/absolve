@@ -16,6 +16,16 @@ export default defineConfig({
     tailwindcss(),
   ],
 
+  server: {
+    proxy: {
+      "/api/audiobookshelf": {
+        target: "http://192.168.4.109:3333",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/audiobookshelf/, "/audiobookshelf"),
+      },
+    },
+  },
+
   build: {
     sourcemap: true,
   },
