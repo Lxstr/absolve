@@ -209,8 +209,8 @@ export default function Page() {
   return (
     <Container size="md">
       <Stack gap="md" className="md:px-12 md:py-6">
-        <Group align="center" justify="center" gap="xl">
-          <Box style={{ flexShrink: 1 }} maw="430px">
+        <Group align="top" justify="center" gap="xl">
+          <Box style={{ flex: 1 }} maw="430px" miw="330px">
             <Stack gap="md">
               <Skeleton visible={isLoadingState}>
                 <Image
@@ -326,7 +326,7 @@ export default function Page() {
               )}
             </Stack>
           </Box>
-          <Stack gap="sm" style={{ flex: 1 }}>
+          <Stack gap="sm" style={{ flex: 1 }} miw="330px">
             <Paper p="0">
               <Stack gap="sm">
                 {isLoadingState ? (
@@ -345,7 +345,7 @@ export default function Page() {
                       {book?.title && (
                         <Table.Tr>
                           <Table.Td style={{ minWidth: "120px" }}>
-                            <Text size="sm" tt="uppercase" fw={400} c="dimmed">
+                            <Text size="sm" tt="uppercase" fw={400} c="dark.3">
                               Title
                             </Text>
                           </Table.Td>
@@ -358,7 +358,7 @@ export default function Page() {
                       {book?.subtitle && (
                         <Table.Tr>
                           <Table.Td style={{ minWidth: "120px" }}>
-                            <Text size="sm" tt="uppercase" fw={400} c="dimmed">
+                            <Text size="sm" tt="uppercase" fw={400} c="dark.3">
                               Subtitle
                             </Text>
                           </Table.Td>
@@ -371,7 +371,7 @@ export default function Page() {
                       {book?.author && (
                         <Table.Tr>
                           <Table.Td style={{ minWidth: "120px" }}>
-                            <Text size="sm" tt="uppercase" fw={400} c="dimmed">
+                            <Text size="sm" tt="uppercase" fw={400} c="dark.3">
                               Author
                             </Text>
                           </Table.Td>
@@ -384,7 +384,7 @@ export default function Page() {
                       {book?.series && book.seriesNumber && (
                         <Table.Tr>
                           <Table.Td style={{ minWidth: "120px" }}>
-                            <Text size="sm" tt="uppercase" fw={400} c="dimmed">
+                            <Text size="sm" tt="uppercase" fw={400} c="dark.3">
                               Series
                             </Text>
                           </Table.Td>
@@ -399,7 +399,7 @@ export default function Page() {
                       {book?.authors && book.authors.length > 1 && (
                         <Table.Tr>
                           <Table.Td style={{ minWidth: "120px" }}>
-                            <Text size="sm" tt="uppercase" fw={400} c="dimmed">
+                            <Text size="sm" tt="uppercase" fw={400} c="dark.3">
                               Authors
                             </Text>
                           </Table.Td>
@@ -417,7 +417,7 @@ export default function Page() {
                       {book?.narrators && book.narrators.length > 1 && (
                         <Table.Tr>
                           <Table.Td style={{ minWidth: "120px" }}>
-                            <Text size="sm" tt="uppercase" fw={400} c="dimmed">
+                            <Text size="sm" tt="uppercase" fw={400} c="dark.3">
                               Narrators
                             </Text>
                           </Table.Td>
@@ -436,7 +436,7 @@ export default function Page() {
                                 size="sm"
                                 tt="uppercase"
                                 fw={400}
-                                c="dimmed"
+                                c="dark.3"
                               >
                                 Narrator
                               </Text>
@@ -450,7 +450,7 @@ export default function Page() {
                       {book?.duration && (
                         <Table.Tr>
                           <Table.Td style={{ minWidth: "120px" }}>
-                            <Text size="sm" tt="uppercase" fw={400} c="dimmed">
+                            <Text size="sm" tt="uppercase" fw={400} c="dark.3">
                               Duration
                             </Text>
                           </Table.Td>
@@ -465,7 +465,7 @@ export default function Page() {
                       {book?.publishedYear && (
                         <Table.Tr>
                           <Table.Td style={{ minWidth: "120px" }}>
-                            <Text size="sm" tt="uppercase" fw={400} c="dimmed">
+                            <Text size="sm" tt="uppercase" fw={400} c="dark.3">
                               Publish Year
                             </Text>
                           </Table.Td>
@@ -478,7 +478,7 @@ export default function Page() {
                       {book?.publisher && (
                         <Table.Tr>
                           <Table.Td style={{ minWidth: "120px" }}>
-                            <Text size="sm" tt="uppercase" fw={400} c="dimmed">
+                            <Text size="sm" tt="uppercase" fw={400} c="dark.3">
                               Publisher
                             </Text>
                           </Table.Td>
@@ -491,7 +491,7 @@ export default function Page() {
                       {book?.language && (
                         <Table.Tr>
                           <Table.Td style={{ minWidth: "120px" }}>
-                            <Text size="sm" tt="uppercase" fw={400} c="dimmed">
+                            <Text size="sm" tt="uppercase" fw={400} c="dark.3">
                               Language
                             </Text>
                           </Table.Td>
@@ -504,7 +504,7 @@ export default function Page() {
                       {book?.size && (
                         <Table.Tr>
                           <Table.Td style={{ minWidth: "120px" }}>
-                            <Text size="sm" tt="uppercase" fw={400} c="dimmed">
+                            <Text size="sm" tt="uppercase" fw={400} c="dark.3">
                               Size
                             </Text>
                           </Table.Td>
@@ -517,7 +517,7 @@ export default function Page() {
                       {book?.genres && book.genres.length > 0 && (
                         <Table.Tr>
                           <Table.Td style={{ minWidth: "120px" }}>
-                            <Text size="sm" tt="uppercase" fw={400} c="dimmed">
+                            <Text size="sm" tt="uppercase" fw={400} c="dark.3">
                               Genres
                             </Text>
                           </Table.Td>
@@ -530,7 +530,7 @@ export default function Page() {
                       {book?.tags && book.tags.length > 0 && (
                         <Table.Tr>
                           <Table.Td style={{ minWidth: "120px" }}>
-                            <Text size="sm" tt="uppercase" fw={450} c="dimmed">
+                            <Text size="sm" tt="uppercase" fw={450} c="dark.3">
                               Tags
                             </Text>
                           </Table.Td>

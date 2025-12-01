@@ -1,15 +1,6 @@
 import type { Book } from "./+data.js";
-import {
-  Card,
-  Image,
-  Text,
-  Title,
-  Alert,
-  Box,
-  Loader,
-  Center,
-  Skeleton,
-} from "@mantine/core";
+import { Text, Title, Alert, Box } from "@mantine/core";
+import { BookCard } from "../../components/BookCard.js";
 import { useEffect, useRef } from "react";
 import {
   useQuery,
@@ -246,7 +237,7 @@ export default function Page() {
   // Save scroll position to sessionStorage (throttled for performance)
   useEffect(() => {
     const container = scrollContainerRef.current;
-    if (!container) return;
+    if (!container || books.length === 0) return;
 
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     const handleScroll = () => {
@@ -270,7 +261,7 @@ export default function Page() {
         clearTimeout(timeoutId);
       }
     };
-  }, []);
+  }, [books.length]); // Re-attach when books change
 
   // Restore scroll position only on back navigation
   // On refresh/pull-to-refresh/initial load, scroll to start
@@ -289,24 +280,32 @@ export default function Page() {
         // Wait for content to render, including images
         const restoreScroll = () => {
           requestAnimationFrame(() => {
-            container.scrollLeft = Number(savedPosition);
+            if (container) {
+              container.scrollLeft = Number(savedPosition);
+            }
           });
         };
 
         // Try immediately
         restoreScroll();
 
-        // Also try after a short delay to account for image loading
-        const timeoutId = setTimeout(restoreScroll, 100);
+        // Also try after delays to account for layout and image loading
+        const timeoutId1 = setTimeout(restoreScroll, 100);
+        const timeoutId2 = setTimeout(restoreScroll, 300);
 
-        return () => clearTimeout(timeoutId);
+        return () => {
+          clearTimeout(timeoutId1);
+          clearTimeout(timeoutId2);
+        };
       }
     } else {
       // On refresh, pull-to-refresh, or initial load: clear and scroll to start
       hasRestoredScrollRef.current = true;
       sessionStorage.removeItem("indexScrollPosition");
       requestAnimationFrame(() => {
-        container.scrollLeft = 0;
+        if (container) {
+          container.scrollLeft = 0;
+        }
       });
     }
   }, [isLoading, books.length, pageContext.isBackwardNavigation]);
@@ -342,7 +341,7 @@ export default function Page() {
 
   return (
     <>
-      <Title order={1} mb="md">
+      <Title order={3} mb="md">
         Recent Books
       </Title>
       {error && (
@@ -359,11 +358,7 @@ export default function Page() {
           No books found. Please check your server connection and credentials.
         </Text>
       )}
-      {isLoading && books.length === 0 && (
-        <Center>
-          <Loader size="lg" />
-        </Center>
-      )}
+      {isLoading && books.length === 0 && <BookCard></BookCard>}
       {books.length > 0 && (
         <Box
           ref={scrollContainerRef}
@@ -371,6 +366,8 @@ export default function Page() {
             overflowX: "auto",
             overflowY: "hidden",
             paddingBottom: "1rem",
+            width: "100%",
+            WebkitOverflowScrolling: "touch",
           }}
         >
           <div
@@ -380,50 +377,12 @@ export default function Page() {
               gap: "1rem",
             }}
           >
-            {books.map(({ id, title, author, coverUrl }) => (
-              <Card
-                key={id}
-                // shadow="sm"
-                padding={0}
-                // radius="md"
-                // withBorder
-                style={{
-                  minWidth: "300px",
-                  maxWidth: "300px",
-                  flexShrink: 0,
-                  cursor: "pointer",
-                }}
-                onClick={() => navigate(`/book/${id}`)}
-              >
-                {coverUrl && (
-                  <Card.Section>
-                    <Skeleton visible={isLoading} height={300}>
-                      <Image
-                        radius="md"
-                        src={coverUrl}
-                        alt={`Cover for ${title}`}
-                        height={300}
-                        fit="cover"
-                        loading="lazy"
-                        style={{
-                          // Ensure images are cached by browser
-                          imageRendering: "auto",
-                        }}
-                      />
-                    </Skeleton>
-                  </Card.Section>
-                )}
-                <Card.Section py="xs" px={0}>
-                  <Title order={4} lineClamp={2}>
-                    {title}
-                  </Title>
-                  {author && (
-                    <Text size="sm" c="dimmed" lineClamp={1}>
-                      {author}
-                    </Text>
-                  )}
-                </Card.Section>
-              </Card>
+            {books.map((book) => (
+              <BookCard
+                key={book.id}
+                book={book}
+                onClick={() => navigate(`/book/${book.id}`)}
+              />
             ))}
             {/* Observer target for infinite scroll - use skeleton cards to prevent layout shift */}
             {hasNextPage && (
@@ -437,54 +396,7 @@ export default function Page() {
                     {/* Skeleton cards that match the exact size of real cards */}
                     {Array.from({ length: 3 }, (_, i) => {
                       const skeletonId = `skeleton-${data?.pages.length || 0}-${i}`;
-                      return (
-                        <Card
-                          key={skeletonId}
-                          shadow="sm"
-                          padding="lg"
-                          radius="md"
-                          withBorder
-                          style={{
-                            minWidth: "300px",
-                            maxWidth: "300px",
-                            flexShrink: 0,
-                            opacity: 0.5,
-                          }}
-                        >
-                          <Card.Section>
-                            <Box
-                              style={{
-                                height: "300px",
-                                backgroundColor: "var(--mantine-color-gray-2)",
-                                display: "flex",
-                                radius: "md",
-                                alignItems: "center",
-                                justifyContent: "center",
-                              }}
-                            >
-                              <Loader size="sm" />
-                            </Box>
-                          </Card.Section>
-                          <Card.Section p="md">
-                            <Box
-                              style={{
-                                height: "20px",
-                                backgroundColor: "var(--mantine-color-gray-2)",
-                                marginBottom: "8px",
-                                borderRadius: "4px",
-                              }}
-                            />
-                            <Box
-                              style={{
-                                height: "16px",
-                                backgroundColor: "var(--mantine-color-gray-2)",
-                                width: "60%",
-                                borderRadius: "4px",
-                              }}
-                            />
-                          </Card.Section>
-                        </Card>
-                      );
+                      return <BookCard key={skeletonId} />;
                     })}
                   </>
                 )}

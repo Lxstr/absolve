@@ -25,6 +25,11 @@ export function BottomTab({
   return (
     <UnstyledButton
       onClick={handleClick}
+      // color={
+      //   isActive
+      //     ? "var(--mantine-color-primary)"
+      //     : "var(--mantine-color-dimmed)"
+      // }
       style={{
         display: "flex",
         flexDirection: "column",
@@ -32,7 +37,7 @@ export function BottomTab({
         justifyContent: "center",
         textDecoration: "none",
         color: isActive
-          ? "var(--mantine-color-violet-6)"
+          ? "var(--mantine-color-primary)"
           : "var(--mantine-color-dimmed)",
         flex: 1,
         padding: "8px 4px",
@@ -50,11 +55,11 @@ export function BottomTab({
         width={20}
         height={20}
         mode="svg"
-        style={{
-          color: isActive
-            ? "var(--mantine-color-violet-6)"
-            : "var(--mantine-color-dimmed)",
-        }}
+        // style={{
+        //   color: isActive
+        //     ? "var(--mantine-color-primary)"
+        //     : "var(--mantine-color-dimmed)",
+        // }}
       />
       <Text size="xs" fw={isActive ? 600 : 400} ta="center" lineClamp={1}>
         {label}

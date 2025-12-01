@@ -19,6 +19,8 @@ export function Link({
     <NavLink
       href={href}
       label={label}
+      color="primary"
+      variant="subtle"
       active={isActive}
       leftSection={<Icon icon={icon} width={20} height={20} mode="svg" />}
     />
