@@ -5,6 +5,7 @@ export type Book = {
   author?: string;
   publishedYear?: string;
   coverUrl?: string;
+  updatedAt?: string;
 };
 
 export type Data = {
