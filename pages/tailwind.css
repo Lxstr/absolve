@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @layer base {
-  h1 {
+  /* h1 {
     @apply mb-4 text-4xl font-bold tracking-tight text-gray-900;
   }
   ul {
@@ -15,5 +15,14 @@
   }
   a {
     @apply text-blue-600 hover:text-pink-400 visited:text-blue-900;
-  }
+  } */
+}
+
+* {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
 }

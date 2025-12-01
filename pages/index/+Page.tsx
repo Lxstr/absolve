@@ -374,6 +374,7 @@ export default function Page() {
           }}
         >
           <div
+            className="hide-scrollbar"
             style={{
               display: "flex",
               gap: "1rem",

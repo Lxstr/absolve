@@ -92,7 +92,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               ))}
             </Stack>
           </AppShell.Navbar>
-          <AppShell.Main> {children} </AppShell.Main>
+          <AppShell.Main>{children}</AppShell.Main>
           <AppShell.Footer hiddenFrom="sm" p={0} withBorder>
             <Group justify="space-around" h="100%" gap={0}>
               {navLinks.map((link) => (
