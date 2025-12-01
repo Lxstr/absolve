@@ -260,57 +260,63 @@ export default function Page() {
             {/* Observer target for infinite scroll - use skeleton cards to prevent layout shift */}
             {hasMore && (
               <>
-                <div ref={observerTargetRef} style={{ minWidth: "1px", height: "1px" }} />
+                <div
+                  ref={observerTargetRef}
+                  style={{ minWidth: "1px", height: "1px" }}
+                />
                 {loading && (
                   <>
                     {/* Skeleton cards that match the exact size of real cards */}
-                    {[...Array(3)].map((_, i) => (
-                      <Card
-                        key={`skeleton-${Date.now()}-${i}`}
-                        shadow="sm"
-                        padding="lg"
-                        radius="md"
-                        withBorder
-                        style={{
-                          minWidth: "200px",
-                          maxWidth: "200px",
-                          flexShrink: 0,
-                          opacity: 0.5,
-                        }}
-                      >
-                        <Card.Section>
-                          <Box
-                            style={{
-                              height: "300px",
-                              backgroundColor: "var(--mantine-color-gray-2)",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                            }}
-                          >
-                            <Loader size="sm" />
-                          </Box>
-                        </Card.Section>
-                        <Card.Section p="md">
-                          <Box
-                            style={{
-                              height: "20px",
-                              backgroundColor: "var(--mantine-color-gray-2)",
-                              marginBottom: "8px",
-                              borderRadius: "4px",
-                            }}
-                          />
-                          <Box
-                            style={{
-                              height: "16px",
-                              backgroundColor: "var(--mantine-color-gray-2)",
-                              width: "60%",
-                              borderRadius: "4px",
-                            }}
-                          />
-                        </Card.Section>
-                      </Card>
-                    ))}
+                    {Array.from({ length: 3 }, (_, i) => {
+                      const skeletonId = `skeleton-${page}-${i}`;
+                      return (
+                        <Card
+                          key={skeletonId}
+                          shadow="sm"
+                          padding="lg"
+                          radius="md"
+                          withBorder
+                          style={{
+                            minWidth: "200px",
+                            maxWidth: "200px",
+                            flexShrink: 0,
+                            opacity: 0.5,
+                          }}
+                        >
+                          <Card.Section>
+                            <Box
+                              style={{
+                                height: "300px",
+                                backgroundColor: "var(--mantine-color-gray-2)",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                              }}
+                            >
+                              <Loader size="sm" />
+                            </Box>
+                          </Card.Section>
+                          <Card.Section p="md">
+                            <Box
+                              style={{
+                                height: "20px",
+                                backgroundColor: "var(--mantine-color-gray-2)",
+                                marginBottom: "8px",
+                                borderRadius: "4px",
+                              }}
+                            />
+                            <Box
+                              style={{
+                                height: "16px",
+                                backgroundColor: "var(--mantine-color-gray-2)",
+                                width: "60%",
+                                borderRadius: "4px",
+                              }}
+                            />
+                          </Card.Section>
+                        </Card>
+                      );
+                    })}
                   </>
                 )}
               </>
