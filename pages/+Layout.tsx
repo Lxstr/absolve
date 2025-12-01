@@ -23,6 +23,8 @@ function createQueryClient() {
         gcTime: 1000 * 60 * 10, // 10 minutes (formerly cacheTime)
         refetchOnWindowFocus: false,
         retry: 1,
+        // Handle 304 Not Modified responses gracefully
+        retryOnMount: false, // Don't retry if we get 304
       },
     },
   });
