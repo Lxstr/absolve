@@ -2,20 +2,40 @@ import { useData } from "vike-react/useData";
 import type { Data } from "./+data.js";
 
 export default function Page() {
-  const { movies } = useData<Data>();
+  const { books, error } = useData<Data>();
   return (
     <>
-      <h1>Star Wars Movies</h1>
-      <ol>
-        {movies.map(({ id, title, release_date }) => (
-          <li key={id}>
-            <a href={`/star-wars/${id}`}>{title}</a> ({release_date})
-          </li>
-        ))}
-      </ol>
-      <p>
-        Source: <a href="https://brillout.github.io/star-wars">brillout.github.io/star-wars</a>.
-      </p>
+      <h1>Recent Books</h1>
+      {error && (
+        <div
+          style={{
+            color: "red",
+            padding: "1rem",
+            background: "#fee",
+            border: "1px solid #fcc",
+          }}
+        >
+          <strong>Error:</strong> {error}
+          <br />
+          <small>Check the server console for more details.</small>
+        </div>
+      )}
+      {!error && books.length === 0 && (
+        <p>
+          No books found. Please check your server connection and credentials.
+        </p>
+      )}
+      {books.length > 0 && (
+        <ol>
+          {books.map(({ id, title, author, publishedYear }) => (
+            <li key={id}>
+              <strong>{title}</strong>
+              {author && ` by ${author}`}
+              {publishedYear && ` (${publishedYear})`}
+            </li>
+          ))}
+        </ol>
+      )}
     </>
   );
 }
