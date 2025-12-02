@@ -134,20 +134,23 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </a>
             </Group>
           </AppShell.Header>
-          <AppShell.Navbar p="md" visibleFrom="sm">
-            <Stack gap="xs">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  label={link.label}
-                  icon={link.icon}
-                />
-              ))}
-            </Stack>
-          </AppShell.Navbar>
+
           <div className="flex flex-col h-full">
-            <AppShell.Main>{children}</AppShell.Main>
+            <div className="flex h-100">
+              <AppShell.Navbar p="md" visibleFrom="sm" className="">
+                <Stack gap="xs">
+                  {navLinks.map((link) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      label={link.label}
+                      icon={link.icon}
+                    />
+                  ))}
+                </Stack>
+              </AppShell.Navbar>
+              <AppShell.Main>{children}</AppShell.Main>
+            </div>
             <AppShell.Footer hiddenFrom="sm" p={0} withBorder>
               <Group justify="space-around" h="100%" gap={0}>
                 {navLinks.map((link) => (

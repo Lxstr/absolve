@@ -36,3 +36,9 @@
 *::-webkit-scrollbar {
   display: none;
 }
+
+@media (max-width: 500px) {
+  .hidden-below-500 {
+    display: none !important;
+  }
+}

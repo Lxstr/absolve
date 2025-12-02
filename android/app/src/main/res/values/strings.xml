@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ABS Player</string>
+    <string name="title_activity_main">ABS Player</string>
+    <string name="package_name">com.absplayer.app</string>
+    <string name="custom_url_scheme">com.absplayer.app</string>
+</resources>

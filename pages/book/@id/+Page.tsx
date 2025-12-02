@@ -14,6 +14,7 @@ import {
   Typography,
   Container,
   Table,
+  Loader,
 } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { usePageContext } from "vike-react/usePageContext";
@@ -21,6 +22,7 @@ import DOMPurify from "dompurify";
 import { Icon } from "@iconify/react";
 import { useState, useEffect, useRef } from "react";
 import ColorThief from "colorthief";
+import { AbsAudioPlayer } from "../../../plugins/capacitor";
 
 // Hardcoded credentials - TODO: move to environment variables
 const USERNAME = "lex";
@@ -125,12 +127,14 @@ export default function Page() {
   const pageContext = usePageContext();
   const bookId = pageContext.routeParams?.id;
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isLoadingPlayback, setIsLoadingPlayback] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
   const [isDownloaded, setIsDownloaded] = useState(false);
   const [primaryColor, setPrimaryColor] = useState<string | null>(
     DEFAULT_BUTTON_COLOR,
   );
   const imageRef = useRef<HTMLImageElement>(null);
+  const playbackTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Authenticate - cached for 30 minutes
   const { data: token, error: authError } = useQuery({
@@ -170,6 +174,80 @@ export default function Page() {
   // Show loading skeleton if we're loading, fetching, or waiting for token
   const isLoadingState = isLoading || isFetching || !token || !book;
 
+  // // Store token in localStorage for plugin access
+  useEffect(() => {
+    if (token) {
+      localStorage.setItem("absToken", token);
+    }
+  }, [token]);
+
+  // Set up AbsAudioPlayer listeners
+  useEffect(() => {
+    let onPlayingUpdateListener: { remove: () => void } | null = null;
+    let onPlaybackClosedListener: { remove: () => void } | null = null;
+    let onPlaybackFailedListener: { remove: () => void } | null = null;
+    let onMetadataListener: { remove: () => void } | null = null;
+
+    const setupListeners = async () => {
+      onPlayingUpdateListener = await AbsAudioPlayer.addListener(
+        "onPlayingUpdate",
+        (data: { value: boolean }) => {
+          setIsPlaying(data.value);
+          // Stop loading spinner when playback actually starts
+          if (data.value) {
+            // Clear the safety timeout
+            if (playbackTimeoutRef.current) {
+              clearTimeout(playbackTimeoutRef.current);
+              playbackTimeoutRef.current = null;
+            }
+            setIsLoadingPlayback(false);
+          }
+        },
+      );
+
+      onMetadataListener = await AbsAudioPlayer.addListener(
+        "onMetadata",
+        (data: {
+          playerState: number;
+          currentTime: number;
+          duration: number;
+        }) => {
+          // PlayerState.READY = 2, means audio is loaded and ready
+          // Stop loading when player is ready and playing
+          if (data.playerState === 2 && isPlaying) {
+            setIsLoadingPlayback(false);
+          }
+        },
+      );
+
+      onPlaybackClosedListener = await AbsAudioPlayer.addListener(
+        "onPlaybackClosed",
+        () => {
+          setIsPlaying(false);
+          setIsLoadingPlayback(false);
+        },
+      );
+
+      onPlaybackFailedListener = await AbsAudioPlayer.addListener(
+        "onPlaybackFailed",
+        (data: { value?: string }) => {
+          console.error("Playback failed:", data.value);
+          setIsPlaying(false);
+          setIsLoadingPlayback(false);
+        },
+      );
+    };
+
+    setupListeners();
+
+    return () => {
+      onPlayingUpdateListener?.remove();
+      onMetadataListener?.remove();
+      onPlaybackClosedListener?.remove();
+      onPlaybackFailedListener?.remove();
+    };
+  }, [isPlaying]);
+
   // Extract colors from cover image
   useEffect(() => {
     function extractColors(img: HTMLImageElement) {
@@ -196,6 +274,64 @@ export default function Page() {
       }
     }
   }, [book?.coverUrl]);
+
+  // Handle play/pause
+  const handlePlayPause = async (e?: React.MouseEvent) => {
+    e?.preventDefault();
+    e?.stopPropagation();
+
+    if (!bookId || !token) {
+      console.warn("Cannot play: missing bookId or token");
+      return;
+    }
+
+    setIsLoadingPlayback(true);
+
+    // Safety timeout - stop loading after 10 seconds if nothing happens
+    playbackTimeoutRef.current = setTimeout(() => {
+      console.warn("Playback loading timeout - stopping spinner");
+      setIsLoadingPlayback(false);
+      playbackTimeoutRef.current = null;
+    }, 10000);
+
+    try {
+      if (isPlaying) {
+        // Pause is immediate, so we can stop loading right away
+        await AbsAudioPlayer.playPause();
+        if (playbackTimeoutRef.current) {
+          clearTimeout(playbackTimeoutRef.current);
+          playbackTimeoutRef.current = null;
+        }
+        setIsLoadingPlayback(false);
+      } else {
+        // Start playback - loading will stop when onPlayingUpdate fires with value: true
+        const result = await AbsAudioPlayer.prepareLibraryItem({
+          libraryItemId: bookId,
+          playWhenReady: true,
+          playbackRate: 1,
+        });
+        if (result?.error) {
+          if (playbackTimeoutRef.current) {
+            clearTimeout(playbackTimeoutRef.current);
+            playbackTimeoutRef.current = null;
+          }
+          console.error("Failed to prepare playback:", result.error);
+          setIsPlaying(false);
+          setIsLoadingPlayback(false);
+        }
+        // If successful, keep loading until onPlayingUpdate fires
+        // Timeout will be cleared in the listener when playback starts
+      }
+    } catch (error) {
+      if (playbackTimeoutRef.current) {
+        clearTimeout(playbackTimeoutRef.current);
+        playbackTimeoutRef.current = null;
+      }
+      console.error("Error playing audio:", error);
+      setIsPlaying(false);
+      setIsLoadingPlayback(false);
+    }
+  };
 
   // Only show error if we have an actual error AND we're not in a loading state
   if (error && !isLoadingState && !book) {
@@ -235,25 +371,47 @@ export default function Page() {
                 <Group gap="xs" pt="sm" grow>
                   <Tooltip label={isPlaying ? "Pause" : "Play"}>
                     <Button
-                      variant={isPlaying ? "filled" : "subtle"}
-                      size="sm"
-                      onClick={() => setIsPlaying(!isPlaying)}
+                      // variant={isPlaying ? "filled" : "subtle"}
+                      variant="transparent"
+                      size="md"
+                      onClick={handlePlayPause}
+                      disabled={isLoadingPlayback}
                       leftSection={
-                        <Icon
-                          icon={isPlaying ? "lucide:pause" : "lucide:play"}
-                          width={18}
-                          height={18}
-                        />
+                        isLoadingPlayback ? (
+                          <Loader
+                            size="xs"
+                            className="bg-transparent"
+                            color="var(--mantine-color-disabled-color)"
+                            // color={
+                            //   isPlaying ? "white" : primaryColor || undefined
+                            // }
+                            // className={`${isLoadingPlayback ? "bg-transparent" : "hidden"}`}
+                          />
+                        ) : (
+                          <Icon
+                            icon={isPlaying ? "lucide:pause" : "lucide:play"}
+                            width={18}
+                            height={18}
+                          />
+                        )
                       }
                       style={{
-                        backgroundColor: isPlaying
-                          ? primaryColor || undefined
-                          : "transparent",
-                        color: isPlaying ? "white" : primaryColor || undefined,
+                        backgroundColor: "transparent",
+                        // backgroundColor: isPlaying
+                        //   ? primaryColor || undefined
+                        //   : "transparent",
+                        // color: isPlaying ? "white" : primaryColor || undefined,
                         // borderColor: primaryColor || undefined,
                       }}
                     >
-                      {isPlaying ? "Pause" : "Play"}
+                      <span
+                        style={{
+                          display: "inline",
+                        }}
+                        className="hidden-below-500"
+                      >
+                        {isPlaying ? "Pause" : "Play"}
+                      </span>
                     </Button>
                   </Tooltip>
                   <Tooltip
@@ -264,17 +422,18 @@ export default function Page() {
                     }
                   >
                     <Button
-                      variant={isDownloaded ? "filled" : "subtle"}
-                      size="sm"
+                      // variant={isDownloaded ? "filled" : "subtle"}
+                      variant="transparent"
+                      size="md"
                       onClick={() => {
                         if (!isDownloaded) {
                           // TODO: Implement download functionality
-                          const downloadUrl = book?.coverUrl
-                            ? `/api/audiobookshelf/api/items/${book.id}/download`
-                            : "#";
-                          if (downloadUrl !== "#") {
-                            window.open(downloadUrl, "_blank");
-                          }
+                          // const downloadUrl = book?.coverUrl
+                          //   ? `/api/audiobookshelf/api/items/${book.id}/download`
+                          //   : "#";
+                          // if (downloadUrl !== "#") {
+                          //   window.open(downloadUrl, "_blank");
+                          // }
                           setIsDownloaded(true);
                         } else {
                           // TODO: Handle removing download
@@ -282,44 +441,69 @@ export default function Page() {
                         }
                       }}
                       leftSection={
-                        <Icon icon="lucide:download" width={18} height={18} />
+                        isDownloaded ? (
+                          <Icon icon="lucide:download" width={18} height={18} />
+                        ) : (
+                          <Icon
+                            icon="lucide:hard-drive"
+                            width={18}
+                            height={18}
+                          />
+                        )
                       }
-                      style={{
-                        backgroundColor: isDownloaded
-                          ? primaryColor || undefined
-                          : "transparent",
-                        color: isDownloaded
-                          ? "white"
-                          : primaryColor || undefined,
-                        // borderColor: primaryColor || undefined,
-                      }}
+                      // style={{
+                      //   backgroundColor: isDownloaded
+                      //     ? primaryColor || undefined
+                      //     : "transparent",
+                      //   color: isDownloaded
+                      //     ? "white"
+                      //     : primaryColor || undefined,
+                      //   // borderColor: primaryColor || undefined,
+                      // }}
                     >
-                      {isDownloaded ? "Downloaded" : "Download"}
+                      <span
+                        style={{
+                          display: "inline",
+                        }}
+                        className="hidden-below-500"
+                      >
+                        {isDownloaded ? "Downloaded" : "Download"}
+                      </span>
                     </Button>
                   </Tooltip>
                   <Tooltip label={isFinished ? "Finished" : "Mark as Finished"}>
                     <Button
-                      variant={isFinished ? "filled" : "subtle"}
-                      size="sm"
+                      // variant={isFinished ? "filled" : "subtle"}
+                      variant="transparent"
+                      size="md"
                       onClick={() => setIsFinished(!isFinished)}
                       leftSection={
                         <Icon
                           icon={
-                            isFinished ? "lucide:check-circle" : "lucide:circle"
+                            isFinished
+                              ? "lucide:circle-check-big"
+                              : "lucide:circle"
                           }
                           width={18}
                           height={18}
                         />
                       }
-                      style={{
-                        backgroundColor: isFinished
-                          ? primaryColor || "var(--mantine-color-violet-6)"
-                          : "transparent",
-                        color: isFinished ? "white" : primaryColor || undefined,
-                        // borderColor: primaryColor || undefined,
-                      }}
+                      // style={{
+                      //   backgroundColor: isFinished
+                      //     ? primaryColor || "var(--mantine-color-violet-6)"
+                      //     : "transparent",
+                      //   color: isFinished ? "white" : primaryColor || undefined,
+                      //   // borderColor: primaryColor || undefined,
+                      // }}
                     >
-                      {isFinished ? "Finished" : "Finish"}
+                      <span
+                        style={{
+                          display: "inline",
+                        }}
+                        className="hidden-below-500"
+                      >
+                        {isFinished ? "Finished" : "Finish"}
+                      </span>
                     </Button>
                   </Tooltip>
                 </Group>
