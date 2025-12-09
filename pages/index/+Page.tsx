@@ -1,11 +1,11 @@
 import type { Book } from "./+data.js";
-import { Text, Title, Alert, Box } from "@mantine/core";
+import { Text, Title, Alert, Box, Container } from "@mantine/core";
 import { BookCard } from "../../components/BookCard.js";
 import { useEffect, useRef } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { navigate } from "vike/client/router";
 import { usePageContext } from "vike-react/usePageContext";
-import { useSession, useAuthModal } from "../../utils/session";
+import { useSession, useAuthModal, useHasHydrated } from "../../utils/session";
 
 const LIBRARY_ID = "9535b62f-0c2f-429b-8cc6-fe4160c91281";
 
@@ -37,7 +37,7 @@ async function fetchBooksPage({
   etag?: string;
 } | null> {
   const { authenticatedHttp } = await import("../../utils/http");
-  const booksUrl = `/api/audiobookshelf/api/libraries/${LIBRARY_ID}/items`;
+  const booksUrl = `/api/libraries/${LIBRARY_ID}/items`;
 
   const headers: Record<string, string> = {};
   // Add If-None-Match header if we have an ETag (conditional request)
@@ -104,9 +104,7 @@ async function fetchBooksPage({
       item.media?.metadata?.authorName ||
       item.media?.metadata?.authors?.[0]?.name,
     publishedYear: item.media?.metadata?.publishedYear,
-    coverUrl: item.id
-      ? `/api/audiobookshelf/api/items/${item.id}/cover?width=1000`
-      : undefined,
+    coverUrl: item.id ? `/api/items/${item.id}/cover?width=1000` : undefined,
     updatedAt: item.updatedAt,
   }));
 
@@ -130,14 +128,15 @@ export default function Page() {
 
   // Get token from Zustand store (reactive)
   const token = useSession((s) => s.token);
+  const hasHydrated = useHasHydrated();
   const { openLogin } = useAuthModal();
 
-  // Open login modal if no token
+  // Open login modal if no token (only after hydration from localStorage)
   useEffect(() => {
-    if (!token) {
+    if (hasHydrated && !token) {
       openLogin();
     }
-  }, [token, openLogin]);
+  }, [hasHydrated, token, openLogin]);
 
   // Infinite query for books with conditional requests (ETag support)
   const {
@@ -293,33 +292,38 @@ export default function Page() {
     }
   }, [isLoading, books.length, pageContext.isBackwardNavigation]);
 
-  // Intersection Observer for infinite scroll - uses viewport
+  // Use ref to track fetching state so scroll handler always has current value
+  const isFetchingRef = useRef(false);
+  isFetchingRef.current = isFetchingNextPage;
+
+  // Scroll-based infinite loading
   useEffect(() => {
-    if (!hasNextPage || isFetchingNextPage || !token) return;
+    if (!hasNextPage || !token || books.length === 0) return;
 
-    const target = observerTargetRef.current;
-    if (!target) return;
+    const container = scrollContainerRef.current;
+    if (!container) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          fetchNextPage();
-        }
-      },
-      {
-        root: null,
-        rootMargin: "100px",
-        threshold: 0,
-      },
-    );
+    const handleScroll = () => {
+      if (isFetchingRef.current) return;
 
-    observer.observe(target);
+      // Check if we're near the end (within 400px of the right edge)
+      const scrollRight = container.scrollLeft + container.clientWidth;
+      const distanceFromEnd = container.scrollWidth - scrollRight;
 
-    return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, token]);
+      if (distanceFromEnd < 400) {
+        fetchNextPage();
+      }
+    };
+
+    container.addEventListener("scroll", handleScroll, { passive: true });
+
+    return () => {
+      container.removeEventListener("scroll", handleScroll);
+    };
+  }, [hasNextPage, fetchNextPage, token, books.length]);
 
   return (
-    <>
+    <Container size="lg" className="mx-auto">
       <Title order={3} mb="md">
         Recent Books
       </Title>
@@ -378,6 +382,6 @@ export default function Page() {
           )}
         </div>
       )}
-    </>
+    </Container>
   );
 }

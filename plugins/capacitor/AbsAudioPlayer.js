@@ -77,8 +77,8 @@ class AbsAudioPlayerWeb extends WebPlugin {
       // Fetch Local - local not implemented on web
     } else {
       const route = !episodeId
-        ? `/api/audiobookshelf/api/items/${libraryItemId}/play`
-        : `/api/audiobookshelf/api/items/${libraryItemId}/play/${episodeId}`;
+        ? `/api/items/${libraryItemId}/play`
+        : `/api/items/${libraryItemId}/play/${episodeId}`;
       const deviceInfo = {
         deviceId: this.getDeviceId(),
       };
@@ -307,9 +307,9 @@ class AbsAudioPlayerWeb extends WebPlugin {
     if (this.currentTrack.contentUrl?.startsWith("/hls")) {
       sessionTrackUrl = this.currentTrack.contentUrl;
     } else {
-      sessionTrackUrl = `/api/audiobookshelf/public/session/${
-        this.playbackSession.id
-      }/track/${this.currentTrack.index || 1}`;
+      sessionTrackUrl = `/public/session/${this.playbackSession.id}/track/${
+        this.currentTrack.index || 1
+      }`;
     }
 
     this.player.src = `${serverHost}${sessionTrackUrl}`;

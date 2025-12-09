@@ -1,0 +1,86 @@
+// Player preferences store with Capacitor Preferences persistence
+import { create } from "zustand";
+import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
+import { Preferences } from "@capacitor/preferences";
+
+// Capacitor Preferences storage adapter for Zustand
+const capacitorStorage: StateStorage = {
+  getItem: async (name: string): Promise<string | null> => {
+    const { value } = await Preferences.get({ key: name });
+    return value;
+  },
+  setItem: async (name: string, value: string): Promise<void> => {
+    await Preferences.set({ key: name, value });
+  },
+  removeItem: async (name: string): Promise<void> => {
+    await Preferences.remove({ key: name });
+  },
+};
+
+// Available skip values (in seconds), null = disabled
+export const SKIP_VALUES = [5, 10, 15, 20, 30, 40, 50, 60] as const;
+export type SkipValue = (typeof SKIP_VALUES)[number] | null;
+
+export interface PlayerPreferences {
+  // Expanded player skip controls
+  skipBackward: SkipValue;
+  skipForward: SkipValue;
+  // Mini player skip controls
+  miniSkipBackward: SkipValue;
+  miniSkipForward: SkipValue;
+  // Display options
+  showChapterProgress: boolean;
+  showTotalProgress: boolean;
+  showCurrentChapter: boolean;
+  showTitle: boolean;
+  showAuthor: boolean;
+  hideSecondaryControls: boolean;
+}
+
+export interface PlayerPreferencesActions {
+  setSkipBackward: (value: SkipValue) => void;
+  setSkipForward: (value: SkipValue) => void;
+  setMiniSkipBackward: (value: SkipValue) => void;
+  setMiniSkipForward: (value: SkipValue) => void;
+  setShowChapterProgress: (value: boolean) => void;
+  setShowTotalProgress: (value: boolean) => void;
+  setShowCurrentChapter: (value: boolean) => void;
+  setShowTitle: (value: boolean) => void;
+  setShowAuthor: (value: boolean) => void;
+  setHideSecondaryControls: (value: boolean) => void;
+}
+
+const defaultPreferences: PlayerPreferences = {
+  skipBackward: 30,
+  skipForward: 30,
+  miniSkipBackward: 30,
+  miniSkipForward: null,
+  showChapterProgress: true,
+  showTotalProgress: true,
+  showCurrentChapter: true,
+  showTitle: true,
+  showAuthor: true,
+  hideSecondaryControls: false,
+};
+
+export const usePlayerPreferences = create<PlayerPreferences & PlayerPreferencesActions>()(
+  persist(
+    (set) => ({
+      ...defaultPreferences,
+      setSkipBackward: (skipBackward) => set({ skipBackward }),
+      setSkipForward: (skipForward) => set({ skipForward }),
+      setMiniSkipBackward: (miniSkipBackward) => set({ miniSkipBackward }),
+      setMiniSkipForward: (miniSkipForward) => set({ miniSkipForward }),
+      setShowChapterProgress: (showChapterProgress) => set({ showChapterProgress }),
+      setShowTotalProgress: (showTotalProgress) => set({ showTotalProgress }),
+      setShowCurrentChapter: (showCurrentChapter) => set({ showCurrentChapter }),
+      setShowTitle: (showTitle) => set({ showTitle }),
+      setShowAuthor: (showAuthor) => set({ showAuthor }),
+      setHideSecondaryControls: (hideSecondaryControls) => set({ hideSecondaryControls }),
+    }),
+    {
+      name: "absolve-player-preferences",
+      storage: createJSONStorage(() => capacitorStorage),
+    },
+  ),
+);

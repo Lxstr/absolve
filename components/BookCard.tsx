@@ -50,7 +50,7 @@ function BookCoverImage({
 
 export function BookCard({ book, onClick }: BookCardProps) {
   const { id, title, author, coverUrl } = book || {};
-  const height = 200;
+  const height = 120;
   return (
     <Card
       key={id}

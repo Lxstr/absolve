@@ -81,7 +81,7 @@ export function LoginModal() {
         loginUrl = `${serverUrl}/login`;
       } else {
         // Dev mode with proxy
-        loginUrl = "/api/audiobookshelf/login";
+        loginUrl = "/login";
       }
 
       console.log("[login] Attempting login to:", loginUrl);

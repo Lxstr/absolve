@@ -23,7 +23,13 @@ import { Icon } from "@iconify/react";
 import { useState, useEffect, useRef } from "react";
 import ColorThief from "colorthief";
 import { AbsAudioPlayer } from "../../../plugins/capacitor";
-import { useSession, useAuthModal } from "../../../utils/session";
+import {
+  useSession,
+  useAuthModal,
+  useHasHydrated,
+} from "../../../utils/session";
+import { usePlayer } from "../../../utils/player";
+import { CoverModal } from "../../../components/CoverModal";
 
 // Query keys specific to this page
 const queryKeys = {
@@ -39,11 +45,12 @@ async function fetchBookDetails({
   token: string;
 }): Promise<BookDetails> {
   const { authenticatedHttp } = await import("../../../utils/http");
-  const bookUrl = `/api/audiobookshelf/api/items/${bookId}`;
+  const bookUrl = `/api/items/${bookId}`;
 
   const response = await authenticatedHttp.get<{
     id: string;
     title?: string;
+    chapters?: Array<{ title: string; start: number; end: number }>;
     media?: {
       metadata?: {
         title?: string;
@@ -60,6 +67,7 @@ async function fetchBookDetails({
       };
       audioFiles?: Array<{ duration?: number }>;
       tags?: string[];
+      chapters?: Array<{ title: string; start: number; end: number }>;
     };
   }>(bookUrl, token);
 
@@ -88,7 +96,7 @@ async function fetchBookDetails({
     publishedYear: item.media?.metadata?.publishedYear,
     description: item.media?.metadata?.description,
     coverUrl: item.id
-      ? `/api/audiobookshelf/api/items/${item.id}/cover?width=1000&format=webp`
+      ? `/api/items/${item.id}/cover?width=1000&format=webp`
       : undefined,
     duration: totalDuration,
     size: undefined, // Leave empty if not returned from API
@@ -100,6 +108,7 @@ async function fetchBookDetails({
     seriesNumber: seriesNumber,
     publisher: item.media?.metadata?.publisher,
     language: item.media?.metadata?.language,
+    chapters: item.media?.chapters || item.chapters,
   };
 }
 
@@ -116,6 +125,7 @@ export default function Page() {
   const [isLoadingPlayback, setIsLoadingPlayback] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
   const [isDownloaded, setIsDownloaded] = useState(false);
+  const [showCover, setShowCover] = useState(false);
   const [primaryColor, setPrimaryColor] = useState<string | null>(
     DEFAULT_BUTTON_COLOR,
   );
@@ -124,14 +134,18 @@ export default function Page() {
 
   // Get token from Zustand store (reactive)
   const token = useSession((s) => s.token);
+  const hasHydrated = useHasHydrated();
   const { openLogin } = useAuthModal();
 
-  // Open login modal if no token
+  // Global player state
+  const { setBook, setChapters, setLoading: setPlayerLoading } = usePlayer();
+
+  // Open login modal if no token (only after hydration from localStorage)
   useEffect(() => {
-    if (!token) {
+    if (hasHydrated && !token) {
       openLogin();
     }
-  }, [token, openLogin]);
+  }, [hasHydrated, token, openLogin]);
 
   console.log("[book] Auth state:", { hasToken: !!token });
 
@@ -343,6 +357,20 @@ export default function Page() {
           console.error("Failed to prepare playback:", result.error);
           setIsPlaying(false);
           setIsLoadingPlayback(false);
+          setPlayerLoading(false);
+        } else {
+          // Set book in global player for mini player display
+          setBook({
+            id: bookId,
+            title: book?.title || "Unknown",
+            author: book?.author,
+            coverUrl: book?.coverUrl,
+          });
+          // Set chapters if available
+          if (book?.chapters) {
+            setChapters(book.chapters);
+          }
+          setPlayerLoading(true);
         }
         // If successful, keep loading until onPlayingUpdate fires
         // Timeout will be cleared in the listener when playback starts
@@ -384,6 +412,8 @@ export default function Page() {
                   fit="cover"
                   radius="md"
                   crossOrigin="anonymous"
+                  onClick={() => setShowCover(true)}
+                  style={{ cursor: "pointer" }}
                 />
               </Skeleton>
               {isLoadingState ? (
@@ -451,7 +481,7 @@ export default function Page() {
                         if (!isDownloaded) {
                           // TODO: Implement download functionality
                           // const downloadUrl = book?.coverUrl
-                          //   ? `/api/audiobookshelf/api/items/${book.id}/download`
+                          //   ? `/api/items/${book.id}/download`
                           //   : "#";
                           // if (downloadUrl !== "#") {
                           //   window.open(downloadUrl, "_blank");
@@ -803,6 +833,14 @@ export default function Page() {
           )
         )}
       </Stack>
+
+      {/* Cover Fullscreen Modal */}
+      <CoverModal
+        opened={showCover}
+        onClose={() => setShowCover(false)}
+        coverUrl={book?.coverUrl}
+        title={book?.title}
+      />
     </Container>
   );
 }

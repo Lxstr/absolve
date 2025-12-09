@@ -1,4 +1,10 @@
 // Client-side only - no server-side data fetching
+export type Chapter = {
+  title: string;
+  start: number;
+  end: number;
+};
+
 export type BookDetails = {
   id: string;
   title: string;
@@ -18,6 +24,7 @@ export type BookDetails = {
   seriesNumber?: string;
   publisher?: string;
   language?: string;
+  chapters?: Chapter[];
 };
 
 export type Data = {

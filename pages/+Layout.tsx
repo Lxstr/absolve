@@ -2,7 +2,6 @@
 
 import "@mantine/core/styles.css";
 import "./tailwind.css";
-import type { MantineColorsTuple } from "@mantine/core";
 import {
   AppShell,
   createTheme,
@@ -21,6 +20,7 @@ import {
 import { useState, useEffect } from "react";
 import { Tab } from "../components/Tab";
 import { LoginModal } from "../components/LoginModal";
+import { Player } from "../components/Player";
 import { usePageContext } from "vike-react/usePageContext";
 
 // Query keys for Layout-specific queries
@@ -29,42 +29,10 @@ const queryKeys = {
 };
 
 const theme = createTheme({
-  colors: {
-    primary: [
-      "#fffae1",
-      "#fff4cb",
-      "#ffe79a",
-      "#ffda64",
-      "#ffcf38",
-      "#ffc81c",
-      "#ffc409",
-      "#e3ad00",
-      "#ca9900",
-      "#af8400",
-    ],
-  },
-  // fontFamily: "Lato, sans-serif",
-  black: "#444444",
-  primaryShade: { light: 6, dark: 7 },
   fontFamily:
     '"Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
   fontFamilyMonospace: "Monaco, Courier, monospace",
   defaultRadius: "4px",
-  components: {
-    Anchor: {
-      classNames: {
-        // root: "text-brand",
-      },
-    },
-    ActionIcon: {
-      defaultProps: {
-        color: "var(--mantine-color-anchor)",
-      },
-      classNames: {
-        // root: "!text-white",
-      },
-    },
-  },
 });
 
 // Create QueryClient instance outside component
@@ -167,7 +135,7 @@ function HeaderTitle() {
 }
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  const [opened, { toggle }] = useDisclosure();
+  const [opened] = useDisclosure();
 
   const navLinks = [
     { href: "/", label: "Home", icon: "lucide:home" },
@@ -182,6 +150,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <ColorSchemeScript defaultColorScheme="auto" />
       <MantineProvider theme={theme} defaultColorScheme="auto">
         <LoginModal />
+
         <AppShell
           header={{ height: 60 }}
           navbar={{
@@ -213,7 +182,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   ))}
                 </Stack>
               </AppShell.Navbar>
-              <AppShell.Main>{children}</AppShell.Main>
+              <AppShell.Main className="w-full px-0!">{children}</AppShell.Main>
+              <Player />
             </div>
           </div>
           <AppShell.Footer hiddenFrom="sm" p={0} withBorder>

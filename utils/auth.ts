@@ -29,7 +29,7 @@ export async function authenticate(
   
   const loginUrl = serverUrl 
     ? `${serverUrl}/login`
-    : "/api/audiobookshelf/login";
+    : "/login";
 
   const response = await http.post<LoginResponse>(loginUrl, {
     username,

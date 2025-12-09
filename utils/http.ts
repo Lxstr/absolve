@@ -1,12 +1,14 @@
-// HTTP client utility for making API requests
-// Uses CapacitorHttp when available (native), falls back to fetch (web)
+// HTTP client for client-side app
+// Dev: uses Vite proxy (/api -> server)
+// Prod/Native: uses serverUrl directly
+
+import { useSession } from "./session";
 
 type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 interface HttpOptions {
   headers?: Record<string, string>;
   params?: Record<string, string>;
-  data?: unknown;
 }
 
 interface HttpResponse<T = unknown> {
@@ -15,240 +17,99 @@ interface HttpResponse<T = unknown> {
   headers?: Record<string, string>;
 }
 
-// Lazy-loaded Capacitor modules to avoid import issues on web
-let capacitorLoaded = false;
-let isNative = false;
-let CapacitorHttp: typeof import("@capacitor/core").CapacitorHttp | null = null;
-
-async function loadCapacitor(): Promise<boolean> {
-  if (capacitorLoaded) return isNative;
+// Build full URL from path
+function buildUrl(path: string): string {
+  const p = path.startsWith("/") ? path : `/${path}`;
   
-  try {
-    const { Capacitor, CapacitorHttp: Http } = await import("@capacitor/core");
-    isNative = Capacitor.isNativePlatform();
-    CapacitorHttp = Http;
-    capacitorLoaded = true;
-    console.log("[http] Capacitor loaded, isNative:", isNative);
-    return isNative;
-  } catch {
-    console.log("[http] Capacitor not available, using fetch");
-    capacitorLoaded = true;
-    isNative = false;
-    return false;
+  // Dev: paths are proxied directly (see vite.config.ts)
+  if (import.meta.env.DEV) {
+    return p;
   }
+  
+  // Prod: use stored server URL
+  const serverUrl = useSession.getState().serverUrl;
+  if (!serverUrl) throw new Error("Server URL not configured");
+  return `${serverUrl}${p}`;
 }
 
-/**
- * Makes an HTTP request using fetch (web) or CapacitorHttp (native)
- */
-async function fetchRequest<T = unknown>(
+// Core request function
+async function request<T>(
   method: HttpMethod,
-  url: string,
-  options: HttpOptions = {},
+  path: string,
+  options: HttpOptions & { data?: unknown; token?: string } = {},
 ): Promise<HttpResponse<T>> {
-  const { headers = {}, params, data } = options;
-
-  // Build URL with query params
-  let fullUrl = url;
-  if (params && Object.keys(params).length > 0) {
-    const searchParams = new URLSearchParams(params);
-    fullUrl = `${url}${url.includes("?") ? "&" : "?"}${searchParams.toString()}`;
-  }
-
-  const fetchOptions: RequestInit = {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      ...headers,
-    },
-  };
-
-  if (data && (method === "POST" || method === "PUT" || method === "PATCH")) {
-    fetchOptions.body = JSON.stringify(data);
-  }
-
-  console.log("[http] Fetching:", method, fullUrl);
-  const response = await fetch(fullUrl, fetchOptions);
-  console.log("[http] Response status:", response.status);
-
-  // Handle 304 Not Modified - return with status but no data
-  if (response.status === 304) {
-    return {
-      data: undefined as T,
-      status: 304,
-      headers: Object.fromEntries(response.headers.entries()),
-    };
-  }
-
-  // Handle non-JSON responses
-  const contentType = response.headers.get("content-type");
-  let responseData: T;
+  const { headers = {}, params, data, token } = options;
   
-  if (contentType?.includes("application/json")) {
-    responseData = await response.json();
-  } else {
-    responseData = (await response.text()) as unknown as T;
+  let url = buildUrl(path);
+  if (params) {
+    url += `${url.includes("?") ? "&" : "?"}${new URLSearchParams(params)}`;
   }
 
-  if (!response.ok) {
-    const errorMessage = typeof responseData === "string" 
-      ? responseData 
-      : JSON.stringify(responseData) || response.statusText;
-    throw new Error(`HTTP ${response.status}: ${errorMessage}`);
-  }
-
-  return {
-    data: responseData,
-    status: response.status,
-    headers: Object.fromEntries(response.headers.entries()),
+  const reqHeaders: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...headers,
   };
-}
+  if (token) reqHeaders.Authorization = `Bearer ${token}`;
 
-/**
- * Makes an HTTP request using CapacitorHttp (native only)
- */
-async function capacitorRequest<T = unknown>(
-  method: HttpMethod,
-  url: string,
-  options: HttpOptions = {},
-): Promise<HttpResponse<T>> {
-  if (!CapacitorHttp) {
-    throw new Error("CapacitorHttp not loaded");
-  }
-
-  const { headers = {}, params, data } = options;
-
-  // Build URL with query params
-  let fullUrl = url;
-  if (params && Object.keys(params).length > 0) {
-    const searchParams = new URLSearchParams(params);
-    fullUrl = `${url}${url.includes("?") ? "&" : "?"}${searchParams.toString()}`;
-  }
-
-  const response = await CapacitorHttp.request({
+  const res = await fetch(url, {
     method,
-    url: fullUrl,
-    headers: {
-      "Content-Type": "application/json",
-      ...headers,
-    },
-    data: data as Record<string, unknown>,
+    headers: reqHeaders,
+    body: data ? JSON.stringify(data) : undefined,
   });
 
-  if (response.status >= 400) {
-    const errorMessage = typeof response.data === "string"
-      ? response.data
-      : JSON.stringify(response.data) || "Request failed";
-    throw new Error(`HTTP ${response.status}: ${errorMessage}`);
+  if (res.status === 304) {
+    return { data: undefined as T, status: 304 };
   }
 
-  return {
-    data: response.data as T,
-    status: response.status,
-    headers: response.headers as Record<string, string>,
-  };
+  const contentType = res.headers.get("content-type");
+  const responseData = contentType?.includes("json") 
+    ? await res.json() 
+    : await res.text();
+
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}: ${responseData || res.statusText}`);
+  }
+
+  return { data: responseData as T, status: res.status };
 }
 
-/**
- * Makes an HTTP request using CapacitorHttp (native) or fetch (web)
- */
-export async function httpRequest<T = unknown>(
-  method: HttpMethod,
-  url: string,
-  options: HttpOptions = {},
-): Promise<HttpResponse<T>> {
-  console.log("[http] httpRequest called:", method, url);
-  
-  // Check if we should use Capacitor
-  const useCapacitor = await loadCapacitor();
-  console.log("[http] useCapacitor:", useCapacitor);
+// Public API
+export const api = {
+  get: <T = unknown>(path: string, options?: HttpOptions) =>
+    request<T>("GET", path, options),
 
-  if (useCapacitor && CapacitorHttp) {
-    try {
-      console.log("[http] Using CapacitorHttp");
-      return await capacitorRequest<T>(method, url, options);
-    } catch (error) {
-      console.error("[http] CapacitorHttp request failed:", error);
-      throw error;
-    }
-  }
+  post: <T = unknown>(path: string, data?: unknown, options?: HttpOptions) =>
+    request<T>("POST", path, { ...options, data }),
 
-  // Use fetch for web
-  try {
-    console.log("[http] Using fetch");
-    return await fetchRequest<T>(method, url, options);
-  } catch (error) {
-    console.error("[http] Fetch request failed:", error);
-    throw error;
-  }
-}
+  put: <T = unknown>(path: string, data?: unknown, options?: HttpOptions) =>
+    request<T>("PUT", path, { ...options, data }),
 
-/**
- * HTTP client with convenience methods
- */
-export const http = {
-  get: <T = unknown>(url: string, options?: Omit<HttpOptions, "data">) =>
-    httpRequest<T>("GET", url, options),
+  patch: <T = unknown>(path: string, data?: unknown, options?: HttpOptions) =>
+    request<T>("PATCH", path, { ...options, data }),
 
-  post: <T = unknown>(url: string, data?: unknown, options?: Omit<HttpOptions, "data">) =>
-    httpRequest<T>("POST", url, { ...options, data }),
+  delete: <T = unknown>(path: string, options?: HttpOptions) =>
+    request<T>("DELETE", path, options),
 
-  put: <T = unknown>(url: string, data?: unknown, options?: Omit<HttpOptions, "data">) =>
-    httpRequest<T>("PUT", url, { ...options, data }),
-
-  patch: <T = unknown>(url: string, data?: unknown, options?: Omit<HttpOptions, "data">) =>
-    httpRequest<T>("PATCH", url, { ...options, data }),
-
-  delete: <T = unknown>(url: string, options?: Omit<HttpOptions, "data">) =>
-    httpRequest<T>("DELETE", url, options),
+  auth: (token: string) => ({
+    get: <T = unknown>(path: string, options?: HttpOptions) =>
+      request<T>("GET", path, { ...options, token }),
+    post: <T = unknown>(path: string, data?: unknown, options?: HttpOptions) =>
+      request<T>("POST", path, { ...options, data, token }),
+    put: <T = unknown>(path: string, data?: unknown, options?: HttpOptions) =>
+      request<T>("PUT", path, { ...options, data, token }),
+    patch: <T = unknown>(path: string, data?: unknown, options?: HttpOptions) =>
+      request<T>("PATCH", path, { ...options, data, token }),
+    delete: <T = unknown>(path: string, options?: HttpOptions) =>
+      request<T>("DELETE", path, { ...options, token }),
+  }),
 };
 
-/**
- * Creates an authenticated HTTP request by automatically adding the Bearer token
- */
-export async function authenticatedRequest<T = unknown>(
-  method: HttpMethod,
-  url: string,
-  token: string,
-  options: HttpOptions = {},
-): Promise<HttpResponse<T>> {
-  return httpRequest<T>(method, url, {
-    ...options,
-    headers: {
-      ...options.headers,
-      Authorization: `Bearer ${token}`,
-    },
-  });
-}
-
-/**
- * Authenticated HTTP client convenience methods
- */
+// Legacy exports
+export const http = api;
 export const authenticatedHttp = {
-  get: <T = unknown>(url: string, token: string, options?: Omit<HttpOptions, "data">) =>
-    authenticatedRequest<T>("GET", url, token, options),
-
-  post: <T = unknown>(
-    url: string,
-    token: string,
-    data?: unknown,
-    options?: Omit<HttpOptions, "data">,
-  ) => authenticatedRequest<T>("POST", url, token, { ...options, data }),
-
-  put: <T = unknown>(
-    url: string,
-    token: string,
-    data?: unknown,
-    options?: Omit<HttpOptions, "data">,
-  ) => authenticatedRequest<T>("PUT", url, token, { ...options, data }),
-
-  patch: <T = unknown>(
-    url: string,
-    token: string,
-    data?: unknown,
-    options?: Omit<HttpOptions, "data">,
-  ) => authenticatedRequest<T>("PATCH", url, token, { ...options, data }),
-
-  delete: <T = unknown>(url: string, token: string, options?: Omit<HttpOptions, "data">) =>
-    authenticatedRequest<T>("DELETE", url, token, options),
+  get: <T>(path: string, token: string, options?: HttpOptions) => api.auth(token).get<T>(path, options),
+  post: <T>(path: string, token: string, data?: unknown, options?: HttpOptions) => api.auth(token).post<T>(path, data, options),
+  put: <T>(path: string, token: string, data?: unknown, options?: HttpOptions) => api.auth(token).put<T>(path, data, options),
+  patch: <T>(path: string, token: string, data?: unknown, options?: HttpOptions) => api.auth(token).patch<T>(path, data, options),
+  delete: <T>(path: string, token: string, options?: HttpOptions) => api.auth(token).delete<T>(path, options),
 };

@@ -22,10 +22,28 @@ export default defineConfig({
       port: 3101,
     },
     proxy: {
-      "/api/audiobookshelf": {
+      // Audiobookshelf API endpoints
+      "/api": {
         target: "http://audiobooks.highgarden.lat",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/audiobookshelf/, ""),
+      },
+      // Audio streaming
+      "/public": {
+        target: "http://audiobooks.highgarden.lat",
+        changeOrigin: true,
+      },
+      "/s": {
+        target: "http://audiobooks.highgarden.lat",
+        changeOrigin: true,
+      },
+      // Root endpoints (ping, login)
+      "/ping": {
+        target: "http://audiobooks.highgarden.lat",
+        changeOrigin: true,
+      },
+      "/login": {
+        target: "http://audiobooks.highgarden.lat",
+        changeOrigin: true,
       },
     },
   },

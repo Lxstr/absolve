@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { useState, useEffect } from "react";
 
 // ============================================================================
 // Session Store (persisted)
@@ -35,6 +36,7 @@ export const defaultSessionState: SessionState = {
 };
 
 // Store creation with persistence to localStorage
+// TODO: Use secure storage for native (Keychain/Keystore)
 export const useSession = create<SessionStore>()(
   persist(
     (set) => ({
@@ -51,6 +53,18 @@ export const useSession = create<SessionStore>()(
     },
   ),
 );
+
+// Hook to track when Zustand has rehydrated from localStorage
+export const useHasHydrated = () => {
+  const [hydrated, setHydrated] = useState(useSession.persist.hasHydrated());
+
+  useEffect(() => {
+    const unsub = useSession.persist.onFinishHydration(() => setHydrated(true));
+    return unsub;
+  }, []);
+
+  return hydrated;
+};
 
 // ============================================================================
 // Auth Modal Store (not persisted)

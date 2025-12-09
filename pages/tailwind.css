@@ -1,6 +1,10 @@
 @import "tailwindcss";
 
 @layer base {
+  :root {
+    --mini-player-height: 60px;
+  }
+
   body {
     font-family: "Source Sans Pro", -apple-system, BlinkMacSystemFont,
       "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -15,20 +19,36 @@
     font-weight: 600 !important;
   }
 
-  main {
-    /* margin-bottom: calc(
-      var(--app-shell-footer-height) + env(safe-area-inset-bottom)
-    );
-    margin-top: calc(var(--app-shell-header-height) + env(safe-area-inset-top));
-    margin-left: calc(
-      var(--app-shell-navbar-width) + env(safe-area-inset-left)
-    );
-    padding-top: unset;
-    padding-bottom: unset; */
+  main.mantine-AppShell-main {
+    padding-bottom: calc(
+      var(--app-shell-footer-height) + env(safe-area-inset-bottom) +
+        var(--mini-player-height) + var(--app-shell-padding)
+    ) !important;
+    overflow-y: auto;
   }
-  /* .mantine-AppShell-navbar {
-    margin-top: calc(var(--app-shell-header-height) + env(safe-area-inset-top));
-  } */
+}
+
+@media (min-width: 768px) {
+  main.mantine-AppShell-main {
+    padding-bottom: calc(
+      env(safe-area-inset-bottom) + var(--mini-player-height) +
+        var(--app-shell-padding)
+    ) !important;
+    overflow-y: auto;
+  }
+}
+
+#mini-player {
+  margin-bottom: var(--mini-player-height);
+  z-index: 100;
+  cursor: pointer;
+}
+
+@media (min-width: 768px) {
+  #mini-player {
+    margin-bottom: 0;
+    margin-left: 150px;
+  }
 }
 
 * {
