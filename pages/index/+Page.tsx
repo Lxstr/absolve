@@ -2,20 +2,15 @@ import type { Book } from "./+data.js";
 import { Text, Title, Alert, Box } from "@mantine/core";
 import { BookCard } from "../../components/BookCard.js";
 import { useEffect, useRef } from "react";
-import {
-  useQuery,
-  useInfiniteQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { navigate } from "vike/client/router";
 import { usePageContext } from "vike-react/usePageContext";
-import { authenticate, authQueryKey } from "../../utils/auth";
+import { useSession, useAuthModal } from "../../utils/session";
 
 const LIBRARY_ID = "9535b62f-0c2f-429b-8cc6-fe4160c91281";
 
 // Query keys specific to this page
 const queryKeys = {
-  auth: authQueryKey,
   books: (libraryId: string, sort: string, desc: number) =>
     ["audiobookshelf", "books", libraryId, sort, desc] as const,
 };
@@ -133,18 +128,16 @@ export default function Page() {
   const sortField = "addedAt";
   const sortDesc = 1; // 1 for descending (most recent first)
 
-  // Authenticate - cached for 30 minutes
-  const {
-    data: token,
-    error: authError,
-    isLoading: isAuthLoading,
-  } = useQuery({
-    queryKey: queryKeys.auth,
-    queryFn: authenticate,
-    staleTime: 1000 * 60 * 30, // 30 minutes
-    gcTime: 1000 * 60 * 60, // 1 hour
-    retry: 2,
-  });
+  // Get token from Zustand store (reactive)
+  const token = useSession((s) => s.token);
+  const { openLogin } = useAuthModal();
+
+  // Open login modal if no token
+  useEffect(() => {
+    if (!token) {
+      openLogin();
+    }
+  }, [token, openLogin]);
 
   // Infinite query for books with conditional requests (ETag support)
   const {
@@ -218,13 +211,11 @@ export default function Page() {
   // Flatten all pages into a single array
   const books = data?.pages.flatMap((page) => page.books) ?? [];
   const error =
-    authError instanceof Error
-      ? authError.message
-      : booksError instanceof Error
-        ? booksError.message
-        : authError || booksError
-          ? String(authError || booksError)
-          : null;
+    booksError instanceof Error
+      ? booksError.message
+      : booksError
+        ? String(booksError)
+        : null;
 
   // Save scroll position to sessionStorage (throttled for performance)
   useEffect(() => {
@@ -302,9 +293,12 @@ export default function Page() {
     }
   }, [isLoading, books.length, pageContext.isBackwardNavigation]);
 
-  // Intersection Observer for infinite scroll
+  // Intersection Observer for infinite scroll - uses viewport
   useEffect(() => {
     if (!hasNextPage || isFetchingNextPage || !token) return;
+
+    const target = observerTargetRef.current;
+    if (!target) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -313,22 +307,15 @@ export default function Page() {
         }
       },
       {
-        root: scrollContainerRef.current,
-        rootMargin: "800px", // Load much earlier to prevent jumps
-        threshold: 0.1,
+        root: null,
+        rootMargin: "100px",
+        threshold: 0,
       },
     );
 
-    const currentTarget = observerTargetRef.current;
-    if (currentTarget) {
-      observer.observe(currentTarget);
-    }
+    observer.observe(target);
 
-    return () => {
-      if (currentTarget) {
-        observer.unobserve(currentTarget);
-      }
-    };
+    return () => observer.disconnect();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage, token]);
 
   return (
@@ -345,63 +332,51 @@ export default function Page() {
           </Text>
         </Alert>
       )}
-      {!error &&
-        !isLoading &&
-        !isAuthLoading &&
-        token &&
-        books.length === 0 && (
-          <Text c="dimmed">
-            No books found. Please check your server connection and credentials.
-          </Text>
-        )}
-      {(isLoading || isAuthLoading || !token) && books.length === 0 && (
-        <BookCard></BookCard>
+      {!error && !isLoading && token && books.length === 0 && (
+        <Text c="dimmed">
+          No books found. Please check your server connection and credentials.
+        </Text>
       )}
+      {(isLoading || !token) && books.length === 0 && <BookCard></BookCard>}
       {books.length > 0 && (
-        <Box
+        <div
           ref={scrollContainerRef}
+          className="hide-scrollbar"
           style={{
+            display: "flex",
+            gap: "1rem",
             overflowX: "auto",
             overflowY: "hidden",
             paddingBottom: "1rem",
-            width: "100%",
             WebkitOverflowScrolling: "touch",
           }}
         >
-          <div
-            className="hide-scrollbar"
-            style={{
-              display: "flex",
-              gap: "1rem",
-            }}
-          >
-            {books.map((book) => (
-              <BookCard
-                key={book.id}
-                book={book}
-                onClick={() => navigate(`/book/${book.id}`)}
+          {books.map((book) => (
+            <BookCard
+              key={book.id}
+              book={book}
+              onClick={() => navigate(`/book/${book.id}`)}
+            />
+          ))}
+          {/* Observer target for infinite scroll - use skeleton cards to prevent layout shift */}
+          {hasNextPage && (
+            <>
+              <div
+                ref={observerTargetRef}
+                style={{ minWidth: "1px", height: "1px" }}
               />
-            ))}
-            {/* Observer target for infinite scroll - use skeleton cards to prevent layout shift */}
-            {hasNextPage && (
-              <>
-                <div
-                  ref={observerTargetRef}
-                  style={{ minWidth: "1px", height: "1px" }}
-                />
-                {isFetchingNextPage && (
-                  <>
-                    {/* Skeleton cards that match the exact size of real cards */}
-                    {Array.from({ length: 3 }, (_, i) => {
-                      const skeletonId = `skeleton-${data?.pages.length || 0}-${i}`;
-                      return <BookCard key={skeletonId} />;
-                    })}
-                  </>
-                )}
-              </>
-            )}
-          </div>
-        </Box>
+              {isFetchingNextPage && (
+                <>
+                  {/* Skeleton cards that match the exact size of real cards */}
+                  {Array.from({ length: 3 }, (_, i) => {
+                    const skeletonId = `skeleton-${data?.pages.length || 0}-${i}`;
+                    return <BookCard key={skeletonId} />;
+                  })}
+                </>
+              )}
+            </>
+          )}
+        </div>
       )}
     </>
   );

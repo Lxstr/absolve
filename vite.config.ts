@@ -25,7 +25,7 @@ export default defineConfig({
       "/api/audiobookshelf": {
         target: "http://audiobooks.highgarden.lat",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/audiobookshelf/, "/audiobookshelf"),
+        rewrite: (path) => path.replace(/^\/api\/audiobookshelf/, ""),
       },
     },
   },

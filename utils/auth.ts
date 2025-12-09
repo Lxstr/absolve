@@ -1,46 +1,131 @@
 // Shared authentication utilities for Audiobookshelf API
-// All components should use these to ensure consistent auth handling via QueryClient provider
 
+import { useEffect } from "react";
+import { useSession, useAuthModal, getToken } from "./session";
 import { http } from "./http";
 
-// Hardcoded credentials - TODO: move to environment variables
-const USERNAME = "lex";
-const PASSWORD = "miniml888";
-
-// Shared auth query key - all components use this same key to share the auth token
+// Shared auth query key - for React Query cache compatibility
 export const authQueryKey = ["audiobookshelf", "auth"] as const;
 
-// Authentication query function - shared across all components
-// Each page can use this with useQuery to get the auth token
-export async function authenticate(): Promise<string> {
-  console.log("[auth] Starting authentication...");
-  try {
-    const response = await http.post<{
-      user?: { accessToken?: string; token?: string };
-    }>("/api/audiobookshelf/login", {
-      username: USERNAME,
-      password: PASSWORD,
-    }, {
-      headers: {
-        "x-return-tokens": "true",
-      },
-    });
-
-    console.log("[auth] Response status:", response.status);
-    console.log("[auth] Response data:", response.data);
-
-    const token = response.data.user?.accessToken || response.data.user?.token;
-
-    if (!token) {
-      console.error("[auth] No token in response:", response.data);
-      throw new Error("No token received");
-    }
-
-    console.log("[auth] Authentication successful, token:", token.substring(0, 10) + "...");
-    return token;
-  } catch (error) {
-    console.error("[auth] Authentication failed:", error);
-    throw error;
-  }
+interface LoginResponse {
+  user?: {
+    id?: string;
+    username?: string;
+    accessToken?: string;
+    token?: string;
+  };
 }
 
+/**
+ * Authenticate with username/password
+ * Stores token in Zustand session store
+ */
+export async function authenticate(
+  username: string,
+  password: string,
+  serverUrl?: string,
+): Promise<string> {
+  console.log("[auth] Starting authentication...");
+  
+  const loginUrl = serverUrl 
+    ? `${serverUrl}/login`
+    : "/api/audiobookshelf/login";
+
+  const response = await http.post<LoginResponse>(loginUrl, {
+    username,
+    password,
+  }, {
+    headers: {
+      "x-return-tokens": "true",
+    },
+  });
+
+  console.log("[auth] Response status:", response.status);
+
+  const token = response.data.user?.accessToken || response.data.user?.token;
+  const userId = response.data.user?.id;
+  const returnedUsername = response.data.user?.username;
+
+  if (!token) {
+    console.error("[auth] No token in response:", response.data);
+    throw new Error("No token received");
+  }
+
+  // Store in session
+  useSession.getState().setSession({
+    token,
+    username: returnedUsername || username,
+    userId: userId || null,
+    serverUrl: serverUrl || null,
+  });
+
+  console.log("[auth] Authentication successful");
+  return token;
+}
+
+/**
+ * Hook to get auth token reactively
+ * Opens login modal if no token exists
+ */
+export function useAuth() {
+  const token = useSession((s) => s.token);
+  const { openLogin, openReauth } = useAuthModal();
+
+  // Open login modal if no token
+  useEffect(() => {
+    if (!token) {
+      openLogin();
+    }
+  }, [token, openLogin]);
+
+  return {
+    token,
+    isAuthenticated: !!token,
+    requireAuth: () => {
+      if (!token) {
+        openLogin();
+        return false;
+      }
+      return true;
+    },
+    requireReauth: () => {
+      openReauth();
+    },
+  };
+}
+
+/**
+ * Hook for authenticated queries
+ * Returns token and handles auth state
+ */
+export function useAuthToken() {
+  const token = useSession((s) => s.token);
+  const isAuthenticated = !!token;
+  
+  return { token, isAuthenticated };
+}
+
+/**
+ * Get token synchronously (for use outside React)
+ * Returns null if not authenticated
+ */
+export { getToken };
+
+/**
+ * Logout - clears session
+ */
+export function logout() {
+  useSession.getState().reset();
+}
+
+/**
+ * Check if a response indicates auth failure (401/403)
+ * Opens reauth modal if needed
+ */
+export function handleAuthError(status: number) {
+  if (status === 401 || status === 403) {
+    useAuthModal.getState().openReauth();
+    return true;
+  }
+  return false;
+}

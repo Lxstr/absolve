@@ -20,6 +20,7 @@ import {
 } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { Tab } from "../components/Tab";
+import { LoginModal } from "../components/LoginModal";
 import { usePageContext } from "vike-react/usePageContext";
 
 // Query keys for Layout-specific queries
@@ -180,6 +181,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <ColorSchemeScript defaultColorScheme="auto" />
       <MantineProvider theme={theme} defaultColorScheme="auto">
+        <LoginModal />
         <AppShell
           header={{ height: 60 }}
           navbar={{

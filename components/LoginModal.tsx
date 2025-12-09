@@ -1,0 +1,208 @@
+import { useState } from "react";
+import {
+  Modal,
+  TextInput,
+  PasswordInput,
+  Button,
+  Stack,
+  Text,
+  Alert,
+} from "@mantine/core";
+import { Icon } from "@iconify/react";
+import { useAuthModal, useSession } from "../utils/session";
+import { http } from "../utils/http";
+
+interface LoginResponse {
+  user?: {
+    id?: string;
+    username?: string;
+    accessToken?: string;
+    token?: string;
+  };
+}
+
+export function LoginModal() {
+  const { isOpen, isLoading, error, mode, close, setLoading, setError } =
+    useAuthModal();
+  const { setSession, serverUrl } = useSession();
+
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [server, setServer] = useState(serverUrl || "");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!username || !password) {
+      setError("Please enter username and password");
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      // Use server URL if provided, otherwise use default API proxy
+      let serverUrl = server.trim();
+
+      // Add protocol if missing (default to https)
+      if (
+        serverUrl &&
+        !serverUrl.startsWith("http://") &&
+        !serverUrl.startsWith("https://")
+      ) {
+        serverUrl = `https://${serverUrl}`;
+      }
+
+      // Remove trailing slash
+      if (serverUrl.endsWith("/")) {
+        serverUrl = serverUrl.slice(0, -1);
+      }
+
+      // Check platform: native has no CORS, dev web uses proxy
+      const isNative =
+        typeof window !== "undefined" &&
+        "Capacitor" in window &&
+        (
+          window as { Capacitor?: { isNativePlatform?: () => boolean } }
+        ).Capacitor?.isNativePlatform?.();
+
+      const isDev = import.meta.env.DEV;
+
+      // Native/Prod: direct server URL
+      // Dev web: proxy (to avoid CORS during development)
+      let loginUrl: string;
+      if (isNative || !isDev) {
+        if (!serverUrl) {
+          setError("Server URL is required");
+          setLoading(false);
+          return;
+        }
+        loginUrl = `${serverUrl}/login`;
+      } else {
+        // Dev mode with proxy
+        loginUrl = "/api/audiobookshelf/login";
+      }
+
+      console.log("[login] Attempting login to:", loginUrl);
+      console.log("[login] With credentials:", {
+        username,
+        passwordLength: password.length,
+      });
+
+      const response = await http.post<LoginResponse>(
+        loginUrl,
+        {
+          username,
+          password,
+        },
+        {
+          headers: {
+            "x-return-tokens": "true",
+          },
+        },
+      );
+
+      console.log("[login] Response received:", response);
+
+      const token =
+        response.data.user?.accessToken || response.data.user?.token;
+      const userId = response.data.user?.id;
+      const returnedUsername = response.data.user?.username;
+
+      if (!token) {
+        setError("Login failed - no token received");
+        return;
+      }
+
+      // Update session store (save normalized server URL)
+      setSession({
+        token,
+        username: returnedUsername || username,
+        userId: userId || null,
+        serverUrl: serverUrl || null,
+      });
+
+      // Clear form and close modal
+      setUsername("");
+      setPassword("");
+      close();
+    } catch (err) {
+      console.error("[login] Login failed:", err);
+      const message = err instanceof Error ? err.message : "Login failed";
+      setError(message);
+    }
+  };
+
+  const title =
+    mode === "reauth" ? "Session Expired" : "Login to Audiobookshelf";
+
+  const description =
+    mode === "reauth"
+      ? "Your session has expired. Please log in again."
+      : "Enter your Audiobookshelf server credentials.";
+
+  return (
+    <Modal
+      opened={isOpen}
+      onClose={close}
+      title={title}
+      centered
+      closeOnClickOutside={mode !== "reauth"}
+      closeOnEscape={mode !== "reauth"}
+      withCloseButton={mode !== "reauth"}
+    >
+      <form onSubmit={handleSubmit}>
+        <Stack gap="md">
+          <Text size="sm" c="dimmed">
+            {description}
+          </Text>
+
+          {error && (
+            <Alert
+              color="red"
+              icon={<Icon icon="lucide:alert-circle" />}
+              title="Error"
+            >
+              {error}
+            </Alert>
+          )}
+
+          <TextInput
+            label="Server URL"
+            value={server}
+            required
+            onChange={(e) => setServer(e.target.value)}
+            leftSection={<Icon icon="lucide:server" width={16} />}
+          />
+
+          <TextInput
+            label="Username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            required
+            leftSection={<Icon icon="lucide:user" width={16} />}
+            autoFocus
+          />
+
+          <PasswordInput
+            label="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            leftSection={<Icon icon="lucide:lock" width={16} />}
+          />
+
+          <Button
+            type="submit"
+            loading={isLoading}
+            fullWidth
+            leftSection={!isLoading && <Icon icon="lucide:log-in" width={16} />}
+          >
+            {isLoading ? "Logging in..." : "Login"}
+          </Button>
+        </Stack>
+      </form>
+    </Modal>
+  );
+}

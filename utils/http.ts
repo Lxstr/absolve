@@ -67,7 +67,9 @@ async function fetchRequest<T = unknown>(
     fetchOptions.body = JSON.stringify(data);
   }
 
+  console.log("[http] Fetching:", method, fullUrl);
   const response = await fetch(fullUrl, fetchOptions);
+  console.log("[http] Response status:", response.status);
 
   // Handle 304 Not Modified - return with status but no data
   if (response.status === 304) {
@@ -155,11 +157,15 @@ export async function httpRequest<T = unknown>(
   url: string,
   options: HttpOptions = {},
 ): Promise<HttpResponse<T>> {
+  console.log("[http] httpRequest called:", method, url);
+  
   // Check if we should use Capacitor
   const useCapacitor = await loadCapacitor();
+  console.log("[http] useCapacitor:", useCapacitor);
 
   if (useCapacitor && CapacitorHttp) {
     try {
+      console.log("[http] Using CapacitorHttp");
       return await capacitorRequest<T>(method, url, options);
     } catch (error) {
       console.error("[http] CapacitorHttp request failed:", error);
@@ -169,6 +175,7 @@ export async function httpRequest<T = unknown>(
 
   // Use fetch for web
   try {
+    console.log("[http] Using fetch");
     return await fetchRequest<T>(method, url, options);
   } catch (error) {
     console.error("[http] Fetch request failed:", error);

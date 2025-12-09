@@ -16,18 +16,17 @@ import {
   Table,
   Loader,
 } from "@mantine/core";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { usePageContext } from "vike-react/usePageContext";
 import DOMPurify from "dompurify";
 import { Icon } from "@iconify/react";
 import { useState, useEffect, useRef } from "react";
 import ColorThief from "colorthief";
 import { AbsAudioPlayer } from "../../../plugins/capacitor";
-import { authenticate, authQueryKey } from "../../../utils/auth";
+import { useSession, useAuthModal } from "../../../utils/session";
 
 // Query keys specific to this page
 const queryKeys = {
-  auth: authQueryKey,
   book: (bookId: string) => ["audiobookshelf", "book", bookId] as const,
 };
 
@@ -123,41 +122,20 @@ export default function Page() {
   const imageRef = useRef<HTMLImageElement>(null);
   const playbackTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Authenticate - cached for 30 minutes
-  const {
-    data: token,
-    error: authError,
-    isLoading: authLoading,
-    status: authStatus,
-    fetchStatus: authFetchStatus,
-  } = useQuery({
-    queryKey: queryKeys.auth,
-    queryFn: authenticate,
-    staleTime: 1000 * 60 * 30, // 30 minutes
-    gcTime: 1000 * 60 * 60, // 1 hour
-    retry: 2,
-  });
+  // Get token from Zustand store (reactive)
+  const token = useSession((s) => s.token);
+  const { openLogin } = useAuthModal();
 
-  console.log("[book] Auth query state:", {
-    authStatus,
-    authFetchStatus,
-    authLoading,
-    hasToken: !!token,
-    authError,
-  });
-
-  // Debug auth state
+  // Open login modal if no token
   useEffect(() => {
-    console.log("[book] Auth state:", {
-      token,
-      authError,
-      authLoading,
-      hasToken: !!token,
-    });
-  }, [token, authError, authLoading]);
+    if (!token) {
+      openLogin();
+    }
+  }, [token, openLogin]);
 
-  // Fetch book details - use queryClient to get fresh token
-  const queryClient = useQueryClient();
+  console.log("[book] Auth state:", { hasToken: !!token });
+
+  // Fetch book details
   const {
     data: book,
     isLoading,
@@ -166,10 +144,10 @@ export default function Page() {
   } = useQuery({
     queryKey: queryKeys.book(bookId || ""),
     queryFn: async () => {
-      // Get fresh token from cache
-      const currentToken = queryClient.getQueryData<string>(queryKeys.auth);
+      // Get token from Zustand store
+      const currentToken = useSession.getState().token;
       if (!currentToken) {
-        console.error("[book] No token available in cache");
+        console.error("[book] No token available");
         throw new Error("No token available");
       }
       if (!bookId) {
@@ -191,21 +169,19 @@ export default function Page() {
         throw error;
       }
     },
-    // Enable query when we have a bookId and auth is not loading - token will be checked in queryFn
-    enabled: !!bookId && !authLoading,
+    // Enable query when we have a bookId and token
+    enabled: !!bookId && !!token,
     retry: 2,
     // Always refetch on mount to ensure fresh data
     refetchOnMount: "always",
   });
 
   const error =
-    authError instanceof Error
-      ? authError.message
-      : bookError instanceof Error
-        ? bookError.message
-        : authError || bookError
-          ? String(authError || bookError)
-          : null;
+    bookError instanceof Error
+      ? bookError.message
+      : bookError
+        ? String(bookError)
+        : null;
 
   // Show loading skeleton if we're loading, fetching, or waiting for token
   const isLoadingState = isLoading || isFetching || !token || !book;
