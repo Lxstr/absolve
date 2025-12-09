@@ -16,51 +16,20 @@ import {
   Table,
   Loader,
 } from "@mantine/core";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePageContext } from "vike-react/usePageContext";
 import DOMPurify from "dompurify";
 import { Icon } from "@iconify/react";
 import { useState, useEffect, useRef } from "react";
 import ColorThief from "colorthief";
 import { AbsAudioPlayer } from "../../../plugins/capacitor";
+import { authenticate, authQueryKey } from "../../../utils/auth";
 
-// Hardcoded credentials - TODO: move to environment variables
-const USERNAME = "lex";
-const PASSWORD = "miniml888";
-
-// Query keys
+// Query keys specific to this page
 const queryKeys = {
-  auth: ["audiobookshelf", "auth"] as const,
+  auth: authQueryKey,
   book: (bookId: string) => ["audiobookshelf", "book", bookId] as const,
 };
-
-// Authentication query function
-async function authenticate(): Promise<string> {
-  const authResponse = await fetch("/api/audiobookshelf/login", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-return-tokens": "true",
-    },
-    body: JSON.stringify({
-      username: USERNAME,
-      password: PASSWORD,
-    }),
-  });
-
-  if (!authResponse.ok) {
-    throw new Error("Authentication failed");
-  }
-
-  const authData = await authResponse.json();
-  const token = authData.user?.accessToken || authData.user?.token;
-
-  if (!token) {
-    throw new Error("No token received");
-  }
-
-  return token;
-}
 
 // Fetch book details
 async function fetchBookDetails({
@@ -70,19 +39,33 @@ async function fetchBookDetails({
   bookId: string;
   token: string;
 }): Promise<BookDetails> {
+  const { authenticatedHttp } = await import("../../../utils/http");
   const bookUrl = `/api/audiobookshelf/api/items/${bookId}`;
 
-  const response = await fetch(bookUrl, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
+  const response = await authenticatedHttp.get<{
+    id: string;
+    title?: string;
+    media?: {
+      metadata?: {
+        title?: string;
+        subtitle?: string;
+        authorName?: string;
+        authors?: Array<{ name?: string }>;
+        publishedYear?: string;
+        description?: string;
+        genres?: string[];
+        narrators?: string[];
+        publisher?: string;
+        language?: string;
+        series?: Array<{ name?: string; sequence?: string }>;
+      };
+      audioFiles?: Array<{ duration?: number }>;
+      tags?: string[];
+    };
+  }>(bookUrl, token);
 
-  if (!response.ok) {
-    throw new Error(`Failed to fetch book: ${response.status}`);
-  }
-
-  const item = await response.json();
+  const item = response.data;
+  console.log("[book] Book details fetched successfully:", item);
 
   // Calculate total duration from audio files
   const totalDuration = item.media?.audioFiles?.reduce(
@@ -124,8 +107,12 @@ async function fetchBookDetails({
 const DEFAULT_BUTTON_COLOR = "var(--mantine-color-gray-6)";
 
 export default function Page() {
+  console.log("[book] Page component rendering");
+
   const pageContext = usePageContext();
   const bookId = pageContext.routeParams?.id;
+  console.log("[book] bookId:", bookId);
+
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoadingPlayback, setIsLoadingPlayback] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
@@ -137,7 +124,13 @@ export default function Page() {
   const playbackTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Authenticate - cached for 30 minutes
-  const { data: token, error: authError } = useQuery({
+  const {
+    data: token,
+    error: authError,
+    isLoading: authLoading,
+    status: authStatus,
+    fetchStatus: authFetchStatus,
+  } = useQuery({
     queryKey: queryKeys.auth,
     queryFn: authenticate,
     staleTime: 1000 * 60 * 30, // 30 minutes
@@ -145,7 +138,26 @@ export default function Page() {
     retry: 2,
   });
 
-  // Fetch book details
+  console.log("[book] Auth query state:", {
+    authStatus,
+    authFetchStatus,
+    authLoading,
+    hasToken: !!token,
+    authError,
+  });
+
+  // Debug auth state
+  useEffect(() => {
+    console.log("[book] Auth state:", {
+      token,
+      authError,
+      authLoading,
+      hasToken: !!token,
+    });
+  }, [token, authError, authLoading]);
+
+  // Fetch book details - use queryClient to get fresh token
+  const queryClient = useQueryClient();
   const {
     data: book,
     isLoading,
@@ -153,13 +165,37 @@ export default function Page() {
     error: bookError,
   } = useQuery({
     queryKey: queryKeys.book(bookId || ""),
-    queryFn: () => {
-      if (!token) throw new Error("No token available");
-      if (!bookId) throw new Error("Book ID is required");
-      return fetchBookDetails({ bookId, token });
+    queryFn: async () => {
+      // Get fresh token from cache
+      const currentToken = queryClient.getQueryData<string>(queryKeys.auth);
+      if (!currentToken) {
+        console.error("[book] No token available in cache");
+        throw new Error("No token available");
+      }
+      if (!bookId) {
+        console.error("[book] No bookId available");
+        throw new Error("Book ID is required");
+      }
+      console.log(
+        "[book] Fetching book details for:",
+        bookId,
+        "with token:",
+        currentToken.substring(0, 10) + "...",
+      );
+      try {
+        const result = await fetchBookDetails({ bookId, token: currentToken });
+        console.log("[book] Book details fetched successfully");
+        return result;
+      } catch (error) {
+        console.error("[book] Failed to fetch book details:", error);
+        throw error;
+      }
     },
-    enabled: !!token && !!bookId,
+    // Enable query when we have a bookId and auth is not loading - token will be checked in queryFn
+    enabled: !!bookId && !authLoading,
     retry: 2,
+    // Always refetch on mount to ensure fresh data
+    refetchOnMount: "always",
   });
 
   const error =
@@ -173,6 +209,19 @@ export default function Page() {
 
   // Show loading skeleton if we're loading, fetching, or waiting for token
   const isLoadingState = isLoading || isFetching || !token || !book;
+
+  // Debug logging
+  useEffect(() => {
+    console.log("[book] State:", {
+      bookId,
+      hasToken: !!token,
+      isLoading,
+      isFetching,
+      hasBook: !!book,
+      error,
+      isLoadingState: isLoading || isFetching || !token || !book,
+    });
+  }, [bookId, token, isLoading, isFetching, book, error]);
 
   // // Store token in localStorage for plugin access
   useEffect(() => {
@@ -396,12 +445,9 @@ export default function Page() {
                         )
                       }
                       style={{
-                        backgroundColor: "transparent",
-                        // backgroundColor: isPlaying
-                        //   ? primaryColor || undefined
-                        //   : "transparent",
-                        // color: isPlaying ? "white" : primaryColor || undefined,
-                        // borderColor: primaryColor || undefined,
+                        color: isPlaying
+                          ? "var(--mantine-color-primary)"
+                          : "var(--mantine-color-dimmed)",
                       }}
                     >
                       <span
@@ -441,7 +487,7 @@ export default function Page() {
                         }
                       }}
                       leftSection={
-                        isDownloaded ? (
+                        !isDownloaded ? (
                           <Icon icon="lucide:download" width={18} height={18} />
                         ) : (
                           <Icon
@@ -451,15 +497,11 @@ export default function Page() {
                           />
                         )
                       }
-                      // style={{
-                      //   backgroundColor: isDownloaded
-                      //     ? primaryColor || undefined
-                      //     : "transparent",
-                      //   color: isDownloaded
-                      //     ? "white"
-                      //     : primaryColor || undefined,
-                      //   // borderColor: primaryColor || undefined,
-                      // }}
+                      style={{
+                        color: isDownloaded
+                          ? "var(--mantine-color-primary)"
+                          : "var(--mantine-color-dimmed)",
+                      }}
                     >
                       <span
                         style={{
@@ -467,7 +509,9 @@ export default function Page() {
                         }}
                         className="hidden-below-500"
                       >
-                        {isDownloaded ? "Downloaded" : "Download"}
+                        {isDownloaded
+                          ? formatSize(book?.size || 0)
+                          : "Download"}
                       </span>
                     </Button>
                   </Tooltip>
@@ -488,13 +532,11 @@ export default function Page() {
                           height={18}
                         />
                       }
-                      // style={{
-                      //   backgroundColor: isFinished
-                      //     ? primaryColor || "var(--mantine-color-violet-6)"
-                      //     : "transparent",
-                      //   color: isFinished ? "white" : primaryColor || undefined,
-                      //   // borderColor: primaryColor || undefined,
-                      // }}
+                      style={{
+                        color: isFinished
+                          ? "var(--mantine-color-primary)"
+                          : "var(--mantine-color-dimmed)",
+                      }}
                     >
                       <span
                         style={{

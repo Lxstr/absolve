@@ -3,14 +3,16 @@ import { Icon } from "@iconify/react";
 import { usePageContext } from "vike-react/usePageContext";
 import { navigate } from "vike/client/router";
 
-export function BottomTab({
+export function Tab({
   href,
   label,
   icon,
+  vertical = true,
 }: {
   href: string;
   label: string;
   icon: string;
+  vertical?: boolean;
 }) {
   const pageContext = usePageContext();
   const { urlPathname } = pageContext;
@@ -32,9 +34,9 @@ export function BottomTab({
       // }
       style={{
         display: "flex",
-        flexDirection: "column",
+        flexDirection: vertical ? "column" : "row",
         alignItems: "center",
-        justifyContent: "center",
+        justifyContent: vertical ? "center" : "start",
         textDecoration: "none",
         color: isActive
           ? "var(--mantine-color-primary)"
@@ -44,7 +46,7 @@ export function BottomTab({
         borderRadius: "8px",
         transition: "all 0.2s ease",
         minWidth: 0,
-        gap: "4px",
+        gap: vertical ? "4px" : "8px",
         border: "none",
         background: "transparent",
         cursor: "pointer",

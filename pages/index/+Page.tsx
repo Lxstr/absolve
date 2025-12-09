@@ -9,46 +9,16 @@ import {
 } from "@tanstack/react-query";
 import { navigate } from "vike/client/router";
 import { usePageContext } from "vike-react/usePageContext";
+import { authenticate, authQueryKey } from "../../utils/auth";
 
-// Hardcoded credentials - TODO: move to environment variables
-const USERNAME = "lex";
-const PASSWORD = "miniml888";
 const LIBRARY_ID = "9535b62f-0c2f-429b-8cc6-fe4160c91281";
 
-// Query keys
+// Query keys specific to this page
 const queryKeys = {
-  auth: ["audiobookshelf", "auth"] as const,
+  auth: authQueryKey,
   books: (libraryId: string, sort: string, desc: number) =>
     ["audiobookshelf", "books", libraryId, sort, desc] as const,
 };
-
-// Authentication query function
-async function authenticate(): Promise<string> {
-  const authResponse = await fetch("/api/audiobookshelf/login", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-return-tokens": "true",
-    },
-    body: JSON.stringify({
-      username: USERNAME,
-      password: PASSWORD,
-    }),
-  });
-
-  if (!authResponse.ok) {
-    throw new Error("Authentication failed");
-  }
-
-  const authData = await authResponse.json();
-  const token = authData.user?.accessToken || authData.user?.token;
-
-  if (!token) {
-    throw new Error("No token received");
-  }
-
-  return token;
-}
 
 // Books query function with ETag support
 async function fetchBooksPage({
@@ -70,40 +40,52 @@ async function fetchBooksPage({
   total: number;
   nextPage: number | null;
   etag?: string;
-}> {
-  const booksUrl = `/api/audiobookshelf/api/libraries/${LIBRARY_ID}/items?limit=${limit}&page=${pageParam}&minified=1&sort=${sortField}&desc=${sortDesc}`;
+} | null> {
+  const { authenticatedHttp } = await import("../../utils/http");
+  const booksUrl = `/api/audiobookshelf/api/libraries/${LIBRARY_ID}/items`;
 
-  const headers: HeadersInit = {
-    Authorization: `Bearer ${token}`,
-  };
-
+  const headers: Record<string, string> = {};
   // Add If-None-Match header if we have an ETag (conditional request)
   if (etag) {
     headers["If-None-Match"] = etag;
   }
 
-  const response = await fetch(booksUrl, { headers });
+  const response = await authenticatedHttp.get<{
+    results?: Array<{
+      id: string;
+      updatedAt?: string;
+      media?: {
+        metadata?: {
+          title?: string;
+          authorName?: string;
+          authors?: Array<{ name?: string }>;
+          publishedYear?: string;
+        };
+      };
+      title?: string;
+    }>;
+    total?: number;
+  }>(booksUrl, token, {
+    params: {
+      limit: limit.toString(),
+      page: pageParam.toString(),
+      minified: "1",
+      sort: sortField || "",
+      desc: (sortDesc || 0).toString(),
+    },
+    headers,
+  });
 
-  // If server returns 304 Not Modified, data hasn't changed
-  // We'll throw a special error that TanStack Query can handle
+  // Handle 304 Not Modified - return null to signal "use cached data"
   if (response.status === 304) {
-    // Create a custom error that we can catch and handle
-    const notModifiedError = new Error("NOT_MODIFIED") as Error & {
-      status: number;
-    };
-    notModifiedError.status = 304;
-    throw notModifiedError;
+    return null;
   }
 
-  if (!response.ok) {
-    throw new Error(`Failed to fetch: ${response.status}`);
-  }
-
-  // Get ETag from response for next request
-  const responseEtag = response.headers.get("ETag") || undefined;
-  const data = await response.json();
+  const data = response.data;
+  const responseEtag =
+    response.headers?.["etag"] || response.headers?.["ETag"] || undefined;
   console.log("[Audiobookshelf] API Response:", data);
-  const items = data.results || [];
+  const items = data?.results || [];
   console.log("[Audiobookshelf] Items:", items);
 
   type LibraryItem = {
@@ -152,7 +134,11 @@ export default function Page() {
   const sortDesc = 1; // 1 for descending (most recent first)
 
   // Authenticate - cached for 30 minutes
-  const { data: token, error: authError } = useQuery({
+  const {
+    data: token,
+    error: authError,
+    isLoading: isAuthLoading,
+  } = useQuery({
     queryKey: queryKeys.auth,
     queryFn: authenticate,
     staleTime: 1000 * 60 * 30, // 30 minutes
@@ -173,42 +159,48 @@ export default function Page() {
     queryFn: async ({ pageParam }) => {
       if (!token) throw new Error("No token available");
 
-      // Get ETag from cached page data (each page has its own ETag)
+      // Get cached data for ETag and fallback
       const queryData = queryClient.getQueryData<{
-        pages: Array<{ etag?: string }>;
+        pages: Array<{
+          books: Book[];
+          total: number;
+          nextPage: number | null;
+          etag?: string;
+        }>;
       }>(queryKeys.books(LIBRARY_ID, sortField, sortDesc));
 
       // Get the ETag for THIS specific page (if it exists in cache)
       const etag = queryData?.pages?.[pageParam as number]?.etag;
+      const cachedPage = queryData?.pages?.[pageParam as number];
 
-      try {
-        return await fetchBooksPage({
+      const result = await fetchBooksPage({
+        pageParam: pageParam as number,
+        token,
+        etag,
+        sortField,
+        sortDesc,
+      });
+
+      // If 304 Not Modified (null returned), use cached data
+      if (result === null) {
+        if (cachedPage) {
+          return cachedPage;
+        }
+        // No cached data, shouldn't happen but fetch without ETag
+        return (await fetchBooksPage({
           pageParam: pageParam as number,
           token,
-          etag,
           sortField,
           sortDesc,
-        });
-      } catch (error) {
-        // If server returns 304 Not Modified, return cached data for this page
-        if (
-          error instanceof Error &&
-          "status" in error &&
-          (error as { status: number }).status === 304
-        ) {
-          const cachedPage = queryData?.pages[pageParam as number];
-          if (cachedPage) {
-            // Return cached page data - TanStack Query will keep using it
-            return cachedPage as {
-              books: Book[];
-              total: number;
-              nextPage: number | null;
-              etag?: string;
-            };
-          }
-        }
-        throw error;
+        })) as {
+          books: Book[];
+          total: number;
+          nextPage: number | null;
+          etag?: string;
+        };
       }
+
+      return result;
     },
     enabled: !!token, // Only fetch when we have a token
     initialPageParam: 0,
@@ -353,12 +345,18 @@ export default function Page() {
           </Text>
         </Alert>
       )}
-      {!error && !isLoading && books.length === 0 && (
-        <Text c="dimmed">
-          No books found. Please check your server connection and credentials.
-        </Text>
+      {!error &&
+        !isLoading &&
+        !isAuthLoading &&
+        token &&
+        books.length === 0 && (
+          <Text c="dimmed">
+            No books found. Please check your server connection and credentials.
+          </Text>
+        )}
+      {(isLoading || isAuthLoading || !token) && books.length === 0 && (
+        <BookCard></BookCard>
       )}
-      {isLoading && books.length === 0 && <BookCard></BookCard>}
       {books.length > 0 && (
         <Box
           ref={scrollContainerRef}

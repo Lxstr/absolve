@@ -16,16 +16,19 @@
   }
 
   main {
-    margin-bottom: calc(
+    /* margin-bottom: calc(
       var(--app-shell-footer-height) + env(safe-area-inset-bottom)
     );
     margin-top: calc(var(--app-shell-header-height) + env(safe-area-inset-top));
+    margin-left: calc(
+      var(--app-shell-navbar-width) + env(safe-area-inset-left)
+    );
     padding-top: unset;
-    padding-bottom: unset;
+    padding-bottom: unset; */
   }
-  .mantine-AppShell-navbar {
+  /* .mantine-AppShell-navbar {
     margin-top: calc(var(--app-shell-header-height) + env(safe-area-inset-top));
-  }
+  } */
 }
 
 * {

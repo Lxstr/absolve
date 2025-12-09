@@ -17,9 +17,13 @@ export default defineConfig({
   ],
 
   server: {
+    port: 3100,
+    hmr: {
+      port: 3101,
+    },
     proxy: {
       "/api/audiobookshelf": {
-        target: "http://192.168.4.109:3333",
+        target: "http://audiobooks.highgarden.lat",
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/audiobookshelf/, "/audiobookshelf"),
       },
