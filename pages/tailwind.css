@@ -35,6 +35,7 @@
         var(--app-shell-padding)
     ) !important;
     overflow-y: auto;
+    padding-left: 150px !important;
   }
 }
 

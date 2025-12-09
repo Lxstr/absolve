@@ -8,7 +8,6 @@ import {
   Slider,
   Button,
   Modal,
-  Menu,
   Divider,
   ScrollArea,
   Container,
@@ -51,6 +50,7 @@ export function ExpandedPlayer() {
   const [showSkipSettings, setShowSkipSettings] = useState(false);
   const [showChapters, setShowChapters] = useState(false);
   const [showCover, setShowCover] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
 
   // Memoize current chapter to avoid recalculating on every render
   const currentChapterData = useMemo(() => {
@@ -127,65 +127,25 @@ export function ExpandedPlayer() {
           <Text size="sm" c="dimmed">
             Now Playing
           </Text>
-          <Menu position="bottom-end" withinPortal>
-            <Menu.Target>
-              <ActionIcon variant="transparent" size="lg">
-                <Icon icon="lucide:more-vertical" width={24} />
-              </ActionIcon>
-            </Menu.Target>
-            <Menu.Dropdown>
-              {hideSecondaryControls && (
-                <>
-                  <Menu.Item
-                    leftSection={<Icon icon="lucide:gauge" width={16} />}
-                    onClick={() => setShowSpeedMenu(true)}
-                    rightSection={
-                      <Text size="xs" c="dimmed">
-                        {playbackRate}x
-                      </Text>
-                    }
-                  >
-                    Speed
-                  </Menu.Item>
-                  <Menu.Item
-                    leftSection={<Icon icon="lucide:timer" width={16} />}
-                    onClick={() => setShowTimer(true)}
-                  >
-                    Timer
-                  </Menu.Item>
-                  <Menu.Item
-                    leftSection={<Icon icon="lucide:list" width={16} />}
-                    onClick={() => setShowChapters(true)}
-                    disabled={!chapters?.length}
-                  >
-                    Chapters
-                  </Menu.Item>
-                  <Menu.Item
-                    leftSection={<Icon icon="lucide:bookmark" width={16} />}
-                  >
-                    Bookmark
-                  </Menu.Item>
-                  <Menu.Divider />
-                </>
-              )}
-              <Menu.Item
-                leftSection={<Icon icon="lucide:skip-forward" width={16} />}
-                onClick={() => setShowSkipSettings(true)}
-              >
-                Skip Duration
-              </Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
+          <ActionIcon
+            variant="transparent"
+            size="lg"
+            onClick={() => setShowMenu(true)}
+          >
+            <Icon icon="lucide:more-vertical" width={24} />
+          </ActionIcon>
         </Group>
         <div
           style={{
             flex: 1,
             display: "flex",
+            flexDirection: "column",
             alignItems: "center",
-            justifyContent: "center",
+            justifyContent: "space-between",
             minHeight: 0,
             overflow: "hidden",
-            padding: "1rem",
+            paddingTop: "1rem",
+            paddingBottom: "1rem",
           }}
         >
           <Image
@@ -196,10 +156,11 @@ export function ExpandedPlayer() {
             onClick={() => setShowCover(true)}
             style={{
               // boxShadow: "0 8px 32px rgba(0,0,0,0.4)",
-              maxWidth: 320,
+              // maxWidth: 320,
               maxHeight: "100%",
               aspectRatio: "1",
-              objectFit: "cover",
+              width: "min-content",
+              objectFit: "contain",
               cursor: "pointer",
             }}
           />
@@ -209,7 +170,7 @@ export function ExpandedPlayer() {
           align="center"
           gap="lg"
           // style={{ minHeight: 0, flex: 1 }}
-          // p="xl"
+          py="md"
           justify="center"
         >
           <Stack align="center" gap={4} w="100%" maw={320}>
@@ -233,7 +194,6 @@ export function ExpandedPlayer() {
             )}
           </Stack>
         </Stack>
-
         {/* Progress & Controls */}
         <Box p="xl" pb="lg">
           {/* Chapter progress (if enabled and we have chapter info) */}
@@ -274,7 +234,7 @@ export function ExpandedPlayer() {
                 size="xs"
                 label={null}
                 mb="xs"
-                disabled={!showChapterProgress}
+                disabled={showChapterProgress}
                 color={showChapterProgress ? "gray" : undefined}
               />
               <Group justify="space-between" mb="xl">
@@ -563,6 +523,17 @@ export function ExpandedPlayer() {
           coverUrl={book.coverUrl}
           title={book.title}
         />
+
+        {/* Options Menu Modal */}
+        <Modal
+          opened={showMenu}
+          onClose={() => setShowMenu(false)}
+          title="Options"
+          centered
+          size="xs"
+        >
+          <Stack gap="xs"></Stack>
+        </Modal>
       </Container>
     </Box>
   );

@@ -323,7 +323,7 @@ export default function Page() {
   }, [hasNextPage, fetchNextPage, token, books.length]);
 
   return (
-    <Container size="lg" className="mx-auto">
+    <Container className="mx-auto max-w-full">
       <Title order={3} mb="md">
         Recent Books
       </Title>

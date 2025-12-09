@@ -398,7 +398,12 @@ export default function Page() {
   return (
     <Container size="md">
       <Stack gap="md" className="md:px-12 md:py-6">
-        <Group align="top" justify="center" gap="xl">
+        <Group
+          align="top"
+          justify="center"
+          gap="xl"
+          style={{ flexWrap: "wrap" }}
+        >
           <Box style={{ flex: 1 }} maw="430px" miw="330px">
             <Stack gap="md">
               <Skeleton visible={isLoadingState}>
@@ -833,14 +838,6 @@ export default function Page() {
           )
         )}
       </Stack>
-
-      {/* Cover Fullscreen Modal */}
-      <CoverModal
-        opened={showCover}
-        onClose={() => setShowCover(false)}
-        coverUrl={book?.coverUrl}
-        title={book?.title}
-      />
     </Container>
   );
 }

@@ -33,6 +33,20 @@ const theme = createTheme({
     '"Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
   fontFamilyMonospace: "Monaco, Courier, monospace",
   defaultRadius: "4px",
+  primaryColor: "gray",
+  colors: {
+    gray: [
+      "#f8f9fa",
+      "#e9ecef",
+      "#dee2e6",
+      "#ced4da",
+      "#adb5bd",
+      "#6c757d",
+      "#495057",
+      "#343a40",
+      "#212529",
+    ],
+  },
 });
 
 // Create QueryClient instance outside component
@@ -182,7 +196,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   ))}
                 </Stack>
               </AppShell.Navbar>
-              <AppShell.Main className="w-full px-0!">{children}</AppShell.Main>
+              <AppShell.Main className="w-full">{children}</AppShell.Main>
               <Player />
             </div>
           </div>
