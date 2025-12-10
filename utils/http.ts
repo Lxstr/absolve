@@ -26,8 +26,22 @@ function buildUrl(path: string): string {
     return p;
   }
   
-  // Prod: use stored server URL
-  const serverUrl = useSession.getState().serverUrl;
+  // Prod: use stored server URL (rehydrate fallback)
+  let serverUrl = useSession.getState().serverUrl;
+
+  // If state is not yet hydrated (e.g., immediately after refresh), try localStorage
+  if (!serverUrl && typeof window !== "undefined") {
+    const persisted = localStorage.getItem("absolve-session");
+    if (persisted) {
+      try {
+        const parsed = JSON.parse(persisted);
+        serverUrl = parsed?.state?.serverUrl ?? null;
+      } catch {
+        // ignore parse errors
+      }
+    }
+  }
+
   if (!serverUrl) throw new Error("Server URL not configured");
   return `${serverUrl}${p}`;
 }

@@ -8,6 +8,7 @@
   body {
     font-family: "Source Sans Pro", -apple-system, BlinkMacSystemFont,
       "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: unset !important;
   }
 
   h1,
@@ -18,15 +19,29 @@
   h6 {
     font-weight: 600 !important;
   }
-
-  main.mantine-AppShell-main {
-    padding-bottom: calc(
-      var(--app-shell-footer-height) + env(safe-area-inset-bottom) +
-        var(--mini-player-height) + var(--app-shell-padding)
-    ) !important;
-    overflow-y: auto;
-  }
 }
+
+:root[data-mantine-color-scheme="light"] body {
+  --mantine-color-body: var(--mantine-color-gray-1) !important;
+}
+
+:root[data-mantine-color-scheme="light"] .mantine-Paper-root:not(#mini-player) {
+  background-color: var(--mantine-color-gray-0) !important;
+}
+
+:root[data-mantine-color-scheme="dark"] body {
+  --mantine-color-body: var(--mantine-color-dark-8) !important;
+}
+
+:root[data-mantine-color-scheme="dark"] .mantine-Paper-root:not(#mini-player) {
+  background-color: var(--mantine-color-dark-9) !important;
+}
+
+.mantine-Modal-header {
+  background-color: unset !important;
+}
+
+/* End Mantine color scheme */
 
 @media (min-width: 768px) {
   main.mantine-AppShell-main {
@@ -35,8 +50,19 @@
         var(--app-shell-padding)
     ) !important;
     overflow-y: auto;
-    padding-left: 150px !important;
+    padding-left: calc(150px) !important;
+    padding-right: 0;
   }
+}
+
+main.mantine-AppShell-main {
+  padding-bottom: calc(
+    var(--app-shell-footer-height) + env(safe-area-inset-bottom) +
+      var(--mini-player-height) + var(--app-shell-padding)
+  ) !important;
+  overflow-y: auto;
+  padding-left: 0;
+  padding-right: 0;
 }
 
 #mini-player {

@@ -34,7 +34,8 @@ export interface PlayerPreferences {
   showCurrentChapter: boolean;
   showTitle: boolean;
   showAuthor: boolean;
-  hideSecondaryControls: boolean;
+  showSecondaryControls: boolean;
+  einkMode: boolean;
 }
 
 export interface PlayerPreferencesActions {
@@ -47,7 +48,8 @@ export interface PlayerPreferencesActions {
   setShowCurrentChapter: (value: boolean) => void;
   setShowTitle: (value: boolean) => void;
   setShowAuthor: (value: boolean) => void;
-  setHideSecondaryControls: (value: boolean) => void;
+  setShowSecondaryControls: (value: boolean) => void;
+  setEinkMode: (value: boolean) => void;
 }
 
 const defaultPreferences: PlayerPreferences = {
@@ -60,7 +62,8 @@ const defaultPreferences: PlayerPreferences = {
   showCurrentChapter: true,
   showTitle: true,
   showAuthor: true,
-  hideSecondaryControls: false,
+  showSecondaryControls: false,
+  einkMode: false,
 };
 
 export const usePlayerPreferences = create<PlayerPreferences & PlayerPreferencesActions>()(
@@ -76,7 +79,8 @@ export const usePlayerPreferences = create<PlayerPreferences & PlayerPreferences
       setShowCurrentChapter: (showCurrentChapter) => set({ showCurrentChapter }),
       setShowTitle: (showTitle) => set({ showTitle }),
       setShowAuthor: (showAuthor) => set({ showAuthor }),
-      setHideSecondaryControls: (hideSecondaryControls) => set({ hideSecondaryControls }),
+      setShowSecondaryControls: (showSecondaryControls) => set({ showSecondaryControls }),
+      setEinkMode: (einkMode) => set({ einkMode }),
     }),
     {
       name: "absolve-player-preferences",

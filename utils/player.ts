@@ -11,6 +11,7 @@ export interface PlayingBook {
 export interface PlayerState {
   // Current book
   book: PlayingBook | null;
+  playbackSession: any | null;
   
   // Playback state
   isPlaying: boolean;
@@ -42,6 +43,7 @@ export interface PlayerActions {
   // Chapter
   setCurrentChapter: (chapter: string) => void;
   setChapters: (chapters: Array<{ title: string; start: number; end: number }>) => void;
+  setPlaybackSession: (session: any | null) => void;
   
   // UI
   expand: () => void;
@@ -56,6 +58,7 @@ export interface PlayerActions {
 
 const initialState: PlayerState = {
   book: null,
+  playbackSession: null,
   isPlaying: false,
   isLoading: false,
   currentTime: 0,
@@ -80,6 +83,7 @@ export const usePlayer = create<PlayerState & PlayerActions>((set) => ({
   
   setCurrentChapter: (currentChapter) => set({ currentChapter }),
   setChapters: (chapters) => set({ chapters }),
+  setPlaybackSession: (playbackSession) => set({ playbackSession }),
   
   expand: () => set({ isExpanded: true }),
   collapse: () => set({ isExpanded: false }),

@@ -3,218 +3,222 @@
 import "@mantine/core/styles.css";
 import "./tailwind.css";
 import {
-  AppShell,
-  createTheme,
-  ColorSchemeScript,
-  MantineProvider,
-  Group,
-  Stack,
-  Title,
+	AppShell,
+	createTheme,
+	ColorSchemeScript,
+	MantineProvider,
+	Group,
+	Stack,
+	Title,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import {
-  QueryClient,
-  QueryClientProvider,
-  useQueryClient,
+	QueryClient,
+	QueryClientProvider,
+	useQueryClient,
 } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { Tab } from "../components/Tab";
 import { LoginModal } from "../components/LoginModal";
 import { Player } from "../components/Player";
+import { PlayerManager } from "../components/PlayerManager";
 import { usePageContext } from "vike-react/usePageContext";
 
 // Query keys for Layout-specific queries
 const queryKeys = {
-  book: (bookId: string) => ["audiobookshelf", "book", bookId] as const,
+	book: (bookId: string) => ["audiobookshelf", "book", bookId] as const,
 };
 
 const theme = createTheme({
-  fontFamily:
-    '"Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-  fontFamilyMonospace: "Monaco, Courier, monospace",
-  defaultRadius: "4px",
-  primaryColor: "gray",
-  colors: {
-    gray: [
-      "#f8f9fa",
-      "#e9ecef",
-      "#dee2e6",
-      "#ced4da",
-      "#adb5bd",
-      "#6c757d",
-      "#495057",
-      "#343a40",
-      "#212529",
-    ],
-  },
+	fontFamily:
+		'"Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+	fontFamilyMonospace: "Monaco, Courier, monospace",
+	defaultRadius: "4px",
+	primaryColor: "gray",
+	primaryShade: { light: 6, dark: 6 }, // use lighter gray in light mode, darker in dark mode
+	colors: {
+		gray: [
+			"#f8f9fa",
+			"#e9ecef",
+			"#dee2e6",
+			"#ced4da",
+			"#adb5bd",
+			"#6c757d",
+			"#495057",
+			"#343a40",
+			"#212529",
+			"#111827", // add a 10th shade if you want a darker endpoint
+		],
+	},
 });
 
 // Create QueryClient instance outside component
 const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 1000 * 60 * 5, // 5 minutes
-      gcTime: 1000 * 60 * 10, // 10 minutes (formerly cacheTime)
-      refetchOnWindowFocus: false,
-      retry: 1,
-      // Handle 304 Not Modified responses gracefully
-      retryOnMount: false, // Don't retry if we get 304
-    },
-  },
+	defaultOptions: {
+		queries: {
+			staleTime: 1000 * 60 * 5, // 5 minutes
+			gcTime: 1000 * 60 * 10, // 10 minutes (formerly cacheTime)
+			refetchOnWindowFocus: false,
+			retry: 1,
+			// Handle 304 Not Modified responses gracefully
+			retryOnMount: false, // Don't retry if we get 304
+		},
+	},
 });
 
 function HeaderTitle() {
-  const pageContext = usePageContext();
-  const { urlPathname, routeParams } = pageContext;
-  const bookId = routeParams?.id;
-  const isBookPage = urlPathname.startsWith("/book/");
+	const pageContext = usePageContext();
+	const { urlPathname, routeParams } = pageContext;
+	const bookId = routeParams?.id;
+	const isBookPage = urlPathname.startsWith("/book/");
 
-  const navLinks = [
-    { href: "/", label: "Home", icon: "lucide:home" },
-    { href: "/library", label: "Library", icon: "lucide:library" },
-    { href: "/series", label: "Series", icon: "lucide:layers" },
-    { href: "/authors", label: "Authors", icon: "lucide:users" },
-    { href: "/settings", label: "Settings", icon: "lucide:settings" },
-  ];
+	const navLinks = [
+		{ href: "/", label: "Home", icon: "lucide:home" },
+		{ href: "/library", label: "Library", icon: "lucide:library" },
+		{ href: "/series", label: "Series", icon: "lucide:layers" },
+		{ href: "/authors", label: "Authors", icon: "lucide:users" },
+		{ href: "/settings", label: "Settings", icon: "lucide:settings" },
+	];
 
-  const queryClient = useQueryClient();
+	const queryClient = useQueryClient();
 
-  // Read book title from cache only - don't fetch, let the book page handle that
-  // Use a state to force re-render when cache updates
-  const [bookTitle, setBookTitle] = useState<string | undefined>(undefined);
+	// Read book title from cache only - don't fetch, let the book page handle that
+	// Use a state to force re-render when cache updates
+	const [bookTitle, setBookTitle] = useState<string | undefined>(undefined);
 
-  useEffect(() => {
-    if (!isBookPage || !bookId) {
-      setBookTitle(undefined);
-      return;
-    }
+	useEffect(() => {
+		if (!isBookPage || !bookId) {
+			setBookTitle(undefined);
+			return;
+		}
 
-    // Check cache immediately
-    const cached = queryClient.getQueryData<{ title: string }>(
-      queryKeys.book(bookId),
-    );
-    if (cached?.title) {
-      setBookTitle(cached.title);
-    }
+		// Check cache immediately
+		const cached = queryClient.getQueryData<{ title: string }>(
+			queryKeys.book(bookId),
+		);
+		if (cached?.title) {
+			setBookTitle(cached.title);
+		}
 
-    // Subscribe to cache changes
-    const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
-      if (
-        event.query.queryKey[0] === "audiobookshelf" &&
-        event.query.queryKey[1] === "book" &&
-        event.query.queryKey[2] === bookId
-      ) {
-        const data = event.query.state.data as { title?: string } | undefined;
-        if (data?.title) {
-          setBookTitle(data.title);
-        }
-      }
-    });
+		// Subscribe to cache changes
+		const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
+			if (
+				event.query.queryKey[0] === "audiobookshelf" &&
+				event.query.queryKey[1] === "book" &&
+				event.query.queryKey[2] === bookId
+			) {
+				const data = event.query.state.data as { title?: string } | undefined;
+				if (data?.title) {
+					setBookTitle(data.title);
+				}
+			}
+		});
 
-    return () => unsubscribe();
-  }, [isBookPage, bookId, queryClient]);
+		return () => unsubscribe();
+	}, [isBookPage, bookId, queryClient]);
 
-  // Get current page name from pathname
-  const getPageName = () => {
-    if (urlPathname === "/") return "Home";
-    const matchingLink = navLinks.find(
-      (link) => link.href !== "/" && urlPathname.startsWith(link.href),
-    );
-    if (matchingLink) return matchingLink.label;
-    if (isBookPage) {
-      // Return book title if available, otherwise fallback to "Book"
-      return bookTitle || "Book";
-    }
-    // Fallback: capitalize first letter of pathname
-    const pathSegment = urlPathname.split("/").filter(Boolean)[0];
-    if (pathSegment) {
-      return pathSegment.charAt(0).toUpperCase() + pathSegment.slice(1);
-    }
-    return "Audiobooks";
-  };
+	// Get current page name from pathname
+	const getPageName = () => {
+		if (urlPathname === "/") return "Home";
+		const matchingLink = navLinks.find(
+			(link) => link.href !== "/" && urlPathname.startsWith(link.href),
+		);
+		if (matchingLink) return matchingLink.label;
+		if (isBookPage) {
+			// Return book title if available, otherwise fallback to "Book"
+			return bookTitle || "Book";
+		}
+		// Fallback: capitalize first letter of pathname
+		const pathSegment = urlPathname.split("/").filter(Boolean)[0];
+		if (pathSegment) {
+			return pathSegment.charAt(0).toUpperCase() + pathSegment.slice(1);
+		}
+		return "Audiobooks";
+	};
 
-  const currentPageName = getPageName();
+	const currentPageName = getPageName();
 
-  return (
-    <a href="/">
-      <Title
-        order={2}
-        className="overflow-hidden text-ellipsis whitespace-nowrap max-w-full line-clamp-1"
-      >
-        {currentPageName}
-      </Title>
-      {/* <Image h={50} fit="contain" src={logoUrl} />{" "} */}
-    </a>
-  );
+	return (
+		<a href="/">
+			<Title
+				order={2}
+				className="overflow-hidden text-ellipsis whitespace-nowrap max-w-full line-clamp-1"
+			>
+				{currentPageName}
+			</Title>
+			{/* <Image h={50} fit="contain" src={logoUrl} />{" "} */}
+		</a>
+	);
 }
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  const [opened] = useDisclosure();
+	const [opened] = useDisclosure();
 
-  const navLinks = [
-    { href: "/", label: "Home", icon: "lucide:home" },
-    { href: "/library", label: "Library", icon: "lucide:library" },
-    { href: "/series", label: "Series", icon: "lucide:layers" },
-    { href: "/authors", label: "Authors", icon: "lucide:users" },
-    { href: "/settings", label: "Settings", icon: "lucide:settings" },
-  ];
+	const navLinks = [
+		{ href: "/", label: "Home", icon: "lucide:home" },
+		{ href: "/library", label: "Library", icon: "lucide:library" },
+		{ href: "/series", label: "Series", icon: "lucide:layers" },
+		{ href: "/authors", label: "Authors", icon: "lucide:users" },
+		{ href: "/settings", label: "Settings", icon: "lucide:settings" },
+	];
 
-  return (
-    <QueryClientProvider client={queryClient}>
-      <ColorSchemeScript defaultColorScheme="auto" />
-      <MantineProvider theme={theme} defaultColorScheme="auto">
-        <LoginModal />
+	return (
+		<QueryClientProvider client={queryClient}>
+			<ColorSchemeScript defaultColorScheme="auto" />
+			<MantineProvider theme={theme} defaultColorScheme="auto">
+				<LoginModal />
+				<PlayerManager />
 
-        <AppShell
-          header={{ height: 60 }}
-          navbar={{
-            width: 150,
-            breakpoint: "sm",
-            collapsed: { mobile: !opened },
-          }}
-          footer={{ height: 60, offset: false }}
-          padding="md"
-        >
-          <AppShell.Header>
-            <Group h="100%" px="md">
-              <HeaderTitle />
-            </Group>
-          </AppShell.Header>
+				<AppShell
+					header={{ height: 60 }}
+					navbar={{
+						width: 150,
+						breakpoint: "sm",
+						collapsed: { mobile: !opened },
+					}}
+					footer={{ height: 60, offset: false }}
+					padding="md"
+				>
+					<AppShell.Header>
+						<Group h="100%" px="md">
+							<HeaderTitle />
+						</Group>
+					</AppShell.Header>
 
-          <div className="flex flex-col h-full">
-            <div className="flex h-100">
-              <AppShell.Navbar p="md" visibleFrom="sm" className="">
-                <Stack gap="xs">
-                  {navLinks.map((link) => (
-                    <Tab
-                      key={link.href}
-                      href={link.href}
-                      label={link.label}
-                      icon={link.icon}
-                      vertical={false}
-                    />
-                  ))}
-                </Stack>
-              </AppShell.Navbar>
-              <AppShell.Main className="w-full">{children}</AppShell.Main>
-              <Player />
-            </div>
-          </div>
-          <AppShell.Footer hiddenFrom="sm" p={0} withBorder>
-            <Group justify="space-around" h="100%" gap={0}>
-              {navLinks.map((link) => (
-                <Tab
-                  key={link.href}
-                  href={link.href}
-                  label={link.label}
-                  icon={link.icon}
-                  vertical={true}
-                />
-              ))}
-            </Group>
-          </AppShell.Footer>
-        </AppShell>
-      </MantineProvider>
-    </QueryClientProvider>
-  );
+					<div className="flex flex-col h-full">
+						<div className="flex h-100">
+							<AppShell.Navbar p="md" visibleFrom="sm">
+								<Stack gap="xs">
+									{navLinks.map((link) => (
+										<Tab
+											key={link.href}
+											href={link.href}
+											label={link.label}
+											icon={link.icon}
+											vertical={false}
+										/>
+									))}
+								</Stack>
+							</AppShell.Navbar>
+							<AppShell.Main className="w-full">{children}</AppShell.Main>
+							<Player />
+						</div>
+					</div>
+					<AppShell.Footer hiddenFrom="sm" p={0} withBorder>
+						<Group justify="space-around" h="100%" gap={0}>
+							{navLinks.map((link) => (
+								<Tab
+									key={link.href}
+									href={link.href}
+									label={link.label}
+									icon={link.icon}
+									vertical={true}
+								/>
+							))}
+						</Group>
+					</AppShell.Footer>
+				</AppShell>
+			</MantineProvider>
+		</QueryClientProvider>
+	);
 }

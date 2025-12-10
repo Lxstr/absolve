@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Modal,
   TextInput,
@@ -9,7 +9,12 @@ import {
   Alert,
 } from "@mantine/core";
 import { Icon } from "@iconify/react";
-import { useAuthModal, useSession } from "../utils/session";
+import {
+  useAuthModal,
+  useSession,
+  getUsername,
+  getServerUrl,
+} from "../utils/session";
 import { http } from "../utils/http";
 
 interface LoginResponse {
@@ -22,13 +27,21 @@ interface LoginResponse {
 }
 
 export function LoginModal() {
-  const { isOpen, isLoading, error, mode, close, setLoading, setError } =
-    useAuthModal();
-  const { setSession, serverUrl } = useSession();
+  const { isOpen, isLoading, error, mode, close, setLoading, setError } = useAuthModal();
+  const { setSession, username: sessionUsername, serverUrl: sessionServerUrl } = useSession();
 
-  const [username, setUsername] = useState("");
+  const [username, setUsername] = useState(getUsername() || "");
   const [password, setPassword] = useState("");
-  const [server, setServer] = useState(serverUrl || "");
+  const [server, setServer] = useState(getServerUrl() || "");
+
+  // When modal opens or session updates (post-hydration), refresh the form fields
+  useEffect(() => {
+    if (!isOpen) return;
+    const fallbackUsername = getUsername() || "";
+    const fallbackServer = getServerUrl() || "";
+    if (fallbackUsername) setUsername(fallbackUsername);
+    if (fallbackServer) setServer(fallbackServer);
+  }, [isOpen, sessionUsername, sessionServerUrl]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

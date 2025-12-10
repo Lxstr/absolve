@@ -121,6 +121,33 @@ export const getToken = (): string | null => {
   return useSession.getState().token;
 };
 
+/** Read persisted session from localStorage (without waiting for hydration) */
+const getPersistedSession = (): SessionState | null => {
+  if (typeof window === "undefined") return null;
+  const raw = localStorage.getItem("absolve-session");
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed?.state ?? null;
+  } catch {
+    return null;
+  }
+};
+
+/** Get persisted username (store first, fallback to localStorage) */
+export const getUsername = (): string | null => {
+  const fromStore = useSession.getState().username;
+  if (fromStore) return fromStore;
+  return getPersistedSession()?.username ?? null;
+};
+
+/** Get persisted serverUrl (store first, fallback to localStorage) */
+export const getServerUrl = (): string | null => {
+  const fromStore = useSession.getState().serverUrl;
+  if (fromStore) return fromStore;
+  return getPersistedSession()?.serverUrl ?? null;
+};
+
 /** Set auth session */
 export const setAuthSession = (token: string, username?: string, userId?: string) => {
   useSession.getState().setSession({
@@ -140,7 +167,7 @@ export const authStatus = {
   isAuthenticated: checkAuth,
   getToken,
   clearAuth,
-  getUser: () => useSession.getState().username,
+  getUser: getUsername,
   getUserId: () => useSession.getState().userId,
-  getServerUrl: () => useSession.getState().serverUrl,
+  getServerUrl,
 };
