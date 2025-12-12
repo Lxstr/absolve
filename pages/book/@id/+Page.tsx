@@ -1,4 +1,4 @@
-import type { BookDetails } from "./+data.js";
+import type { BookDetails } from "./types.js";
 import {
 	Title,
 	Text,

@@ -25,6 +25,7 @@ import { Player } from "../components/Player";
 import { PlayerManager } from "../components/PlayerManager";
 import { usePageContext } from "vike-react/usePageContext";
 import { usePlayerPreferences } from "../utils/preferences";
+import { StatusBar, Style } from "@capacitor/status-bar";
 
 // Query keys for Layout-specific queries
 const queryKeys = {

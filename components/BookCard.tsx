@@ -1,5 +1,5 @@
 import { Card, Image, Text, Skeleton, Menu, ActionIcon } from "@mantine/core";
-import { useRef, useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import type { Book } from "../pages/index/+data.js";
 import { usePlayerPreferences } from "../utils/preferences";
 import { Icon } from "@iconify/react";
@@ -8,7 +8,49 @@ import { api } from "../utils/http";
 import { useQueryClient } from "@tanstack/react-query";
 import { navigate } from "vike/client/router";
 import { useImageUrl } from "../utils/imageUrl";
-import { useLongPress, useHover } from "@mantine/hooks";
+import { useLongPress } from "@mantine/hooks";
+
+// Cache touch device detection result (shared across all BookCard instances)
+let cachedIsTouchDevice: boolean | null = null;
+let detectionPromise: Promise<boolean> | null = null;
+
+async function detectTouchDevice(): Promise<boolean> {
+	// Return cached result if available
+	if (cachedIsTouchDevice !== null) {
+		return cachedIsTouchDevice;
+	}
+
+	// If detection is already in progress, return the existing promise
+	if (detectionPromise) {
+		return detectionPromise;
+	}
+
+	// Start detection
+	detectionPromise = (async () => {
+		try {
+			const { Capacitor } = await import("@capacitor/core");
+			const platform = Capacitor.getPlatform();
+			// If on native platform (android/ios), it's definitely touch
+			if (platform === "android" || platform === "ios") {
+				cachedIsTouchDevice = true;
+				return true;
+			}
+		} catch {
+			// Capacitor not available, fall back to browser detection
+		}
+
+		// Fallback: Use browser APIs to detect touch capability
+		// Check if device doesn't support hover (indicates touch-only)
+		const hasHover = window.matchMedia("(hover: hover)").matches;
+		const hasPointerFine = window.matchMedia("(pointer: fine)").matches;
+		// If no hover support and no fine pointer, it's likely touch-only
+		const isTouch = !hasHover && !hasPointerFine;
+		cachedIsTouchDevice = isTouch;
+		return isTouch;
+	})();
+
+	return detectionPromise;
+}
 
 interface BookCardProps {
 	book?: Book;
@@ -69,9 +111,19 @@ export function BookCard({
 	const { token } = useSession();
 	const queryClient = useQueryClient();
 	const [internalMenuOpened, setInternalMenuOpened] = useState(false);
-	const { hovered, ref } = useHover();
+	const [isMouseHovered, setIsMouseHovered] = useState(false);
+	const [isKeyboardFocused, setIsKeyboardFocused] = useState(false);
+	const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+	const hasMovedRef = useRef(false);
+	const [isTouchDevice, setIsTouchDevice] = useState(false);
+	const cardRef = useRef<HTMLDivElement>(null);
 	const height = 120;
 	const buildImageUrl = useImageUrl();
+
+	// Detect if device is touch-only using cached detection (runs once for entire app)
+	useEffect(() => {
+		detectTouchDevice().then(setIsTouchDevice);
+	}, []);
 
 	// Use controlled state if provided, otherwise use internal state
 	const isControlled = controlledMenuOpened !== undefined;
@@ -84,10 +136,50 @@ export function BookCard({
 		}
 	};
 
-	const handlers = useLongPress((e: React.MouseEvent | React.TouchEvent) =>
-		handleContextMenu(e),
+	const handleContextMenuWithGuard = (
+		e: React.MouseEvent | React.TouchEvent,
+	) => {
+		// Don't open menu if user was swiping
+		if (hasMovedRef.current) {
+			hasMovedRef.current = false;
+			return;
+		}
+		handleContextMenu(e);
+	};
+
+	const longPressHandlers = useLongPress(
+		(e: React.MouseEvent | React.TouchEvent) => handleContextMenuWithGuard(e),
 	);
-	const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+	// Track touch movement to cancel long press during swipes
+	const handleTouchStart = (e: React.TouchEvent) => {
+		hasMovedRef.current = false;
+		if (e.touches.length > 0) {
+			touchStartRef.current = {
+				x: e.touches[0].clientX,
+				y: e.touches[0].clientY,
+			};
+		}
+		longPressHandlers.onTouchStart?.(e);
+	};
+
+	const handleTouchMove = (e: React.TouchEvent) => {
+		if (touchStartRef.current && e.touches.length > 0) {
+			const dx = e.touches[0].clientX - touchStartRef.current.x;
+			const dy = e.touches[0].clientY - touchStartRef.current.y;
+			const distance = Math.hypot(dx, dy);
+			if (distance > 12) {
+				// Mark as moved to prevent menu from opening
+				hasMovedRef.current = true;
+				touchStartRef.current = null;
+			}
+		}
+	};
+
+	const handleTouchEnd = (e: React.TouchEvent) => {
+		touchStartRef.current = null;
+		longPressHandlers.onTouchEnd?.(e);
+	};
 
 	const handleContextMenu = (e: React.MouseEvent | React.TouchEvent) => {
 		e.preventDefault();
@@ -169,47 +261,45 @@ export function BookCard({
 		console.log("Download not yet implemented");
 	};
 
-	// function BookCardMenu({
-	// 	onPlay,
-	// 	onDownload,
-	// 	onMarkFinished,
-	// 	onResetProgress,
-	// }: {
-	// 	onPlay: () => void;
-	// 	onDownload: () => void;
-	// 	onMarkFinished: () => void;
-	// 	onResetProgress: () => void;
-	// }) {
-	// 	return (
-	// 		<>
-	// 			<Menu.Item
-	// 				leftSection={<Icon icon="lucide:play" width={18} />}
-	// 				onClick={onPlay}
-	// 			>
-	// 				Play
-	// 			</Menu.Item>
-	// 			<Menu.Item
-	// 				leftSection={<Icon icon="lucide:download" width={18} />}
-	// 				onClick={onDownload}
-	// 			>
-	// 				Download
-	// 			</Menu.Item>
-	// 			<Menu.Item
-	// 				leftSection={<Icon icon="lucide:check-circle" width={18} />}
-	// 				onClick={onMarkFinished}
-	// 			>
-	// 				Mark finished
-	// 			</Menu.Item>
-	// 			<Menu.Item
-	// 				leftSection={<Icon icon="lucide:rotate-ccw" width={18} />}
-	// 				onClick={onResetProgress}
-	// 				color="red"
-	// 			>
-	// 				Reset progress
-	// 			</Menu.Item>
-	// 		</>
-	// 	);
-	// }
+	const BookCardMenu = ({
+		onPlay,
+		onDownload,
+		onMarkFinished,
+		onResetProgress,
+	}: {
+		onPlay: () => void;
+		onDownload: () => void;
+		onMarkFinished: () => void;
+		onResetProgress: () => void;
+	}) => (
+		<>
+			<Menu.Item
+				leftSection={<Icon icon="lucide:play" width={18} />}
+				onClick={onPlay}
+			>
+				Play
+			</Menu.Item>
+			<Menu.Item
+				leftSection={<Icon icon="lucide:download" width={18} />}
+				onClick={onDownload}
+			>
+				Download
+			</Menu.Item>
+			<Menu.Item
+				leftSection={<Icon icon="lucide:check-circle" width={18} />}
+				onClick={onMarkFinished}
+			>
+				Mark finished
+			</Menu.Item>
+			<Menu.Item
+				leftSection={<Icon icon="lucide:rotate-ccw" width={18} />}
+				onClick={onResetProgress}
+				color="red"
+			>
+				Reset progress
+			</Menu.Item>
+		</>
+	);
 
 	return (
 		<Menu
@@ -229,40 +319,27 @@ export function BookCard({
 						flexShrink: 0,
 						cursor: onClick ? "pointer" : "default",
 					}}
-					ref={ref}
-					// onMouseEnter={() => setIsHovered(true)}
-					// onMouseLeave={() => setIsHovered(false)}
+					ref={cardRef}
+					tabIndex={onClick ? 0 : undefined}
 					onClick={onClick}
-					onTouchStart={(e) => {
-						if (e.touches.length > 0) {
-							touchStartRef.current = {
-								x: e.touches[0].clientX,
-								y: e.touches[0].clientY,
-							};
-						}
-						handlers.onTouchStart?.(e);
+					onContextMenu={handleContextMenu}
+					onTouchStart={handleTouchStart}
+					onTouchMove={handleTouchMove}
+					onTouchEnd={handleTouchEnd}
+					onMouseEnter={() => setIsMouseHovered(true)}
+					onMouseLeave={(e) => {
+						setIsMouseHovered(false);
+						longPressHandlers.onMouseLeave?.(e);
 					}}
-					onTouchMove={(e) => {
-						if (touchStartRef.current && e.touches.length > 0) {
-							const dx = e.touches[0].clientX - touchStartRef.current.x;
-							const dy = e.touches[0].clientY - touchStartRef.current.y;
-							const distance = Math.hypot(dx, dy);
-							if (distance > 12) {
-								// Cancel long press when user is swiping
-								handlers.onMouseLeave?.(
-									e as unknown as React.MouseEvent<HTMLDivElement>,
-								);
-								touchStartRef.current = null;
-							}
+					onFocus={(e) => {
+						// Only show on keyboard focus, not mouse focus (which happens after click)
+						if (e.target === e.currentTarget) {
+							setIsKeyboardFocused(true);
 						}
 					}}
-					onTouchEnd={(e) => {
-						touchStartRef.current = null;
-						handlers.onTouchEnd?.(e);
-					}}
-					onMouseDown={handlers.onMouseDown}
-					onMouseUp={handlers.onMouseUp}
-					onMouseLeave={handlers.onMouseLeave}
+					onBlur={() => setIsKeyboardFocused(false)}
+					onMouseDown={longPressHandlers.onMouseDown}
+					onMouseUp={longPressHandlers.onMouseUp}
 				>
 					<Card.Section style={{ position: "relative" }}>
 						<BookCoverImage
@@ -279,22 +356,23 @@ export function BookCard({
 							title={title}
 							height={height}
 						/>
-						{hovered && (
+						{(isMouseHovered || isKeyboardFocused) && !isTouchDevice && (
 							<ActionIcon
 								variant="filled"
-								color="dark"
+								// color="black"
+								className="book-dots-icon"
 								size="sm"
-								radius="md"
+								radius="xl"
 								style={{
 									position: "absolute",
 									top: 8,
 									right: 8,
-									opacity: 0.8,
+									opacity: 0.9,
 									zIndex: 10,
 								}}
 								onClick={(e: React.MouseEvent) => handleMenuIconClick(e)}
 							>
-								<Icon icon="lucide:more-vertical" width={16} />
+								<Icon icon="lucide:more-vertical" width={18} />
 							</ActionIcon>
 						)}
 					</Card.Section>
@@ -314,31 +392,12 @@ export function BookCard({
 			</Menu.Target>
 
 			<Menu.Dropdown>
-				<Menu.Item
-					leftSection={<Icon icon="lucide:play" width={18} />}
-					onClick={handlePlay}
-				>
-					Play
-				</Menu.Item>
-				<Menu.Item
-					leftSection={<Icon icon="lucide:download" width={18} />}
-					onClick={handleDownload}
-				>
-					Download
-				</Menu.Item>
-				<Menu.Item
-					leftSection={<Icon icon="lucide:check-circle" width={18} />}
-					onClick={handleMarkFinished}
-				>
-					Mark finished
-				</Menu.Item>
-				<Menu.Item
-					leftSection={<Icon icon="lucide:rotate-ccw" width={18} />}
-					onClick={handleResetProgress}
-					color="red"
-				>
-					Reset progress
-				</Menu.Item>
+				<BookCardMenu
+					onPlay={handlePlay}
+					onDownload={handleDownload}
+					onMarkFinished={handleMarkFinished}
+					onResetProgress={handleResetProgress}
+				/>
 			</Menu.Dropdown>
 		</Menu>
 	);

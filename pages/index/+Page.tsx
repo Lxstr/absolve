@@ -1,4 +1,4 @@
-import type { Book } from "./+data.js";
+import type { Book } from "./types.js";
 import { Text, Title, Alert, Box, Container } from "@mantine/core";
 import { BookCard } from "../../components/BookCard.js";
 import { useEffect, useRef, useState } from "react";

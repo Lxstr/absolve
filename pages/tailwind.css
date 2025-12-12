@@ -1,6 +1,19 @@
 @import "tailwindcss";
 
 @layer base {
+  html {
+    padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 30px));
+    padding-bottom: var(
+      --safe-area-inset-bottom,
+      env(safe-area-inset-bottom, 0px)
+    );
+    padding-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+    padding-right: var(
+      --safe-area-inset-right,
+      env(safe-area-inset-right, 0px)
+    );
+  }
+
   :root {
     --mini-player-height: 60px;
     /* Base font size - Mantine uses rem units, so this scales everything */
@@ -59,7 +72,7 @@
 }
 
 :root[data-mantine-color-scheme="light"] .mantine-Menu-dropdown {
-  background-color: var(--mantine-color-gray-0) !important;
+  background-color: var(--mantine-color-gray-1) !important;
 }
 
 :root[data-mantine-color-scheme="dark"] body {
@@ -68,6 +81,22 @@
 
 :root[data-mantine-color-scheme="dark"] .mantine-Paper-root:not(#mini-player) {
   background-color: var(--mantine-color-dark-8) !important;
+}
+
+:root[data-mantine-color-scheme="light"] .book-dots-icon {
+  background-color: var(--mantine-color-gray-1) !important;
+}
+
+:root[data-mantine-color-scheme="light"] .book-dots-icon svg {
+  color: var(--mantine-color-gray-8) !important;
+}
+
+:root[data-mantine-color-scheme="dark"] .book-dots-icon {
+  background-color: var(--mantine-color-gray-8) !important;
+}
+
+:root[data-mantine-color-scheme="dark"] .book-dots-icon svg {
+  color: var(--mantine-color-gray-1) !important;
 }
 
 .mantine-Modal-header {

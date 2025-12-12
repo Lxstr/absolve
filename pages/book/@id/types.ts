@@ -27,15 +27,3 @@ export type BookDetails = {
   chapters?: Chapter[];
 };
 
-export type Data = {
-  book?: BookDetails;
-  error?: string;
-};
-
-// Empty data function since we're doing everything client-side
-export async function data() {
-  return {
-    book: undefined,
-  };
-}
-

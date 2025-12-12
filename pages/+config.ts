@@ -12,4 +12,6 @@ export default {
   description: "Demo showcasing Vike",
   extends: [vikeReact, vikePhoton],
   prerender: true,
+  ssr: false,
+  clientRouting: true,
 } satisfies Config;

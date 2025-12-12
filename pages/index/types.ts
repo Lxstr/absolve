@@ -15,11 +15,3 @@ export type Data = {
   error?: string;
 };
 
-// Empty data function since we're doing everything client-side
-export async function data() {
-  return {
-    books: [],
-    total: 0,
-    hasMore: false,
-  };
-}
