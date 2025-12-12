@@ -36,6 +36,7 @@ export interface PlayerPreferences {
   showAuthor: boolean;
   showSecondaryControls: boolean;
   einkMode: boolean;
+  showBorders: boolean;
 }
 
 export interface PlayerPreferencesActions {
@@ -50,6 +51,7 @@ export interface PlayerPreferencesActions {
   setShowAuthor: (value: boolean) => void;
   setShowSecondaryControls: (value: boolean) => void;
   setEinkMode: (value: boolean) => void;
+  setShowBorders: (value: boolean) => void;
 }
 
 const defaultPreferences: PlayerPreferences = {
@@ -64,6 +66,7 @@ const defaultPreferences: PlayerPreferences = {
   showAuthor: true,
   showSecondaryControls: false,
   einkMode: false,
+  showBorders: true,
 };
 
 export const usePlayerPreferences = create<PlayerPreferences & PlayerPreferencesActions>()(
@@ -81,6 +84,7 @@ export const usePlayerPreferences = create<PlayerPreferences & PlayerPreferences
       setShowAuthor: (showAuthor) => set({ showAuthor }),
       setShowSecondaryControls: (showSecondaryControls) => set({ showSecondaryControls }),
       setEinkMode: (einkMode) => set({ einkMode }),
+      setShowBorders: (showBorders) => set({ showBorders }),
     }),
     {
       name: "absolve-player-preferences",

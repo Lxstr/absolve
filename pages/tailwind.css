@@ -11,6 +11,10 @@
     background-color: unset !important;
   }
 
+  :root:not([data-show-borders="true"]) * {
+    border: none !important;
+  }
+
   h1,
   h2,
   h3,

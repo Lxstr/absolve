@@ -6,6 +6,7 @@ import {
 	Image,
 	Progress,
 	Paper,
+	Loader,
 } from "@mantine/core";
 import { Icon } from "@iconify/react";
 import { usePlayer, getProgress } from "../utils/player";
@@ -100,50 +101,53 @@ export function MiniPlayer() {
 						</Text>
 					</Box>
 
-					{/* Skip Backward (if enabled) */}
-					{miniSkipBackward !== null && (
-						<ActionIcon
-							variant="transparent"
-							size="lg"
-							radius="xl"
-							onClick={handleSkipBackward}
-							loading={isLoading}
-						>
-							<Icon
-								icon={`tabler:rewind-backward-${miniSkipBackward}`}
-								width={20}
-							/>
-						</ActionIcon>
-					)}
+					{isLoading ? (
+						<Loader size="sm" />
+					) : (
+						<Group gap="sm" wrap="nowrap">
+							{/* Skip Backward (if enabled) */}
+							{miniSkipBackward !== null && (
+								<ActionIcon
+									variant="transparent"
+									size="lg"
+									radius="xl"
+									onClick={handleSkipBackward}
+								>
+									<Icon
+										icon={`tabler:rewind-backward-${miniSkipBackward}`}
+										width={20}
+									/>
+								</ActionIcon>
+							)}
 
-					{/* Play/Pause */}
-					<ActionIcon
-						variant="transparent"
-						size="lg"
-						radius="xl"
-						onClick={handlePlayPause}
-						loading={isLoading}
-					>
-						<Icon
-							icon={isPlaying ? "ph:pause-duotone" : "ph:play-duotone"}
-							width={24}
-						/>
-					</ActionIcon>
+							{/* Play/Pause */}
+							<ActionIcon
+								variant="transparent"
+								size="lg"
+								radius="xl"
+								onClick={handlePlayPause}
+							>
+								<Icon
+									icon={isPlaying ? "ph:pause-duotone" : "ph:play-duotone"}
+									width={24}
+								/>
+							</ActionIcon>
 
-					{/* Skip Forward (if enabled) */}
-					{miniSkipForward !== null && (
-						<ActionIcon
-							variant="transparent"
-							size="lg"
-							radius="xl"
-							onClick={handleSkipForward}
-							loading={isLoading}
-						>
-							<Icon
-								icon={`tabler:rewind-forward-${miniSkipForward}`}
-								width={20}
-							/>
-						</ActionIcon>
+							{/* Skip Forward (if enabled) */}
+							{miniSkipForward !== null && (
+								<ActionIcon
+									variant="transparent"
+									size="lg"
+									radius="xl"
+									onClick={handleSkipForward}
+								>
+									<Icon
+										icon={`tabler:rewind-forward-${miniSkipForward}`}
+										width={20}
+									/>
+								</ActionIcon>
+							)}
+						</Group>
 					)}
 				</Group>
 			</Box>

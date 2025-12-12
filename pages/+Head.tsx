@@ -2,6 +2,7 @@
 
 import { ColorSchemeScript } from "@mantine/core";
 import logoUrl from "../assets/logo.svg";
+import { HideBordersScript } from "../components/HideBordersScript";
 
 export function Head() {
   return (
@@ -14,6 +15,7 @@ export function Head() {
         rel="stylesheet"
       />
       <ColorSchemeScript />
+      <HideBordersScript />
     </>
   );
 }

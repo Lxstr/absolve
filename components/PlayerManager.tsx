@@ -26,6 +26,13 @@ export function PlayerManager() {
 		let onPlaybackSessionListener: { remove: () => void } | null = null;
 
 		const setup = async () => {
+			// Wait for Capacitor to be ready (especially on first launch)
+			if (typeof window !== "undefined" && "Capacitor" in window) {
+				const { Capacitor } = await import("@capacitor/core");
+				// Give Capacitor a moment to initialize
+				await new Promise((resolve) => setTimeout(resolve, 100));
+			}
+
 			const { AbsAudioPlayer } = await import("../plugins/capacitor");
 
 			onPlayingUpdateListener = await AbsAudioPlayer.addListener(

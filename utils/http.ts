@@ -19,6 +19,12 @@ interface HttpResponse<T = unknown> {
 
 // Build full URL from path
 function buildUrl(path: string): string {
+  // If path is already a full URL (http:// or https://), return as-is
+  // This allows login modal to pass full URLs before serverUrl is set
+  if (path.startsWith("http://") || path.startsWith("https://")) {
+    return path;
+  }
+  
   const p = path.startsWith("/") ? path : `/${path}`;
   
   // Dev: paths are proxied directly (see vite.config.ts)
@@ -26,22 +32,8 @@ function buildUrl(path: string): string {
     return p;
   }
   
-  // Prod: use stored server URL (rehydrate fallback)
-  let serverUrl = useSession.getState().serverUrl;
-
-  // If state is not yet hydrated (e.g., immediately after refresh), try localStorage
-  if (!serverUrl && typeof window !== "undefined") {
-    const persisted = localStorage.getItem("absolve-session");
-    if (persisted) {
-      try {
-        const parsed = JSON.parse(persisted);
-        serverUrl = parsed?.state?.serverUrl ?? null;
-      } catch {
-        // ignore parse errors
-      }
-    }
-  }
-
+  // Prod/Native: use stored server URL
+  const serverUrl = useSession.getState().serverUrl;
   if (!serverUrl) throw new Error("Server URL not configured");
   return `${serverUrl}${p}`;
 }
@@ -76,12 +68,26 @@ async function request<T>(
   }
 
   const contentType = res.headers.get("content-type");
-  const responseData = contentType?.includes("json") 
-    ? await res.json() 
-    : await res.text();
+  let responseData: unknown;
+  
+  try {
+    responseData = contentType?.includes("json") 
+      ? await res.json() 
+      : await res.text();
+  } catch (e) {
+    responseData = await res.text();
+  }
 
   if (!res.ok) {
-    throw new Error(`HTTP ${res.status}: ${responseData || res.statusText}`);
+    // Try to extract a meaningful error message
+    let errorMessage = res.statusText || `HTTP ${res.status}`;
+    if (typeof responseData === "string") {
+      errorMessage = responseData;
+    } else if (responseData && typeof responseData === "object") {
+      const errorObj = responseData as { error?: string; message?: string };
+      errorMessage = errorObj.error || errorObj.message || errorMessage;
+    }
+    throw new Error(`HTTP ${res.status}: ${errorMessage}`);
   }
 
   return { data: responseData as T, status: res.status };

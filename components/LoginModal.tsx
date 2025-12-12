@@ -103,18 +103,47 @@ export function LoginModal() {
         passwordLength: password.length,
       });
 
-      const response = await http.post<LoginResponse>(
-        loginUrl,
-        {
-          username,
-          password,
-        },
-        {
-          headers: {
-            "x-return-tokens": "true",
+      let response: LoginResponse;
+      try {
+        response = await http.post<LoginResponse>(
+          loginUrl,
+          {
+            username,
+            password,
           },
-        },
-      );
+          {
+            headers: {
+              "x-return-tokens": "true",
+            },
+          },
+        );
+      } catch (err) {
+        console.error("[login] Login request failed:", err);
+        // Try to extract error message from response
+        let errorMessage = "Login failed";
+        if (err instanceof Error) {
+          // Check if error message contains JSON response
+          const match = err.message.match(/\{.*\}/);
+          if (match) {
+            try {
+              const errorData = JSON.parse(match[0]);
+              errorMessage = errorData.error || errorData.message || errorMessage;
+            } catch {
+              // If not JSON, use the error message as-is
+              errorMessage = err.message.includes("401")
+                ? "Invalid username or password"
+                : err.message;
+            }
+          } else {
+            errorMessage = err.message.includes("401")
+              ? "Invalid username or password"
+              : err.message;
+          }
+        }
+        setError(errorMessage);
+        setLoading(false);
+        return;
+      }
 
       console.log("[login] Response received:", response);
 
@@ -125,6 +154,7 @@ export function LoginModal() {
 
       if (!token) {
         setError("Login failed - no token received");
+        setLoading(false);
         return;
       }
 

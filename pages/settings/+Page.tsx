@@ -40,6 +40,7 @@ function VisualSettings() {
 		showAuthor,
 		showSecondaryControls,
 		einkMode,
+		showBorders,
 		setSkipBackward,
 		setSkipForward,
 		setMiniSkipBackward,
@@ -51,6 +52,7 @@ function VisualSettings() {
 		setShowAuthor,
 		setShowSecondaryControls,
 		setEinkMode,
+		setShowBorders,
 	} = usePlayerPreferences();
 
 	const [showBackwardModal, setShowBackwardModal] = useState(false);
@@ -88,6 +90,14 @@ function VisualSettings() {
 				description="Enable high contrast colors for the app"
 				checked={einkMode}
 				onChange={(e) => setEinkMode(e.currentTarget.checked)}
+				labelPosition="left"
+				styles={{ body: { justifyContent: "space-between" } }}
+			/>
+			<Switch
+				label="Show borders"
+				description="Display borders on UI elements"
+				checked={showBorders}
+				onChange={(e) => setShowBorders(e.currentTarget.checked)}
 				labelPosition="left"
 				styles={{ body: { justifyContent: "space-between" } }}
 			/>

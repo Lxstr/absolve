@@ -122,7 +122,6 @@ export default function Page() {
 	const bookId = pageContext.routeParams?.id;
 	console.log("[book] bookId:", bookId);
 
-	const [isPlaying, setIsPlaying] = useState(false);
 	const [isLoadingPlayback, setIsLoadingPlayback] = useState(false);
 	const [isFinished, setIsFinished] = useState(false);
 	const [isDownloaded, setIsDownloaded] = useState(false);
@@ -140,7 +139,13 @@ export default function Page() {
 	const { openLogin } = useAuthModal();
 
 	// Global player state
-	const { setBook, setChapters, setLoading: setPlayerLoading } = usePlayer();
+	const {
+		isPlaying,
+		setPlaying,
+		setBook,
+		setChapters,
+		setLoading: setPlayerLoading,
+	} = usePlayer();
 
 	// Open login modal if no token (only after hydration from localStorage)
 	useEffect(() => {
@@ -222,73 +227,6 @@ export default function Page() {
 		}
 	}, [token]);
 
-	// Set up AbsAudioPlayer listeners
-	useEffect(() => {
-		let onPlayingUpdateListener: { remove: () => void } | null = null;
-		let onPlaybackClosedListener: { remove: () => void } | null = null;
-		let onPlaybackFailedListener: { remove: () => void } | null = null;
-		let onMetadataListener: { remove: () => void } | null = null;
-
-		const setupListeners = async () => {
-			onPlayingUpdateListener = await AbsAudioPlayer.addListener(
-				"onPlayingUpdate",
-				(data: { value: boolean }) => {
-					setIsPlaying(data.value);
-					// Stop loading spinner when playback actually starts
-					if (data.value) {
-						// Clear the safety timeout
-						if (playbackTimeoutRef.current) {
-							clearTimeout(playbackTimeoutRef.current);
-							playbackTimeoutRef.current = null;
-						}
-						setIsLoadingPlayback(false);
-					}
-				},
-			);
-
-			onMetadataListener = await AbsAudioPlayer.addListener(
-				"onMetadata",
-				(data: {
-					playerState: number;
-					currentTime: number;
-					duration: number;
-				}) => {
-					// PlayerState.READY = 2, means audio is loaded and ready
-					// Stop loading when player is ready and playing
-					if (data.playerState === 2 && isPlaying) {
-						setIsLoadingPlayback(false);
-					}
-				},
-			);
-
-			onPlaybackClosedListener = await AbsAudioPlayer.addListener(
-				"onPlaybackClosed",
-				() => {
-					setIsPlaying(false);
-					setIsLoadingPlayback(false);
-				},
-			);
-
-			onPlaybackFailedListener = await AbsAudioPlayer.addListener(
-				"onPlaybackFailed",
-				(data: { value?: string }) => {
-					console.error("Playback failed:", data.value);
-					setIsPlaying(false);
-					setIsLoadingPlayback(false);
-				},
-			);
-		};
-
-		setupListeners();
-
-		return () => {
-			onPlayingUpdateListener?.remove();
-			onMetadataListener?.remove();
-			onPlaybackClosedListener?.remove();
-			onPlaybackFailedListener?.remove();
-		};
-	}, [isPlaying]);
-
 	// Extract colors from cover image
 	useEffect(() => {
 		function extractColors(img: HTMLImageElement) {
@@ -357,7 +295,7 @@ export default function Page() {
 						playbackTimeoutRef.current = null;
 					}
 					console.error("Failed to prepare playback:", result.error);
-					setIsPlaying(false);
+					setPlaying(false);
 					setIsLoadingPlayback(false);
 					setPlayerLoading(false);
 				} else {
@@ -383,7 +321,7 @@ export default function Page() {
 				playbackTimeoutRef.current = null;
 			}
 			console.error("Error playing audio:", error);
-			setIsPlaying(false);
+			setPlaying(false);
 			setIsLoadingPlayback(false);
 		}
 	};

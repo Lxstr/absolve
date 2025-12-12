@@ -23,6 +23,7 @@ import { LoginModal } from "../components/LoginModal";
 import { Player } from "../components/Player";
 import { PlayerManager } from "../components/PlayerManager";
 import { usePageContext } from "vike-react/usePageContext";
+import { usePlayerPreferences } from "../utils/preferences";
 
 // Query keys for Layout-specific queries
 const queryKeys = {
@@ -153,6 +154,18 @@ function HeaderTitle() {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
 	const [opened] = useDisclosure();
+	const { showBorders } = usePlayerPreferences();
+
+	// Sync showBorders preference to root element for CSS (updates when preference changes)
+	useEffect(() => {
+		if (typeof document !== "undefined") {
+			if (showBorders) {
+				document.documentElement.setAttribute("data-show-borders", "true");
+			} else {
+				document.documentElement.removeAttribute("data-show-borders");
+			}
+		}
+	}, [showBorders]);
 
 	const navLinks = [
 		{ href: "/", label: "Home", icon: "lucide:home" },
