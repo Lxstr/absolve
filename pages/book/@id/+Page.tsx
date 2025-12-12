@@ -296,11 +296,6 @@ export default function Page() {
 		}, 10000);
 
 		try {
-			// Check if plugin is available
-			if (!AbsAudioPlayer) {
-				throw new Error("AbsAudioPlayer plugin is not available");
-			}
-
 			if (isPlaying) {
 				// Pause is immediate, so we can stop loading right away
 				await AbsAudioPlayer.playPause();
@@ -347,26 +342,9 @@ export default function Page() {
 				clearTimeout(playbackTimeoutRef.current);
 				playbackTimeoutRef.current = null;
 			}
-			const errorMessage =
-				error instanceof Error ? error.message : String(error);
-			console.error("Error playing audio:", errorMessage, error);
-
-			// Check if it's a plugin not implemented error
-			if (
-				errorMessage.includes("not implemented") ||
-				errorMessage.includes("plugin is not available") ||
-				errorMessage.includes("NOT_IMPLEMENTED")
-			) {
-				console.warn(
-					"AbsAudioPlayer native plugin is not fully implemented. " +
-						"The plugin is registered but methods need implementation. " +
-						"Consider using the web player implementation as a fallback.",
-				);
-			}
-
+			console.error("Error playing audio:", error);
 			setPlaying(false);
 			setIsLoadingPlayback(false);
-			setPlayerLoading(false);
 		}
 	};
 

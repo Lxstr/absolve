@@ -1,6 +1,6 @@
 {
-	"appId": "com.absplayer.app",
-	"appName": "ABS Player",
+	"appId": "com.audiobookshelf.app",
+	"appName": "Audiobookshelf",
 	"webDir": "dist/client",
 	"plugins": {
 		"SystemBars": {

@@ -337,8 +337,6 @@ class AbsAudioPlayerWeb extends WebPlugin {
 
 const AbsAudioPlayer = registerPlugin("AbsAudioPlayer", {
   web: () => new AbsAudioPlayerWeb(),
-  // Fallback to web implementation if native is not available
-  // This allows the web player to work on Android until native plugin is implemented
 });
 
 export { AbsAudioPlayer };
