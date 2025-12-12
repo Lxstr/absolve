@@ -1,9 +1,4 @@
-import {
-	Stack,
-	Text,
-	Group,
-	Checkbox,
-} from "@mantine/core";
+import { Stack, Text, Group, Checkbox } from "@mantine/core";
 import { Icon } from "@iconify/react";
 
 export type SecondaryControlType = "speed" | "timer" | "chapters" | "bookmark";
@@ -62,13 +57,15 @@ export function SecondaryControlsConfig({
 					<Group key={control.id} justify="space-between" align="center">
 						<Group gap="sm">
 							<Icon icon={control.icon} width={20} />
-							<Text size="md" fw={500}>
+							<Text size="sm" fw={500}>
 								{control.label}
 							</Text>
 						</Group>
 						<Checkbox
 							checked={isOnScreen}
-							onChange={(e) => handleToggle(control.id, e.currentTarget.checked)}
+							onChange={(e) =>
+								handleToggle(control.id, e.currentTarget.checked)
+							}
 						/>
 					</Group>
 				);
@@ -76,4 +73,3 @@ export function SecondaryControlsConfig({
 		</Stack>
 	);
 }
-

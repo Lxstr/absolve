@@ -182,7 +182,7 @@ export function ExpandedPlayer() {
 							</Text>
 						)}
 						{showAuthor && (
-							<Text size="md" c="dimmed" ta="center">
+							<Text size="sm" c="dimmed" ta="center">
 								{book.author || "Unknown Author"}
 							</Text>
 						)}
@@ -379,7 +379,7 @@ export function ExpandedPlayer() {
 							>
 								<Icon icon="lucide:minus" width={16} />
 							</ActionIcon>
-							<Text size="md" fw={600} ta="center">
+							<Text size="sm" fw={600} ta="center">
 								{playbackRate}x
 							</Text>
 							<ActionIcon

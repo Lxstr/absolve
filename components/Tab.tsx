@@ -2,6 +2,7 @@ import { Text, UnstyledButton } from "@mantine/core";
 import { Icon } from "@iconify/react";
 import { usePageContext } from "vike-react/usePageContext";
 import { navigate } from "vike/client/router";
+import { usePlayerPreferences } from "../utils/preferences";
 
 export function Tab({
 	href,
@@ -14,6 +15,7 @@ export function Tab({
 	icon: string;
 	vertical?: boolean;
 }) {
+	const { showTabBarText } = usePlayerPreferences();
 	const pageContext = usePageContext();
 	const { urlPathname } = pageContext;
 	const isActive =
@@ -63,9 +65,12 @@ export function Tab({
 				//     : "var(--mantine-color-dimmed)",
 				// }}
 			/>
-			<Text size="sm" fw={isActive ? 600 : 400} ta="center" lineClamp={1}>
-				{label}
-			</Text>
+			{/* Only show text if showTabBarText is true, or if it's not a vertical tab (desktop navbar) */}
+			{(showTabBarText || !vertical) && (
+				<Text size="sm" fw={isActive ? 600 : 400} ta="center" lineClamp={1}>
+					{label}
+				</Text>
+			)}
 		</UnstyledButton>
 	);
 }

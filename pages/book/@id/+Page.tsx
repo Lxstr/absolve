@@ -31,6 +31,7 @@ import {
 } from "../../../utils/session";
 import { usePlayer } from "../../../utils/player";
 import { CoverModal } from "../../../components/CoverModal";
+import { useImageUrl } from "../../../utils/imageUrl";
 
 // Query keys specific to this page
 const queryKeys = {
@@ -45,10 +46,12 @@ async function fetchBookDetails({
 	bookId: string;
 	token: string;
 }): Promise<BookDetails> {
-	const { authenticatedHttp } = await import("../../../utils/http");
+	const { api } = await import("../../../utils/http");
 	const bookUrl = `/api/items/${bookId}`;
 
-	const response = await authenticatedHttp.get<{
+	console.log("[book] fetchBookDetails called:", { bookId, bookUrl });
+
+	const response = await api.auth(token).get<{
 		id: string;
 		title?: string;
 		chapters?: Array<{ title: string; start: number; end: number }>;
@@ -70,7 +73,13 @@ async function fetchBookDetails({
 			tags?: string[];
 			chapters?: Array<{ title: string; start: number; end: number }>;
 		};
-	}>(bookUrl, token);
+	}>(bookUrl);
+
+	console.log("[book] API response received:", {
+		status: response.status,
+		hasData: !!response.data,
+		itemId: response.data?.id,
+	});
 
 	const item = response.data;
 	console.log("[book] Book details fetched successfully:", item);
@@ -137,6 +146,7 @@ export default function Page() {
 	const token = useSession((s) => s.token);
 	const hasHydrated = useHasHydrated();
 	const { openLogin } = useAuthModal();
+	const buildImageUrl = useImageUrl();
 
 	// Global player state
 	const {
@@ -217,8 +227,20 @@ export default function Page() {
 			hasBook: !!book,
 			error,
 			isLoadingState: isLoading || isFetching || !token || !book,
+			bookTitle: book?.title,
+			bookCoverUrl: book?.coverUrl,
 		});
-	}, [bookId, token, isLoading, isFetching, book, error]);
+
+		// Log detailed error if present
+		if (bookError) {
+			console.error("[book] Query Error Details:", {
+				error: bookError,
+				message:
+					bookError instanceof Error ? bookError.message : String(bookError),
+				stack: bookError instanceof Error ? bookError.stack : undefined,
+			});
+		}
+	}, [bookId, token, isLoading, isFetching, book, error, bookError]);
 
 	// // Store token in localStorage for plugin access
 	useEffect(() => {
@@ -350,8 +372,9 @@ export default function Page() {
 								<Image
 									ref={imageRef}
 									src={
-										book?.coverUrl ||
-										"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='430' height='430'%3E%3Crect width='430' height='430' fill='none'/%3E%3C/svg%3E"
+										book?.coverUrl
+											? buildImageUrl(book.coverUrl)
+											: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='430' height='430'%3E%3Crect width='430' height='430' fill='none'/%3E%3C/svg%3E"
 									}
 									alt={`Cover for ${book?.title ? book.title : "Unknown Title"}`}
 									fit="cover"
@@ -563,12 +586,12 @@ export default function Page() {
 											{book?.title && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="md" tt="uppercase" fw={400} c="dark.3">
+														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
 															Title
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="md">{book.title}</Text>
+														<Text size="sm">{book.title}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -576,12 +599,12 @@ export default function Page() {
 											{book?.subtitle && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="md" tt="uppercase" fw={400} c="dark.3">
+														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
 															Subtitle
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="md">{book.subtitle}</Text>
+														<Text size="sm">{book.subtitle}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -589,12 +612,12 @@ export default function Page() {
 											{book?.author && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="md" tt="uppercase" fw={400} c="dark.3">
+														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
 															Author
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="md">{book.author}</Text>
+														<Text size="sm">{book.author}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -602,12 +625,12 @@ export default function Page() {
 											{book?.series && book.seriesNumber && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="md" tt="uppercase" fw={400} c="dark.3">
+														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
 															Series
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="md">
+														<Text size="sm">
 															{book.series} #{book.seriesNumber}
 														</Text>
 													</Table.Td>
@@ -617,12 +640,12 @@ export default function Page() {
 											{book?.authors && book.authors.length > 1 && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="md" tt="uppercase" fw={400} c="dark.3">
+														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
 															Authors
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="md">
+														<Text size="sm">
 															{book.authors
 																.map((a) => a.name)
 																.filter(Boolean)
@@ -635,12 +658,12 @@ export default function Page() {
 											{book?.narrators && book.narrators.length > 1 && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="md" tt="uppercase" fw={400} c="dark.3">
+														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
 															Narrators
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="md">{book.narrators.join(", ")}</Text>
+														<Text size="sm">{book.narrators.join(", ")}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -660,7 +683,7 @@ export default function Page() {
 															</Text>
 														</Table.Td>
 														<Table.Td>
-															<Text size="md">{book.narrator}</Text>
+															<Text size="sm">{book.narrator}</Text>
 														</Table.Td>
 													</Table.Tr>
 												)}
@@ -668,12 +691,12 @@ export default function Page() {
 											{book?.duration && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="md" tt="uppercase" fw={400} c="dark.3">
+														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
 															Duration
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="md">
+														<Text size="sm">
 															{formatDuration(book.duration)}
 														</Text>
 													</Table.Td>
@@ -683,12 +706,12 @@ export default function Page() {
 											{book?.publishedYear && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="md" tt="uppercase" fw={400} c="dark.3">
+														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
 															Publish Year
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="md">{book.publishedYear}</Text>
+														<Text size="sm">{book.publishedYear}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -696,12 +719,12 @@ export default function Page() {
 											{book?.publisher && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="md" tt="uppercase" fw={400} c="dark.3">
+														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
 															Publisher
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="md">{book.publisher}</Text>
+														<Text size="sm">{book.publisher}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -709,12 +732,12 @@ export default function Page() {
 											{book?.language && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="md" tt="uppercase" fw={400} c="dark.3">
+														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
 															Language
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="md">{book.language}</Text>
+														<Text size="sm">{book.language}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -722,12 +745,12 @@ export default function Page() {
 											{book?.size && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="md" tt="uppercase" fw={400} c="dark.3">
+														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
 															Size
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="md">{formatSize(book.size)}</Text>
+														<Text size="sm">{formatSize(book.size)}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -735,12 +758,12 @@ export default function Page() {
 											{book?.genres && book.genres.length > 0 && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="md" tt="uppercase" fw={400} c="dark.3">
+														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
 															Genres
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="md">{book.genres.join(", ")}</Text>
+														<Text size="sm">{book.genres.join(", ")}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -748,12 +771,12 @@ export default function Page() {
 											{book?.tags && book.tags.length > 0 && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="md" tt="uppercase" fw={450} c="dark.3">
+														<Text size="sm" tt="uppercase" fw={450} c="dark.3">
 															Tags
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="md">{book.tags.join(", ")}</Text>
+														<Text size="sm">{book.tags.join(", ")}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -831,6 +854,12 @@ export default function Page() {
 					)
 				)}
 			</Stack>
+			<CoverModal
+				opened={showCover}
+				onClose={() => setShowCover(false)}
+				coverUrl={book?.coverUrl}
+				title={book?.title}
+			/>
 		</Container>
 	);
 }

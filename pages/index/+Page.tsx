@@ -1,7 +1,7 @@
 import type { Book } from "./+data.js";
 import { Text, Title, Alert, Box, Container } from "@mantine/core";
 import { BookCard } from "../../components/BookCard.js";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { navigate } from "vike/client/router";
 import { usePageContext } from "vike-react/usePageContext";
@@ -121,6 +121,8 @@ export default function Page() {
 	const observerTargetRef = useRef<HTMLDivElement>(null);
 	const queryClient = useQueryClient();
 	const hasRestoredScrollRef = useRef(false);
+	// Track which book card menu is currently open (by book ID)
+	const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
 	// Sort parameters
 	const sortField = "addedAt";
@@ -384,6 +386,10 @@ export default function Page() {
 							key={book.id}
 							book={book}
 							onClick={() => navigate(`/book/${book.id}`)}
+							menuOpened={openMenuId === book.id}
+							onMenuChange={(opened) => {
+								setOpenMenuId(opened ? book.id : null);
+							}}
 						/>
 					))}
 					{/* Observer target for infinite scroll - use skeleton cards to prevent layout shift */}

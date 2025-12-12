@@ -13,6 +13,7 @@ import {
 	UnstyledButton,
 	Box,
 	Select,
+	Slider,
 } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
@@ -45,7 +46,10 @@ function VisualSettings() {
 		secondaryControlsInMenu,
 		einkMode,
 		showBorders,
+		showCards,
 		fontFamily,
+		fontSize,
+		showTabBarText,
 		setSkipBackward,
 		setSkipForward,
 		setMiniSkipBackward,
@@ -59,7 +63,10 @@ function VisualSettings() {
 		setSecondaryControlsInMenu,
 		setEinkMode,
 		setShowBorders,
+		setShowCards,
 		setFontFamily,
+		setFontSize,
+		setShowTabBarText,
 	} = usePlayerPreferences();
 
 	const [showBackwardModal, setShowBackwardModal] = useState(false);
@@ -68,6 +75,7 @@ function VisualSettings() {
 	const [showMiniForwardModal, setShowMiniForwardModal] = useState(false);
 	const [showSecondaryControlsModal, setShowSecondaryControlsModal] =
 		useState(false);
+	const [showFontSizeModal, setShowFontSizeModal] = useState(false);
 
 	const formatSkipValue = (value: SkipValue) =>
 		value === null ? "None" : `${value}s`;
@@ -82,7 +90,7 @@ function VisualSettings() {
 					<Text size="md" fw={500}>
 						Color scheme
 					</Text>
-					<Text size="sm" c="dimmed">
+					<Text size="md" c="dimmed">
 						{colorScheme === "light"
 							? "Light"
 							: colorScheme === "dark"
@@ -113,7 +121,26 @@ function VisualSettings() {
 				/>
 			</Group>
 
-			<Switch
+			<UnstyledButton onClick={() => setShowFontSizeModal(true)}>
+				<Group justify="space-between">
+					<Box>
+						<Text size="md" fw={500}>
+							Font size
+						</Text>
+						<Text size="xs" c="dimmed">
+							Adjust base font size (scales all text)
+						</Text>
+					</Box>
+					<Group gap="xs">
+						<Text size="md" c="dimmed">
+							{fontSize}px
+						</Text>
+						<Icon icon="lucide:chevron-right" width={16} color="gray" />
+					</Group>
+				</Group>
+			</UnstyledButton>
+
+			{/* <Switch
 				withThumbIndicator={false}
 				label="Enable e-ink mode"
 				description="Enable high contrast colors for the app"
@@ -122,7 +149,7 @@ function VisualSettings() {
 				labelPosition="left"
 				size="md"
 				styles={{ body: { justifyContent: "space-between" } }}
-			/>
+			/> */}
 
 			<Switch
 				withThumbIndicator={false}
@@ -134,6 +161,29 @@ function VisualSettings() {
 				size="md"
 				styles={{ body: { justifyContent: "space-between" } }}
 			/>
+
+			<Switch
+				withThumbIndicator={false}
+				label="Show cards"
+				description="Display card backgrounds, borders, and shadows"
+				checked={showCards}
+				onChange={(e) => setShowCards(e.currentTarget.checked)}
+				labelPosition="left"
+				size="md"
+				styles={{ body: { justifyContent: "space-between" } }}
+			/>
+
+			<Switch
+				withThumbIndicator={false}
+				label="Show tab bar text"
+				description="Display text labels in bottom navigation bar"
+				checked={showTabBarText}
+				onChange={(e) => setShowTabBarText(e.currentTarget.checked)}
+				labelPosition="left"
+				size="md"
+				styles={{ body: { justifyContent: "space-between" } }}
+			/>
+
 			{/* <Divider my="0" /> */}
 			<Text size="md" fw={500} c="dimmed" mt="md">
 				Expanded Player
@@ -217,7 +267,7 @@ function VisualSettings() {
 						<Text size="md" fw={500}>
 							Skip Backward
 						</Text>
-						{/* <Text size="sm" c="dimmed">
+						{/* <Text size="md" c="dimmed">
 							Rewind button duration
 						</Text> */}
 					</Box>
@@ -236,7 +286,7 @@ function VisualSettings() {
 						<Text size="md" fw={500}>
 							Skip Forward
 						</Text>
-						{/* <Text size="sm" c="dimmed">
+						{/* <Text size="md" c="dimmed">
 							Fast-forward button duration
 						</Text> */}
 					</Box>
@@ -272,7 +322,7 @@ function VisualSettings() {
 						<Text size="md" fw={500}>
 							Skip backward
 						</Text>
-						{/* <Text size="sm" c="dimmed">
+						{/* <Text size="md" c="dimmed">
 							Rewind button duration
 						</Text> */}
 					</Box>
@@ -291,7 +341,7 @@ function VisualSettings() {
 						<Text size="md" fw={500}>
 							Skip forward
 						</Text>
-						{/* <Text size="sm" c="dimmed">
+						{/* <Text size="md" c="dimmed">
 							Fast-forward button duration
 						</Text> */}
 					</Box>
@@ -336,7 +386,7 @@ function VisualSettings() {
 				onClose={() => setShowBackwardModal(false)}
 				title="Skip Backward"
 				centered
-				size="sm"
+				size="md"
 			>
 				<Stack gap="xs">
 					<Button
@@ -373,7 +423,7 @@ function VisualSettings() {
 				onClose={() => setShowForwardModal(false)}
 				title="Skip Forward"
 				centered
-				size="sm"
+				size="md"
 			>
 				<Stack gap="xs">
 					<Button
@@ -410,7 +460,7 @@ function VisualSettings() {
 				onClose={() => setShowMiniBackwardModal(false)}
 				title="Mini Player - Skip Backward"
 				centered
-				size="sm"
+				size="md"
 			>
 				<Stack gap="xs">
 					<Button
@@ -447,7 +497,7 @@ function VisualSettings() {
 				onClose={() => setShowMiniForwardModal(false)}
 				title="Mini Player - Skip Forward"
 				centered
-				size="sm"
+				size="md"
 			>
 				<Stack gap="xs">
 					<Button
@@ -475,6 +525,44 @@ function VisualSettings() {
 							{value} seconds
 						</Button>
 					))}
+				</Stack>
+			</Modal>
+
+			{/* Font Size Modal */}
+			<Modal
+				opened={showFontSizeModal}
+				onClose={() => setShowFontSizeModal(false)}
+				title="Font Size"
+				centered
+				size="md"
+			>
+				<Stack gap="md">
+					<Text size="md" c="dimmed">
+						Adjust the base font size. This scales all text proportionally.
+					</Text>
+					<Stack gap="xs">
+						<Group justify="space-between">
+							<Text size="md" fw={500}>
+								{fontSize}px
+							</Text>
+							<Text size="xs" c="dimmed">
+								12px - 24px
+							</Text>
+						</Group>
+						<Slider
+							value={fontSize}
+							onChange={setFontSize}
+							min={12}
+							max={24}
+							step={1}
+							marks={[
+								{ value: 12, label: "12" },
+								{ value: 16, label: "16" },
+								{ value: 20, label: "20" },
+								{ value: 24, label: "24" },
+							]}
+						/>
+					</Stack>
 				</Stack>
 			</Modal>
 

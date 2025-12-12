@@ -3,6 +3,7 @@
 import { ColorSchemeScript } from "@mantine/core";
 import logoUrl from "../assets/logo.svg";
 import { HideBordersScript } from "../components/HideBordersScript";
+import { ShowCardsScript } from "../components/ShowCardsScript";
 import { FontFamilyScript } from "../components/FontFamilyScript";
 
 export function Head() {
@@ -23,8 +24,13 @@ export function Head() {
 				href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap"
 				rel="stylesheet"
 			/>
+			<meta
+				name="viewport"
+				content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no"
+			/>
 			<ColorSchemeScript />
 			<HideBordersScript />
+			<ShowCardsScript />
 			<FontFamilyScript />
 		</>
 	);

@@ -1,5 +1,6 @@
 import { Icon } from "@iconify/react";
 import { Modal, Image, Box, ActionIcon } from "@mantine/core";
+import { useImageUrl } from "../utils/imageUrl";
 
 interface CoverModalProps {
   opened: boolean;
@@ -14,6 +15,7 @@ export function CoverModal({
   coverUrl,
   title,
 }: CoverModalProps) {
+  const buildImageUrl = useImageUrl();
   return (
     <Modal
       opened={opened}
@@ -65,7 +67,7 @@ export function CoverModal({
           <Icon icon="lucide:x" width={16} />
         </ActionIcon> */}
         <Image
-          src={coverUrl}
+          src={coverUrl ? buildImageUrl(coverUrl) : undefined}
           alt={title || "Cover"}
           fallbackSrc="https://placehold.co/600x600?text=♪"
           fit="contain"

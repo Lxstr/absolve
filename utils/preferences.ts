@@ -45,7 +45,10 @@ export interface PlayerPreferences {
   secondaryControlsInMenu: SecondaryControlType[];
   einkMode: boolean;
   showBorders: boolean;
+  showCards: boolean;
   fontFamily: FontType;
+  fontSize: number; // Base font size in pixels (scales all rem-based sizes)
+  showTabBarText: boolean; // Show text labels in tab bar (mobile footer)
 }
 
 export interface PlayerPreferencesActions {
@@ -63,7 +66,10 @@ export interface PlayerPreferencesActions {
   setSecondaryControlsInMenu: (value: SecondaryControlType[]) => void;
   setEinkMode: (value: boolean) => void;
   setShowBorders: (value: boolean) => void;
+  setShowCards: (value: boolean) => void;
   setFontFamily: (value: FontType) => void;
+  setFontSize: (value: number) => void;
+  setShowTabBarText: (value: boolean) => void;
 }
 
 const defaultPreferences: PlayerPreferences = {
@@ -81,7 +87,10 @@ const defaultPreferences: PlayerPreferences = {
   secondaryControlsInMenu: [],
   einkMode: false,
   showBorders: true,
+  showCards: false,
   fontFamily: "source-sans",
+  fontSize: 16, // Default 16px (18px on mobile via CSS media query)
+  showTabBarText: true, // Show text labels in tab bar by default
 };
 
 export const usePlayerPreferences = create<PlayerPreferences & PlayerPreferencesActions>()(
@@ -102,7 +111,10 @@ export const usePlayerPreferences = create<PlayerPreferences & PlayerPreferences
       setSecondaryControlsInMenu: (secondaryControlsInMenu) => set({ secondaryControlsInMenu }),
       setEinkMode: (einkMode) => set({ einkMode }),
       setShowBorders: (showBorders) => set({ showBorders }),
+      setShowCards: (showCards) => set({ showCards }),
       setFontFamily: (fontFamily) => set({ fontFamily }),
+      setFontSize: (fontSize) => set({ fontSize }),
+      setShowTabBarText: (showTabBarText) => set({ showTabBarText }),
     }),
     {
       name: "absolve-player-preferences",

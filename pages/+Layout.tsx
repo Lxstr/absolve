@@ -207,7 +207,8 @@ function StatusBarConfig() {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
 	const [opened] = useDisclosure();
-	const { showBorders, fontFamily } = usePlayerPreferences();
+	const { showBorders, showCards, fontFamily, fontSize } =
+		usePlayerPreferences();
 
 	// Sync showBorders preference to root element for CSS (updates when preference changes)
 	useEffect(() => {
@@ -220,6 +221,17 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 		}
 	}, [showBorders]);
 
+	// Sync showCards preference to root element for CSS (updates when preference changes)
+	useEffect(() => {
+		if (typeof document !== "undefined") {
+			if (showCards) {
+				document.documentElement.setAttribute("data-show-cards", "true");
+			} else {
+				document.documentElement.removeAttribute("data-show-cards");
+			}
+		}
+	}, [showCards]);
+
 	// Apply font family dynamically
 	useEffect(() => {
 		if (typeof document !== "undefined") {
@@ -231,6 +243,17 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 			document.body.style.fontFamily = fontFamilyValue;
 		}
 	}, [fontFamily]);
+
+	// Apply font size dynamically
+	useEffect(() => {
+		if (typeof document !== "undefined") {
+			document.documentElement.style.setProperty(
+				"--app-font-size",
+				`${fontSize}px`,
+			);
+			document.documentElement.style.fontSize = `${fontSize}px`;
+		}
+	}, [fontSize]);
 
 	const navLinks = [
 		{ href: "/", label: "Home", icon: "lucide:home" },

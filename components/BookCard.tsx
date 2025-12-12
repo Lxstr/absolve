@@ -1,6 +1,5 @@
 import { Card, Image, Text, Skeleton, Menu, ActionIcon } from "@mantine/core";
-import { useState, useRef } from "react";
-import { useLongPress } from "@mantine/hooks";
+import { useRef, useState } from "react";
 import type { Book } from "../pages/index/+data.js";
 import { usePlayerPreferences } from "../utils/preferences";
 import { Icon } from "@iconify/react";
@@ -8,10 +7,14 @@ import { useSession } from "../utils/session";
 import { api } from "../utils/http";
 import { useQueryClient } from "@tanstack/react-query";
 import { navigate } from "vike/client/router";
+import { useImageUrl } from "../utils/imageUrl";
+import { useLongPress, useHover } from "@mantine/hooks";
 
 interface BookCardProps {
 	book?: Book;
 	onClick?: () => void;
+	menuOpened?: boolean;
+	onMenuChange?: (opened: boolean) => void;
 }
 
 // Inner component that manages its own loading state
@@ -55,31 +58,38 @@ function BookCoverImage({
 	);
 }
 
-export function BookCard({ book, onClick }: BookCardProps) {
-	const { id, title, author, coverUrl } = book || {};
+export function BookCard({
+	book,
+	onClick,
+	menuOpened: controlledMenuOpened,
+	onMenuChange,
+}: BookCardProps) {
+	const { id, title, author, coverUrl, updatedAt } = book || {};
 	const { showTitle, showAuthor } = usePlayerPreferences();
 	const { token } = useSession();
 	const queryClient = useQueryClient();
-	const [menuOpened, setMenuOpened] = useState(false);
-	const [isHovered, setIsHovered] = useState(false);
-	const hasLongPressed = useRef(false);
+	const [internalMenuOpened, setInternalMenuOpened] = useState(false);
+	const { hovered, ref } = useHover();
 	const height = 120;
+	const buildImageUrl = useImageUrl();
 
-	const longPressHandlers = useLongPress(
-		() => {
-			hasLongPressed.current = true;
-			setMenuOpened(true);
-		},
-		{
-			threshold: 500,
-			onCancel: () => {
-				hasLongPressed.current = false;
-			},
-		},
+	// Use controlled state if provided, otherwise use internal state
+	const isControlled = controlledMenuOpened !== undefined;
+	const menuOpened = isControlled ? controlledMenuOpened : internalMenuOpened;
+	const setMenuOpened = (opened: boolean) => {
+		if (isControlled) {
+			onMenuChange?.(opened);
+		} else {
+			setInternalMenuOpened(opened);
+		}
+	};
+
+	const handlers = useLongPress((e: React.MouseEvent | React.TouchEvent) =>
+		handleContextMenu(e),
 	);
+	const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
-	const handleContextMenu = (e: React.MouseEvent) => {
-		// Right click for desktop
+	const handleContextMenu = (e: React.MouseEvent | React.TouchEvent) => {
 		e.preventDefault();
 		e.stopPropagation();
 		setMenuOpened(true);
@@ -159,10 +169,52 @@ export function BookCard({ book, onClick }: BookCardProps) {
 		console.log("Download not yet implemented");
 	};
 
+	// function BookCardMenu({
+	// 	onPlay,
+	// 	onDownload,
+	// 	onMarkFinished,
+	// 	onResetProgress,
+	// }: {
+	// 	onPlay: () => void;
+	// 	onDownload: () => void;
+	// 	onMarkFinished: () => void;
+	// 	onResetProgress: () => void;
+	// }) {
+	// 	return (
+	// 		<>
+	// 			<Menu.Item
+	// 				leftSection={<Icon icon="lucide:play" width={18} />}
+	// 				onClick={onPlay}
+	// 			>
+	// 				Play
+	// 			</Menu.Item>
+	// 			<Menu.Item
+	// 				leftSection={<Icon icon="lucide:download" width={18} />}
+	// 				onClick={onDownload}
+	// 			>
+	// 				Download
+	// 			</Menu.Item>
+	// 			<Menu.Item
+	// 				leftSection={<Icon icon="lucide:check-circle" width={18} />}
+	// 				onClick={onMarkFinished}
+	// 			>
+	// 				Mark finished
+	// 			</Menu.Item>
+	// 			<Menu.Item
+	// 				leftSection={<Icon icon="lucide:rotate-ccw" width={18} />}
+	// 				onClick={onResetProgress}
+	// 				color="red"
+	// 			>
+	// 				Reset progress
+	// 			</Menu.Item>
+	// 		</>
+	// 	);
+	// }
+
 	return (
 		<Menu
 			opened={menuOpened}
-			onClose={() => setMenuOpened(false)}
+			onChange={setMenuOpened}
 			position="right-start"
 			withArrow={false}
 		>
@@ -177,31 +229,57 @@ export function BookCard({ book, onClick }: BookCardProps) {
 						flexShrink: 0,
 						cursor: onClick ? "pointer" : "default",
 					}}
-					onMouseEnter={() => setIsHovered(true)}
-					onMouseLeave={(e) => {
-						setIsHovered(false);
-						longPressHandlers.onMouseLeave?.(e);
-					}}
-					onClick={() => {
-						if (!hasLongPressed.current && onClick) {
-							onClick();
+					ref={ref}
+					// onMouseEnter={() => setIsHovered(true)}
+					// onMouseLeave={() => setIsHovered(false)}
+					onClick={onClick}
+					onTouchStart={(e) => {
+						if (e.touches.length > 0) {
+							touchStartRef.current = {
+								x: e.touches[0].clientX,
+								y: e.touches[0].clientY,
+							};
 						}
-						hasLongPressed.current = false;
+						handlers.onTouchStart?.(e);
 					}}
-					onContextMenu={handleContextMenu}
-					onMouseDown={longPressHandlers.onMouseDown}
-					onMouseUp={longPressHandlers.onMouseUp}
-					onTouchStart={longPressHandlers.onTouchStart}
-					onTouchEnd={longPressHandlers.onTouchEnd}
+					onTouchMove={(e) => {
+						if (touchStartRef.current && e.touches.length > 0) {
+							const dx = e.touches[0].clientX - touchStartRef.current.x;
+							const dy = e.touches[0].clientY - touchStartRef.current.y;
+							const distance = Math.hypot(dx, dy);
+							if (distance > 12) {
+								// Cancel long press when user is swiping
+								handlers.onMouseLeave?.(
+									e as unknown as React.MouseEvent<HTMLDivElement>,
+								);
+								touchStartRef.current = null;
+							}
+						}
+					}}
+					onTouchEnd={(e) => {
+						touchStartRef.current = null;
+						handlers.onTouchEnd?.(e);
+					}}
+					onMouseDown={handlers.onMouseDown}
+					onMouseUp={handlers.onMouseUp}
+					onMouseLeave={handlers.onMouseLeave}
 				>
 					<Card.Section style={{ position: "relative" }}>
 						<BookCoverImage
 							key={coverUrl}
-							coverUrl={coverUrl}
+							coverUrl={
+								coverUrl
+									? buildImageUrl(coverUrl, {
+											// Only add timestamp if updatedAt exists
+											// Using Date.now() would prevent caching on every render
+											...(updatedAt && { timestamp: updatedAt }),
+										})
+									: undefined
+							}
 							title={title}
 							height={height}
 						/>
-						{isHovered && (
+						{hovered && (
 							<ActionIcon
 								variant="filled"
 								color="dark"
@@ -214,7 +292,7 @@ export function BookCard({ book, onClick }: BookCardProps) {
 									opacity: 0.8,
 									zIndex: 10,
 								}}
-								onClick={handleMenuIconClick}
+								onClick={(e: React.MouseEvent) => handleMenuIconClick(e)}
 							>
 								<Icon icon="lucide:more-vertical" width={16} />
 							</ActionIcon>
@@ -222,7 +300,7 @@ export function BookCard({ book, onClick }: BookCardProps) {
 					</Card.Section>
 					<Card.Section py="xs" px={0}>
 						{title && showTitle && (
-							<Text size="md" fw={500} lineClamp={2}>
+							<Text size="sm" fw={500} lineClamp={2}>
 								{title}
 							</Text>
 						)}
