@@ -189,7 +189,13 @@ class AbsAudioPlayer : Plugin() {
     }
 
     if (libraryItemId.startsWith("local")) { // Play local media item
-      DeviceManager.dbManager.getLocalLibraryItem(libraryItemId)?.let {
+      val localLibraryItem = DeviceManager.dbManager.getLocalLibraryItem(libraryItemId)
+      if (localLibraryItem == null) {
+        Log.e(tag, "prepareLibraryItem: Local library item not found $libraryItemId")
+        return call.resolve(JSObject("{\"error\":\"Local library item not found\"}"))
+      }
+      
+      localLibraryItem.let {
         var episode: PodcastEpisode? = null
         if (episodeId.isNotEmpty()) {
           val podcastMedia = it.media as Podcast
@@ -235,21 +241,26 @@ class AbsAudioPlayer : Plugin() {
       val playItemRequestPayload = playerNotificationService.getPlayItemRequestPayload(false)
       Handler(Looper.getMainLooper()).post {
         playerNotificationService.mediaProgressSyncer.stop {
-          apiHandler.playLibraryItem(libraryItemId, episodeId, playItemRequestPayload) {
-            if (it == null) {
-              call.resolve(JSObject("{\"error\":\"Server play request failed\"}"))
+          apiHandler.playLibraryItemWithError(libraryItemId, episodeId, playItemRequestPayload) { result ->
+            if (result.playbackSession == null) {
+              val errorMessage = result.error ?: "Server play request failed"
+              Log.e(tag, "prepareLibraryItem failed: $errorMessage")
+              val errorObj = JSObject()
+              errorObj.put("error", errorMessage)
+              call.resolve(errorObj)
             } else {
+              val playbackSession = result.playbackSession
               if (startTimeOverride != null) {
                 Log.d(tag, "prepareLibraryItem: Using start time override $startTimeOverride")
-                it.currentTime = startTimeOverride
+                playbackSession.currentTime = startTimeOverride
               }
 
               Handler(Looper.getMainLooper()).post {
-                Log.d(tag, "Preparing Player playback session ${jacksonMapper.writeValueAsString(it)}")
+                Log.d(tag, "Preparing Player playback session ${jacksonMapper.writeValueAsString(playbackSession)}")
                 PlayerListener.lazyIsPlaying = false
-                playerNotificationService.preparePlayer(it, playWhenReady, playbackRate)
+                playerNotificationService.preparePlayer(playbackSession, playWhenReady, playbackRate)
               }
-              call.resolve(JSObject(jacksonMapper.writeValueAsString(it)))
+              call.resolve(JSObject(jacksonMapper.writeValueAsString(playbackSession)))
             }
           }
         }

@@ -468,6 +468,7 @@ class PlayerNotificationService : MediaBrowserServiceCompat() {
 
     if (mediaItems.isEmpty()) {
       Log.e(tag, "Invalid playback session no media items to play")
+      clientEventEmitter?.onPlaybackFailed("No media items found in playback session")
       currentPlaybackSession = null
       return
     }

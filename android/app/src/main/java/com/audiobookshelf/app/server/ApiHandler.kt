@@ -33,6 +33,23 @@ import java.util.concurrent.TimeUnit
 
 class ApiHandler(var ctx:Context) {
   val tag = "ApiHandler"
+  
+  /**
+   * Normalizes a server address to ensure it has a protocol (http:// or https://).
+   * If no protocol is present, defaults to https://.
+   * @param address The server address to normalize.
+   * @return The normalized address with protocol.
+   */
+  private fun normalizeServerAddress(address: String): String {
+    if (address.isEmpty()) {
+      return address
+    }
+    val trimmed = address.trim()
+    return when {
+      trimmed.startsWith("http://") || trimmed.startsWith("https://") -> trimmed
+      else -> "https://$trimmed"
+    }
+  }
 
   companion object {
     // For sending data back to the Webview frontend
@@ -52,14 +69,16 @@ class ApiHandler(var ctx:Context) {
   @JsonIgnoreProperties(ignoreUnknown = true)
   data class LocalSessionSyncResult(val id:String, val success:Boolean, val progressSynced:Boolean?, val error:String?)
   data class LocalSessionsSyncResponsePayload(val results:List<LocalSessionSyncResult>)
+  data class PlayLibraryItemResult(val playbackSession: PlaybackSession?, val error: String?)
 
   private fun getRequest(endpoint:String, httpClient:OkHttpClient?, config:ServerConnectionConfig?, cb: (JSObject) -> Unit) {
     val address = config?.address ?: DeviceManager.serverAddress
+    val normalizedAddress = normalizeServerAddress(address)
     val token = config?.token ?: DeviceManager.token
 
     try {
       val request = Request.Builder()
-        .url("${address}$endpoint").addHeader("Authorization", "Bearer $token")
+        .url("${normalizedAddress}$endpoint").addHeader("Authorization", "Bearer $token")
         .build()
       makeRequest(request, httpClient, cb)
     } catch(e: Exception) {
@@ -72,10 +91,11 @@ class ApiHandler(var ctx:Context) {
 
   private fun postRequest(endpoint:String, payload: JSObject?, config:ServerConnectionConfig?, cb: (JSObject) -> Unit) {
     val address = config?.address ?: DeviceManager.serverAddress
+    val normalizedAddress = normalizeServerAddress(address)
     val token = config?.token ?: DeviceManager.token
     val mediaType = "application/json; charset=utf-8".toMediaType()
     val requestBody = payload?.toString()?.toRequestBody(mediaType) ?: EMPTY_REQUEST
-    val requestUrl = "${address}$endpoint"
+    val requestUrl = "${normalizedAddress}$endpoint"
     Log.d(tag, "postRequest to $requestUrl")
     try {
       val request = Request.Builder().post(requestBody)
@@ -91,11 +111,12 @@ class ApiHandler(var ctx:Context) {
   }
 
   private fun patchRequest(endpoint:String, payload: JSObject, cb: (JSObject) -> Unit) {
+    val normalizedAddress = normalizeServerAddress(DeviceManager.serverAddress)
     val mediaType = "application/json; charset=utf-8".toMediaType()
     val requestBody = payload.toString().toRequestBody(mediaType)
     try {
       val request = Request.Builder().patch(requestBody)
-        .url("${DeviceManager.serverAddress}$endpoint").addHeader("Authorization", "Bearer ${DeviceManager.token}")
+        .url("${normalizedAddress}$endpoint").addHeader("Authorization", "Bearer ${DeviceManager.token}")
         .build()
       makeRequest(request, null, cb)
     } catch(e: Exception) {
@@ -200,7 +221,7 @@ class ApiHandler(var ctx:Context) {
       Log.d(tag, "handleTokenRefresh: Retrieved refresh token, attempting to refresh access token")
 
       // Create refresh token request
-      val refreshEndpoint = "${DeviceManager.serverAddress}/auth/refresh"
+      val refreshEndpoint = "${normalizeServerAddress(DeviceManager.serverAddress)}/auth/refresh"
       val refreshRequest = Request.Builder()
         .url(refreshEndpoint)
         .addHeader("x-refresh-token", refreshToken)
@@ -624,18 +645,25 @@ class ApiHandler(var ctx:Context) {
   }
 
   fun playLibraryItem(libraryItemId:String, episodeId:String?, playItemRequestPayload:PlayItemRequestPayload, cb: (PlaybackSession?) -> Unit) {
+    playLibraryItemWithError(libraryItemId, episodeId, playItemRequestPayload) { result ->
+      cb(result.playbackSession)
+    }
+  }
+
+  fun playLibraryItemWithError(libraryItemId:String, episodeId:String?, playItemRequestPayload:PlayItemRequestPayload, cb: (PlayLibraryItemResult) -> Unit) {
     val payload = JSObject(jacksonMapper.writeValueAsString(playItemRequestPayload))
 
     val endpoint = if (episodeId.isNullOrEmpty()) "/api/items/$libraryItemId/play" else "/api/items/$libraryItemId/play/$episodeId"
     postRequest(endpoint, payload, null) {
       if (it.has("error")) {
-        Log.e(tag, it.getString("error") ?: "Play Library Item Failed")
-        cb(null)
+        val errorMessage = it.getString("error") ?: "Play Library Item Failed"
+        Log.e(tag, errorMessage)
+        cb(PlayLibraryItemResult(null, errorMessage))
       } else {
         it.put("serverConnectionConfigId", DeviceManager.serverConnectionConfig?.id)
         it.put("serverAddress", DeviceManager.serverAddress)
         val playbackSession = jacksonMapper.readValue<PlaybackSession>(it.toString())
-        cb(playbackSession)
+        cb(PlayLibraryItemResult(playbackSession, null))
       }
     }
   }

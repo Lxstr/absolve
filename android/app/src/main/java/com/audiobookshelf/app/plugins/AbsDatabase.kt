@@ -131,7 +131,13 @@ class AbsDatabase : Plugin() {
 
     GlobalScope.launch(Dispatchers.IO) {
       if (serverConnectionConfig == null) { // New Server Connection
-        val serverAddress = call.getString("address", "").toString()
+        var serverAddress = call.getString("address", "").toString().trim()
+        
+        // Normalize server address to ensure it has a protocol
+        if (serverAddress.isNotEmpty() && !serverAddress.startsWith("http://") && !serverAddress.startsWith("https://")) {
+          serverAddress = "https://$serverAddress"
+          Log.d(tag, "Normalized server address to: $serverAddress")
+        }
 
         // Create new server connection config
         val sscId = DeviceManager.getBase64Id("$serverAddress@$username")

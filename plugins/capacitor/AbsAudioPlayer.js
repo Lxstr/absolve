@@ -337,6 +337,8 @@ class AbsAudioPlayerWeb extends WebPlugin {
 
 const AbsAudioPlayer = registerPlugin("AbsAudioPlayer", {
   web: () => new AbsAudioPlayerWeb(),
+  // Android implementation is registered in MainActivity.kt
+  // iOS implementation would be registered in MyViewController.swift if needed
 });
 
 export { AbsAudioPlayer };
