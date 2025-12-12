@@ -296,6 +296,11 @@ export default function Page() {
 		}, 10000);
 
 		try {
+			// Check if plugin is available
+			if (!AbsAudioPlayer) {
+				throw new Error("AbsAudioPlayer plugin is not available");
+			}
+
 			if (isPlaying) {
 				// Pause is immediate, so we can stop loading right away
 				await AbsAudioPlayer.playPause();
@@ -342,9 +347,26 @@ export default function Page() {
 				clearTimeout(playbackTimeoutRef.current);
 				playbackTimeoutRef.current = null;
 			}
-			console.error("Error playing audio:", error);
+			const errorMessage =
+				error instanceof Error ? error.message : String(error);
+			console.error("Error playing audio:", errorMessage, error);
+
+			// Check if it's a plugin not implemented error
+			if (
+				errorMessage.includes("not implemented") ||
+				errorMessage.includes("plugin is not available") ||
+				errorMessage.includes("NOT_IMPLEMENTED")
+			) {
+				console.warn(
+					"AbsAudioPlayer native plugin is not fully implemented. " +
+						"The plugin is registered but methods need implementation. " +
+						"Consider using the web player implementation as a fallback.",
+				);
+			}
+
 			setPlaying(false);
 			setIsLoadingPlayback(false);
+			setPlayerLoading(false);
 		}
 	};
 
@@ -369,20 +391,46 @@ export default function Page() {
 					<Box style={{ flex: 1 }} maw="430px" miw="330px">
 						<Stack gap="md">
 							<Skeleton visible={isLoadingState}>
-								<Image
-									ref={imageRef}
-									src={
-										book?.coverUrl
-											? buildImageUrl(book.coverUrl)
-											: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='430' height='430'%3E%3Crect width='430' height='430' fill='none'/%3E%3C/svg%3E"
-									}
-									alt={`Cover for ${book?.title ? book.title : "Unknown Title"}`}
-									fit="cover"
-									radius="md"
-									crossOrigin="anonymous"
-									onClick={() => setShowCover(true)}
-									style={{ cursor: "pointer" }}
-								/>
+								{book?.coverUrl && (
+									<Image
+										ref={imageRef}
+										src={buildImageUrl(book.coverUrl)}
+										alt={`Cover for ${book?.title ? book.title : "Unknown Title"}`}
+										fit="cover"
+										radius="md"
+										crossOrigin="anonymous"
+										onClick={() => setShowCover(true)}
+										onError={(e) => {
+											console.error("[book] Image failed to load:", {
+												src: e.currentTarget.src,
+												coverUrl: book?.coverUrl,
+												builtUrl: buildImageUrl(book.coverUrl),
+											});
+										}}
+										onLoad={() => {
+											console.log("[book] Image loaded successfully:", {
+												coverUrl: book?.coverUrl,
+												builtUrl: buildImageUrl(book.coverUrl),
+											});
+										}}
+										style={{ cursor: "pointer" }}
+									/>
+								)}
+								{!book?.coverUrl && !isLoadingState && (
+									<Box
+										style={{
+											width: "100%",
+											aspectRatio: "1",
+											backgroundColor: "var(--mantine-color-gray-3)",
+											borderRadius: "var(--mantine-radius-md)",
+											display: "flex",
+											alignItems: "center",
+											justifyContent: "center",
+										}}
+									>
+										<Text c="dimmed">No cover image</Text>
+									</Box>
+								)}
 							</Skeleton>
 							{isLoadingState ? (
 								<Group gap="xs" grow>
