@@ -49,6 +49,16 @@ object DeviceManager {
 
   init {
     Log.d(tag, "Device Manager Singleton invoked")
+    
+    // Restore last server connection config if available
+    deviceData.lastServerConnectionConfigId?.let { lastConfigId ->
+      serverConnectionConfig = getServerConnectionConfig(lastConfigId)
+      if (serverConnectionConfig != null) {
+        Log.d(tag, "Restored server connection config: ${serverConnectionConfig?.name}")
+      } else {
+        Log.w(tag, "Last server connection config ID found but config not found: $lastConfigId")
+      }
+    }
 
     // Initialize new sleep timer settings and shake sensitivity added in v0.9.61
     if (deviceData.deviceSettings?.autoSleepTimerStartTime == null ||

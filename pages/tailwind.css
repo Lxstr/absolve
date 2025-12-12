@@ -2,7 +2,7 @@
 
 @layer base {
   html {
-    padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 30px));
+    padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
     padding-bottom: var(
       --safe-area-inset-bottom,
       env(safe-area-inset-bottom, 0px)
@@ -139,7 +139,7 @@ main.mantine-AppShell-main {
 }
 
 #mini-player {
-  margin-bottom: var(--mini-player-height);
+  margin-bottom: var(--app-shell-footer-height);
   z-index: 100;
   cursor: pointer;
 }
