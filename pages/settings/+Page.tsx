@@ -12,6 +12,7 @@ import {
 	Modal,
 	UnstyledButton,
 	Box,
+	Select,
 } from "@mantine/core";
 import { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
@@ -22,9 +23,11 @@ import {
 	usePlayerPreferences,
 	SKIP_VALUES,
 	type SkipValue,
+	type FontType,
 } from "../../utils/preferences";
 import ThemeChanger from "../../components/ThemeChanger";
 import { useMantineColorScheme } from "@mantine/core";
+import { SecondaryControlsConfig } from "../../components/SecondaryControlsConfig";
 
 function VisualSettings() {
 	const { colorScheme } = useMantineColorScheme();
@@ -38,9 +41,11 @@ function VisualSettings() {
 		showCurrentChapter,
 		showTitle,
 		showAuthor,
-		showSecondaryControls,
+		secondaryControlsOnScreen,
+		secondaryControlsInMenu,
 		einkMode,
 		showBorders,
+		fontFamily,
 		setSkipBackward,
 		setSkipForward,
 		setMiniSkipBackward,
@@ -50,30 +55,34 @@ function VisualSettings() {
 		setShowCurrentChapter,
 		setShowTitle,
 		setShowAuthor,
-		setShowSecondaryControls,
+		setSecondaryControlsOnScreen,
+		setSecondaryControlsInMenu,
 		setEinkMode,
 		setShowBorders,
+		setFontFamily,
 	} = usePlayerPreferences();
 
 	const [showBackwardModal, setShowBackwardModal] = useState(false);
 	const [showForwardModal, setShowForwardModal] = useState(false);
 	const [showMiniBackwardModal, setShowMiniBackwardModal] = useState(false);
 	const [showMiniForwardModal, setShowMiniForwardModal] = useState(false);
+	const [showSecondaryControlsModal, setShowSecondaryControlsModal] =
+		useState(false);
 
 	const formatSkipValue = (value: SkipValue) =>
 		value === null ? "None" : `${value}s`;
 
 	return (
 		<Stack gap="md">
-			<Text size="sm" fw={500} c="dimmed">
+			<Text size="md" fw={500} c="dimmed" mt="0">
 				Theme
 			</Text>
 			<Group justify="space-between">
 				<Box>
-					<Text size="sm" fw={500}>
+					<Text size="md" fw={500}>
 						Color scheme
 					</Text>
-					<Text size="xs" c="dimmed">
+					<Text size="sm" c="dimmed">
 						{colorScheme === "light"
 							? "Light"
 							: colorScheme === "dark"
@@ -85,40 +94,135 @@ function VisualSettings() {
 					<ThemeChanger />
 				</Group>
 			</Group>
+
+			<Group justify="space-between">
+				<Box>
+					<Text size="md" fw={500}>
+						Font
+					</Text>
+				</Box>
+				<Select
+					value={fontFamily}
+					onChange={(value) => setFontFamily(value as FontType)}
+					data={[
+						{ value: "system", label: "System" },
+						{ value: "hyperlegible", label: "Hyperlegible" },
+						{ value: "source-sans", label: "Source Sans" },
+					]}
+					w={200}
+				/>
+			</Group>
+
 			<Switch
+				withThumbIndicator={false}
 				label="Enable e-ink mode"
 				description="Enable high contrast colors for the app"
 				checked={einkMode}
 				onChange={(e) => setEinkMode(e.currentTarget.checked)}
 				labelPosition="left"
+				size="md"
 				styles={{ body: { justifyContent: "space-between" } }}
 			/>
+
 			<Switch
+				withThumbIndicator={false}
 				label="Show borders"
 				description="Display borders on UI elements"
 				checked={showBorders}
 				onChange={(e) => setShowBorders(e.currentTarget.checked)}
 				labelPosition="left"
+				size="md"
 				styles={{ body: { justifyContent: "space-between" } }}
 			/>
-			<Divider my="xs" />
-
-			<Text size="sm" fw={500} c="dimmed">
+			{/* <Divider my="0" /> */}
+			<Text size="md" fw={500} c="dimmed" mt="md">
 				Expanded Player
 			</Text>
+
+			<Switch
+				withThumbIndicator={false}
+				label="Show chapter progress"
+				// description="Display progress within current chapter"
+				checked={showChapterProgress}
+				onChange={(e) => setShowChapterProgress(e.currentTarget.checked)}
+				labelPosition="left"
+				size="md"
+				styles={{ body: { justifyContent: "space-between" } }}
+			/>
+
+			<Switch
+				withThumbIndicator={false}
+				label="Show total progress"
+				// description="Display overall book progress"
+				checked={showTotalProgress}
+				onChange={(e) => setShowTotalProgress(e.currentTarget.checked)}
+				labelPosition="left"
+				size="md"
+				styles={{ body: { justifyContent: "space-between" } }}
+			/>
+
+			<Switch
+				withThumbIndicator={false}
+				label="Show current chapter"
+				// description="Display chapter name in player"
+				checked={showCurrentChapter}
+				onChange={(e) => setShowCurrentChapter(e.currentTarget.checked)}
+				labelPosition="left"
+				size="md"
+				styles={{ body: { justifyContent: "space-between" } }}
+			/>
+
+			<Switch
+				withThumbIndicator={false}
+				label="Show previous/next buttons"
+				checked={
+					secondaryControlsOnScreen.includes("previous" as any) &&
+					secondaryControlsOnScreen.includes("next" as any)
+				}
+				onChange={(e) => {
+					const enabled = e.currentTarget.checked;
+					const previous = "previous" as any;
+					const next = "next" as any;
+					if (enabled) {
+						// Add "previous" and "next" to on screen controls and remove from menu controls
+						const updatedOnScreen = [
+							...secondaryControlsOnScreen.filter(
+								(c) => c !== previous && c !== next,
+							),
+							previous,
+							next,
+						];
+						const updatedInMenu = secondaryControlsInMenu.filter(
+							(c) => c !== previous && c !== next,
+						);
+						setSecondaryControlsOnScreen(updatedOnScreen);
+						setSecondaryControlsInMenu(updatedInMenu);
+					} else {
+						// Remove "previous" and "next" from on screen controls
+						setSecondaryControlsOnScreen(
+							secondaryControlsOnScreen.filter(
+								(c) => c !== previous && c !== next,
+							),
+						);
+					}
+				}}
+				labelPosition="left"
+				size="md"
+				styles={{ body: { justifyContent: "space-between" } }}
+			/>
 
 			<UnstyledButton onClick={() => setShowBackwardModal(true)}>
 				<Group justify="space-between">
 					<Box>
-						<Text size="sm" fw={500}>
+						<Text size="md" fw={500}>
 							Skip Backward
 						</Text>
-						{/* <Text size="xs" c="dimmed">
+						{/* <Text size="sm" c="dimmed">
 							Rewind button duration
 						</Text> */}
 					</Box>
 					<Group gap="xs">
-						<Text size="sm" c="dimmed">
+						<Text size="md" c="dimmed">
 							{formatSkipValue(skipBackward)}
 						</Text>
 						<Icon icon="lucide:chevron-right" width={16} color="gray" />
@@ -129,15 +233,15 @@ function VisualSettings() {
 			<UnstyledButton onClick={() => setShowForwardModal(true)}>
 				<Group justify="space-between">
 					<Box>
-						<Text size="sm" fw={500}>
+						<Text size="md" fw={500}>
 							Skip Forward
 						</Text>
-						{/* <Text size="xs" c="dimmed">
+						{/* <Text size="sm" c="dimmed">
 							Fast-forward button duration
 						</Text> */}
 					</Box>
 					<Group gap="xs">
-						<Text size="sm" c="dimmed">
+						<Text size="md" c="dimmed">
 							{formatSkipValue(skipForward)}
 						</Text>
 						<Icon icon="lucide:chevron-right" width={16} color="gray" />
@@ -145,79 +249,35 @@ function VisualSettings() {
 				</Group>
 			</UnstyledButton>
 
-			<Switch
-				label="Show chapter progress"
-				// description="Display progress within current chapter"
-				checked={showChapterProgress}
-				onChange={(e) => setShowChapterProgress(e.currentTarget.checked)}
-				labelPosition="left"
-				styles={{ body: { justifyContent: "space-between" } }}
-			/>
-
-			<Switch
-				label="Show total progress"
-				// description="Display overall book progress"
-				checked={showTotalProgress}
-				onChange={(e) => setShowTotalProgress(e.currentTarget.checked)}
-				labelPosition="left"
-				styles={{ body: { justifyContent: "space-between" } }}
-			/>
-
-			<Switch
-				label="Show current chapter"
-				// description="Display chapter name in player"
-				checked={showCurrentChapter}
-				onChange={(e) => setShowCurrentChapter(e.currentTarget.checked)}
-				labelPosition="left"
-				styles={{ body: { justifyContent: "space-between" } }}
-			/>
-
-			<Switch
-				label="Show title"
-				// description="Display book title in player"
-				checked={showTitle}
-				onChange={(e) => setShowTitle(e.currentTarget.checked)}
-				labelPosition="left"
-				styles={{ body: { justifyContent: "space-between" } }}
-			/>
-
-			<Switch
-				label="Show author"
-				// description="Display author name in player"
-				checked={showAuthor}
-				onChange={(e) => setShowAuthor(e.currentTarget.checked)}
-				labelPosition="left"
-				styles={{ body: { justifyContent: "space-between" } }}
-			/>
-
-			<Switch
-				label="Show secondary controls"
-				description="Move speed, timer, chapters and bookmark controls"
-				checked={showSecondaryControls}
-				onChange={(e) => setShowSecondaryControls(e.currentTarget.checked)}
-				labelPosition="left"
-				styles={{ body: { justifyContent: "space-between" } }}
-			/>
-
-			<Divider my="xs" />
+			<UnstyledButton onClick={() => setShowSecondaryControlsModal(true)}>
+				<Group justify="space-between">
+					<Box>
+						<Text size="md" fw={500}>
+							Configure secondary controls
+						</Text>
+					</Box>
+					<Icon icon="lucide:chevron-right" width={16} color="gray" />
+				</Group>
+			</UnstyledButton>
+			{/* <Divider my="0" /> */}
 
 			{/* Mini Player Skip Times */}
-			<Text size="sm" fw={500} c="dimmed">
+			<Text size="md" fw={500} c="dimmed" mt="md">
 				Mini Player
 			</Text>
 
 			<UnstyledButton onClick={() => setShowMiniBackwardModal(true)}>
 				<Group justify="space-between">
 					<Box>
-						<Text size="sm" fw={500}>
+						<Text size="md" fw={500}>
 							Skip backward
 						</Text>
-						{/* <Text size="xs" c="dimmed">
+						{/* <Text size="sm" c="dimmed">
 							Rewind button duration
 						</Text> */}
 					</Box>
 					<Group gap="xs">
-						<Text size="sm" c="dimmed">
+						<Text size="md" c="dimmed">
 							{formatSkipValue(miniSkipBackward)}
 						</Text>
 						<Icon icon="lucide:chevron-right" width={16} color="gray" />
@@ -228,15 +288,15 @@ function VisualSettings() {
 			<UnstyledButton onClick={() => setShowMiniForwardModal(true)}>
 				<Group justify="space-between">
 					<Box>
-						<Text size="sm" fw={500}>
+						<Text size="md" fw={500}>
 							Skip forward
 						</Text>
-						{/* <Text size="xs" c="dimmed">
+						{/* <Text size="sm" c="dimmed">
 							Fast-forward button duration
 						</Text> */}
 					</Box>
 					<Group gap="xs">
-						<Text size="sm" c="dimmed">
+						<Text size="md" c="dimmed">
 							{formatSkipValue(miniSkipForward)}
 						</Text>
 						<Icon icon="lucide:chevron-right" width={16} color="gray" />
@@ -244,13 +304,39 @@ function VisualSettings() {
 				</Group>
 			</UnstyledButton>
 
+			<Text size="md" fw={500} c="dimmed" mt="md">
+				Browsing
+			</Text>
+
+			<Switch
+				withThumbIndicator={false}
+				label="Show title"
+				description="Display book title in browsing cards"
+				checked={showTitle}
+				size="md"
+				onChange={(e) => setShowTitle(e.currentTarget.checked)}
+				labelPosition="left"
+				styles={{ body: { justifyContent: "space-between" } }}
+			/>
+
+			<Switch
+				withThumbIndicator={false}
+				label="Show author"
+				description="Display author name in browsing cards"
+				checked={showAuthor}
+				size="md"
+				onChange={(e) => setShowAuthor(e.currentTarget.checked)}
+				labelPosition="left"
+				styles={{ body: { justifyContent: "space-between" } }}
+			/>
+
 			{/* Skip Backward Modal */}
 			<Modal
 				opened={showBackwardModal}
 				onClose={() => setShowBackwardModal(false)}
 				title="Skip Backward"
 				centered
-				size="xs"
+				size="sm"
 			>
 				<Stack gap="xs">
 					<Button
@@ -287,7 +373,7 @@ function VisualSettings() {
 				onClose={() => setShowForwardModal(false)}
 				title="Skip Forward"
 				centered
-				size="xs"
+				size="sm"
 			>
 				<Stack gap="xs">
 					<Button
@@ -324,7 +410,7 @@ function VisualSettings() {
 				onClose={() => setShowMiniBackwardModal(false)}
 				title="Mini Player - Skip Backward"
 				centered
-				size="xs"
+				size="sm"
 			>
 				<Stack gap="xs">
 					<Button
@@ -361,7 +447,7 @@ function VisualSettings() {
 				onClose={() => setShowMiniForwardModal(false)}
 				title="Mini Player - Skip Forward"
 				centered
-				size="xs"
+				size="sm"
 			>
 				<Stack gap="xs">
 					<Button
@@ -390,6 +476,24 @@ function VisualSettings() {
 						</Button>
 					))}
 				</Stack>
+			</Modal>
+
+			{/* Secondary Controls Configuration Modal */}
+			<Modal
+				opened={showSecondaryControlsModal}
+				onClose={() => setShowSecondaryControlsModal(false)}
+				title="Configure Secondary Controls"
+				centered
+				size="md"
+			>
+				<SecondaryControlsConfig
+					onScreenControls={secondaryControlsOnScreen}
+					menuControls={secondaryControlsInMenu}
+					onChange={(onScreen, menu) => {
+						setSecondaryControlsOnScreen(onScreen);
+						setSecondaryControlsInMenu(menu);
+					}}
+				/>
 			</Modal>
 		</Stack>
 	);
@@ -475,7 +579,7 @@ export default function SettingsPage() {
 						<Stack gap="md">
 							<Group gap="xs">
 								<Icon icon="lucide:globe" width={16} color="gray" />
-								<Text size="sm" c="dimmed">
+								<Text size="md" c="dimmed">
 									{serverUrl
 										?.replace(/^(https?:\/\/)?(www\.)?/i, "")
 										.replace(/\/$/, "") || "Using proxy (development mode)"}
@@ -484,7 +588,7 @@ export default function SettingsPage() {
 
 							<Group gap="xs">
 								<Icon icon="lucide:user" width={16} color="gray" />
-								<Text size="sm" c="dimmed">
+								<Text size="md" c="dimmed">
 									{username || "Unknown"}
 								</Text>
 							</Group>
@@ -544,16 +648,16 @@ export default function SettingsPage() {
 
 					<Stack gap="xs">
 						<Group gap="xs">
-							<Text size="sm" c="dimmed">
+							<Text size="md" c="dimmed">
 								App Name:
 							</Text>
-							<Text size="sm">Absolve</Text>
+							<Text size="md">Absolve</Text>
 						</Group>
 						<Group gap="xs">
-							<Text size="sm" c="dimmed">
+							<Text size="md" c="dimmed">
 								Description:
 							</Text>
-							<Text size="sm">Audiobookshelf client</Text>
+							<Text size="md">Audiobookshelf client</Text>
 						</Group>
 					</Stack>
 				</Card>

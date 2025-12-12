@@ -368,7 +368,7 @@ export default function Page() {
 									<Skeleton height={42} radius="md" />
 								</Group>
 							) : (
-								<Group gap="xs" pt="sm" grow>
+								<Group gap="xs" pt="md" grow>
 									<Tooltip label={isPlaying ? "Pause" : "Play"}>
 										<Button
 											// variant={isPlaying ? "filled" : "subtle"}
@@ -544,18 +544,18 @@ export default function Page() {
 							)}
 						</Stack>
 					</Box>
-					<Stack gap="sm" style={{ flex: 1 }} miw="330px">
+					<Stack gap="md" style={{ flex: 1 }} miw="330px">
 						<Paper withBorder p="0">
-							<Stack gap="sm">
+							<Stack gap="md">
 								{isLoadingState ? (
 									<>
-										<Skeleton height={20} width="40%" radius="sm" />
-										<Skeleton height={20} width="50%" radius="sm" />
-										<Skeleton height={20} width="45%" radius="sm" />
-										<Skeleton height={20} width="55%" radius="sm" />
-										<Skeleton height={20} width="35%" radius="sm" />
-										<Skeleton height={20} width="40%" radius="sm" />
-										<Skeleton height={20} width="30%" radius="sm" />
+										<Skeleton height={20} width="40%" radius="md" />
+										<Skeleton height={20} width="50%" radius="md" />
+										<Skeleton height={20} width="45%" radius="md" />
+										<Skeleton height={20} width="55%" radius="md" />
+										<Skeleton height={20} width="35%" radius="md" />
+										<Skeleton height={20} width="40%" radius="md" />
+										<Skeleton height={20} width="30%" radius="md" />
 									</>
 								) : (
 									<Table>
@@ -563,12 +563,12 @@ export default function Page() {
 											{book?.title && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+														<Text size="md" tt="uppercase" fw={400} c="dark.3">
 															Title
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="sm">{book.title}</Text>
+														<Text size="md">{book.title}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -576,12 +576,12 @@ export default function Page() {
 											{book?.subtitle && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+														<Text size="md" tt="uppercase" fw={400} c="dark.3">
 															Subtitle
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="sm">{book.subtitle}</Text>
+														<Text size="md">{book.subtitle}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -589,12 +589,12 @@ export default function Page() {
 											{book?.author && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+														<Text size="md" tt="uppercase" fw={400} c="dark.3">
 															Author
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="sm">{book.author}</Text>
+														<Text size="md">{book.author}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -602,12 +602,12 @@ export default function Page() {
 											{book?.series && book.seriesNumber && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+														<Text size="md" tt="uppercase" fw={400} c="dark.3">
 															Series
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="sm">
+														<Text size="md">
 															{book.series} #{book.seriesNumber}
 														</Text>
 													</Table.Td>
@@ -617,12 +617,12 @@ export default function Page() {
 											{book?.authors && book.authors.length > 1 && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+														<Text size="md" tt="uppercase" fw={400} c="dark.3">
 															Authors
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="sm">
+														<Text size="md">
 															{book.authors
 																.map((a) => a.name)
 																.filter(Boolean)
@@ -635,12 +635,12 @@ export default function Page() {
 											{book?.narrators && book.narrators.length > 1 && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+														<Text size="md" tt="uppercase" fw={400} c="dark.3">
 															Narrators
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="sm">{book.narrators.join(", ")}</Text>
+														<Text size="md">{book.narrators.join(", ")}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -651,7 +651,7 @@ export default function Page() {
 													<Table.Tr>
 														<Table.Td style={{ minWidth: "120px" }}>
 															<Text
-																size="sm"
+																size="md"
 																tt="uppercase"
 																fw={400}
 																c="dark.3"
@@ -660,7 +660,7 @@ export default function Page() {
 															</Text>
 														</Table.Td>
 														<Table.Td>
-															<Text size="sm">{book.narrator}</Text>
+															<Text size="md">{book.narrator}</Text>
 														</Table.Td>
 													</Table.Tr>
 												)}
@@ -668,12 +668,12 @@ export default function Page() {
 											{book?.duration && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+														<Text size="md" tt="uppercase" fw={400} c="dark.3">
 															Duration
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="sm">
+														<Text size="md">
 															{formatDuration(book.duration)}
 														</Text>
 													</Table.Td>
@@ -683,12 +683,12 @@ export default function Page() {
 											{book?.publishedYear && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+														<Text size="md" tt="uppercase" fw={400} c="dark.3">
 															Publish Year
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="sm">{book.publishedYear}</Text>
+														<Text size="md">{book.publishedYear}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -696,12 +696,12 @@ export default function Page() {
 											{book?.publisher && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+														<Text size="md" tt="uppercase" fw={400} c="dark.3">
 															Publisher
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="sm">{book.publisher}</Text>
+														<Text size="md">{book.publisher}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -709,12 +709,12 @@ export default function Page() {
 											{book?.language && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+														<Text size="md" tt="uppercase" fw={400} c="dark.3">
 															Language
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="sm">{book.language}</Text>
+														<Text size="md">{book.language}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -722,12 +722,12 @@ export default function Page() {
 											{book?.size && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+														<Text size="md" tt="uppercase" fw={400} c="dark.3">
 															Size
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="sm">{formatSize(book.size)}</Text>
+														<Text size="md">{formatSize(book.size)}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -735,12 +735,12 @@ export default function Page() {
 											{book?.genres && book.genres.length > 0 && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+														<Text size="md" tt="uppercase" fw={400} c="dark.3">
 															Genres
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="sm">{book.genres.join(", ")}</Text>
+														<Text size="md">{book.genres.join(", ")}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -748,12 +748,12 @@ export default function Page() {
 											{book?.tags && book.tags.length > 0 && (
 												<Table.Tr>
 													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={450} c="dark.3">
+														<Text size="md" tt="uppercase" fw={450} c="dark.3">
 															Tags
 														</Text>
 													</Table.Td>
 													<Table.Td>
-														<Text size="sm">{book.tags.join(", ")}</Text>
+														<Text size="md">{book.tags.join(", ")}</Text>
 													</Table.Td>
 												</Table.Tr>
 											)}
@@ -770,13 +770,13 @@ export default function Page() {
 				{isLoadingState ? (
 					<Paper withBorder className="mantine-Table-td">
 						<Table>
-							<Skeleton height={32} width="35%" radius="sm" mb="sm" />
-							<Skeleton height={20} width="100%" radius="sm" mb="xs" />
-							<Skeleton height={20} width="100%" radius="sm" mb="xs" />
-							<Skeleton height={20} width="98%" radius="sm" mb="xs" />
-							<Skeleton height={20} width="100%" radius="sm" mb="xs" />
-							<Skeleton height={20} width="95%" radius="sm" mb="xs" />
-							<Skeleton height={20} width="100%" radius="sm" />
+							<Skeleton height={32} width="35%" radius="md" mb="md" />
+							<Skeleton height={20} width="100%" radius="md" mb="xs" />
+							<Skeleton height={20} width="100%" radius="md" mb="xs" />
+							<Skeleton height={20} width="98%" radius="md" mb="xs" />
+							<Skeleton height={20} width="100%" radius="md" mb="xs" />
+							<Skeleton height={20} width="95%" radius="md" mb="xs" />
+							<Skeleton height={20} width="100%" radius="md" />
 						</Table>
 					</Paper>
 				) : (
@@ -786,7 +786,7 @@ export default function Page() {
 								<Table.Tbody>
 									{/* <Table.Tr>
 										<Table.Td>
-											<Title order={4} mb="sm">
+											<Title order={4} mb="md">
 												Description
 											</Title>
 										</Table.Td>

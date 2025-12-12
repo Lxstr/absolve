@@ -3,15 +3,32 @@
 @layer base {
   :root {
     --mini-player-height: 60px;
+    /* Base font size - Mantine uses rem units, so this scales everything */
+    font-size: 16px;
   }
 
   body {
-    font-family: "Source Sans Pro", -apple-system, BlinkMacSystemFont,
-      "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(
+      --app-font-family,
+      "Source Sans Pro",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      "Helvetica Neue",
+      Arial,
+      sans-serif
+    );
     background-color: unset !important;
   }
 
-  :root:not([data-show-borders="true"]) * {
+  /* Extend background into status bar area on native platforms */
+  html {
+    /* Ensure background extends to top */
+    background-color: var(--mantine-color-body);
+  }
+
+  :root:not([data-show-borders="true"]) *:not(.mantine-Divider-root) {
     border: none !important;
   }
 
@@ -25,16 +42,34 @@
   }
 }
 
+:root[data-mantine-color-scheme="light"] {
+  /* Status bar background for light mode */
+  --status-bar-bg: #f8f9fa;
+}
+
 :root[data-mantine-color-scheme="light"] body {
   --mantine-color-body: var(--mantine-color-gray-1) !important;
+}
+
+:root[data-mantine-color-scheme="light"] html {
+  background-color: var(--mantine-color-gray-1) !important;
 }
 
 :root[data-mantine-color-scheme="light"] .mantine-Paper-root:not(#mini-player) {
   background-color: var(--mantine-color-gray-0) !important;
 }
 
+:root[data-mantine-color-scheme="dark"] {
+  /* Status bar background for dark mode */
+  --status-bar-bg: #111827;
+}
+
 :root[data-mantine-color-scheme="dark"] body {
   --mantine-color-body: var(--mantine-color-dark-8) !important;
+}
+
+:root[data-mantine-color-scheme="dark"] html {
+  background-color: var(--mantine-color-dark-8) !important;
 }
 
 :root[data-mantine-color-scheme="dark"] .mantine-Paper-root:not(#mini-player) {
@@ -46,6 +81,13 @@
 }
 
 /* End Mantine color scheme */
+
+/* Increase root font size on mobile - scales all rem-based sizes (Mantine components) */
+@media (max-width: 767px) {
+  :root {
+    font-size: 16px;
+  }
+}
 
 @media (min-width: 768px) {
   main.mantine-AppShell-main {

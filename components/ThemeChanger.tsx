@@ -107,6 +107,7 @@ export default function ThemeChanger({
 			value={colorScheme}
 			onChange={(value) => setColorScheme(value as "light" | "dark" | "auto")}
 			data={data}
+			size="md"
 			className={className}
 		/>
 	);

@@ -21,6 +21,12 @@ const capacitorStorage: StateStorage = {
 export const SKIP_VALUES = [5, 10, 15, 20, 30, 40, 50, 60] as const;
 export type SkipValue = (typeof SKIP_VALUES)[number] | null;
 
+// Secondary control types
+export type SecondaryControlType = "speed" | "timer" | "chapters" | "bookmark";
+
+// Font types
+export type FontType = "system" | "hyperlegible" | "source-sans";
+
 export interface PlayerPreferences {
   // Expanded player skip controls
   skipBackward: SkipValue;
@@ -35,8 +41,11 @@ export interface PlayerPreferences {
   showTitle: boolean;
   showAuthor: boolean;
   showSecondaryControls: boolean;
+  secondaryControlsOnScreen: SecondaryControlType[];
+  secondaryControlsInMenu: SecondaryControlType[];
   einkMode: boolean;
   showBorders: boolean;
+  fontFamily: FontType;
 }
 
 export interface PlayerPreferencesActions {
@@ -50,8 +59,11 @@ export interface PlayerPreferencesActions {
   setShowTitle: (value: boolean) => void;
   setShowAuthor: (value: boolean) => void;
   setShowSecondaryControls: (value: boolean) => void;
+  setSecondaryControlsOnScreen: (value: SecondaryControlType[]) => void;
+  setSecondaryControlsInMenu: (value: SecondaryControlType[]) => void;
   setEinkMode: (value: boolean) => void;
   setShowBorders: (value: boolean) => void;
+  setFontFamily: (value: FontType) => void;
 }
 
 const defaultPreferences: PlayerPreferences = {
@@ -65,8 +77,11 @@ const defaultPreferences: PlayerPreferences = {
   showTitle: true,
   showAuthor: true,
   showSecondaryControls: false,
+  secondaryControlsOnScreen: ["speed", "timer", "chapters", "bookmark"],
+  secondaryControlsInMenu: [],
   einkMode: false,
   showBorders: true,
+  fontFamily: "source-sans",
 };
 
 export const usePlayerPreferences = create<PlayerPreferences & PlayerPreferencesActions>()(
@@ -83,8 +98,11 @@ export const usePlayerPreferences = create<PlayerPreferences & PlayerPreferences
       setShowTitle: (showTitle) => set({ showTitle }),
       setShowAuthor: (showAuthor) => set({ showAuthor }),
       setShowSecondaryControls: (showSecondaryControls) => set({ showSecondaryControls }),
+      setSecondaryControlsOnScreen: (secondaryControlsOnScreen) => set({ secondaryControlsOnScreen }),
+      setSecondaryControlsInMenu: (secondaryControlsInMenu) => set({ secondaryControlsInMenu }),
       setEinkMode: (einkMode) => set({ einkMode }),
       setShowBorders: (showBorders) => set({ showBorders }),
+      setFontFamily: (fontFamily) => set({ fontFamily }),
     }),
     {
       name: "absolve-player-preferences",

@@ -41,7 +41,9 @@ export function ExpandedPlayer() {
 		showCurrentChapter,
 		showTitle,
 		showAuthor,
-		hideSecondaryControls,
+		showSecondaryControls,
+		secondaryControlsOnScreen,
+		secondaryControlsInMenu,
 		setSkipBackward,
 		setSkipForward,
 	} = usePlayerPreferences();
@@ -238,7 +240,7 @@ export function ExpandedPlayer() {
 								disabled={showChapterProgress}
 								// color="var(--mantine-color-gray-5)"
 							/>
-							<Group justify="space-between" mb="xl">
+							<Group justify="space-between" mb="md">
 								<Text size="xs" c="dimmed">
 									{formatTime(currentTime)}
 								</Text>
@@ -250,7 +252,7 @@ export function ExpandedPlayer() {
 					)}
 
 					{/* Main controls */}
-					<Group justify="center" gap="xl" mb="xl" wrap="nowrap">
+					<Group justify="center" gap="xl" mb="lg" wrap="nowrap">
 						{skipBackward !== null && (
 							<ActionIcon
 								variant="transparent"
@@ -291,46 +293,54 @@ export function ExpandedPlayer() {
 					</Group>
 
 					{/* Secondary controls (shown inline or in menu based on preference) */}
-					{!hideSecondaryControls && (
+					{showSecondaryControls && secondaryControlsOnScreen.length > 0 && (
 						<Group justify="space-around" mb="md">
-							<ActionIcon
-								variant="transparent"
-								size="lg"
-								onClick={() => setShowSpeedMenu(true)}
-							>
-								<Stack gap={0} align="center">
-									<Text size="lg" fw={500}>
-										{playbackRate}x
-									</Text>
-								</Stack>
-							</ActionIcon>
+							{secondaryControlsOnScreen.includes("speed") && (
+								<ActionIcon
+									variant="transparent"
+									size="lg"
+									onClick={() => setShowSpeedMenu(true)}
+								>
+									<Stack gap={0} align="center">
+										<Text size="lg" fw={500}>
+											{playbackRate}x
+										</Text>
+									</Stack>
+								</ActionIcon>
+							)}
 
-							<ActionIcon
-								variant="transparent"
-								size="lg"
-								onClick={() => setShowTimer(true)}
-							>
-								<Stack gap={0} align="center">
-									<Icon icon="lucide:timer" width={22} />
-								</Stack>
-							</ActionIcon>
+							{secondaryControlsOnScreen.includes("timer") && (
+								<ActionIcon
+									variant="transparent"
+									size="lg"
+									onClick={() => setShowTimer(true)}
+								>
+									<Stack gap={0} align="center">
+										<Icon icon="lucide:timer" width={22} />
+									</Stack>
+								</ActionIcon>
+							)}
 
-							<ActionIcon
-								variant="transparent"
-								size="lg"
-								onClick={() => setShowChapters(true)}
-								disabled={!chapters?.length}
-							>
-								<Stack gap={0} align="center">
-									<Icon icon="lucide:list" width={22} />
-								</Stack>
-							</ActionIcon>
+							{secondaryControlsOnScreen.includes("chapters") && (
+								<ActionIcon
+									variant="transparent"
+									size="lg"
+									onClick={() => setShowChapters(true)}
+									disabled={!chapters?.length}
+								>
+									<Stack gap={0} align="center">
+										<Icon icon="lucide:list" width={22} />
+									</Stack>
+								</ActionIcon>
+							)}
 
-							<ActionIcon variant="transparent" size="lg">
-								<Stack gap={0} align="center">
-									<Icon icon="lucide:bookmark" width={22} />
-								</Stack>
-							</ActionIcon>
+							{secondaryControlsOnScreen.includes("bookmark") && (
+								<ActionIcon variant="transparent" size="lg">
+									<Stack gap={0} align="center">
+										<Icon icon="lucide:bookmark" width={22} />
+									</Stack>
+								</ActionIcon>
+							)}
 						</Group>
 					)}
 				</Box>
@@ -533,7 +543,70 @@ export function ExpandedPlayer() {
 					centered
 					size="xs"
 				>
-					<Stack gap="xs"></Stack>
+					<Stack gap="xs">
+						{showSecondaryControls &&
+							secondaryControlsInMenu.includes("speed") && (
+								<Button
+									variant="subtle"
+									leftSection={<Icon icon="lucide:gauge" width={18} />}
+									onClick={() => {
+										setShowMenu(false);
+										setShowSpeedMenu(true);
+									}}
+									justify="flex-start"
+								>
+									<Group justify="space-between" w="100%">
+										<Text>Playback Speed</Text>
+										<Text size="sm" c="dimmed">
+											{playbackRate}x
+										</Text>
+									</Group>
+								</Button>
+							)}
+						{showSecondaryControls &&
+							secondaryControlsInMenu.includes("timer") && (
+								<Button
+									variant="subtle"
+									leftSection={<Icon icon="lucide:timer" width={18} />}
+									onClick={() => {
+										setShowMenu(false);
+										setShowTimer(true);
+									}}
+									justify="flex-start"
+								>
+									Sleep Timer
+								</Button>
+							)}
+						{showSecondaryControls &&
+							secondaryControlsInMenu.includes("chapters") && (
+								<Button
+									variant="subtle"
+									leftSection={<Icon icon="lucide:list" width={18} />}
+									onClick={() => {
+										setShowMenu(false);
+										setShowChapters(true);
+									}}
+									justify="flex-start"
+									disabled={!chapters?.length}
+								>
+									Chapters
+								</Button>
+							)}
+						{showSecondaryControls &&
+							secondaryControlsInMenu.includes("bookmark") && (
+								<Button
+									variant="subtle"
+									leftSection={<Icon icon="lucide:bookmark" width={18} />}
+									onClick={() => {
+										setShowMenu(false);
+										// TODO: Implement bookmark functionality
+									}}
+									justify="flex-start"
+								>
+									Bookmark
+								</Button>
+							)}
+					</Stack>
 				</Modal>
 			</Container>
 		</Paper>

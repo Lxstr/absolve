@@ -10,6 +10,7 @@ import {
 	Group,
 	Stack,
 	Title,
+	useMantineColorScheme,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import {
@@ -32,11 +33,18 @@ const queryKeys = {
 
 const theme = createTheme({
 	fontFamily:
-		'"Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+		'var(--app-font-family, "Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif)',
 	fontFamilyMonospace: "Monaco, Courier, monospace",
 	defaultRadius: "4px",
 	primaryColor: "gray",
 	primaryShade: { light: 6, dark: 6 }, // use lighter gray in light mode, darker in dark mode
+	// fontSizes: {
+	// 	xs: "0.875rem", // 14px -> 14px (slightly larger)
+	// 	sm: "1rem", // 14px -> 16px
+	// 	md: "1.125rem", // 16px -> 18px
+	// 	lg: "1.25rem", // 18px -> 20px
+	// 	xl: "1.5rem", // 20px -> 24px
+	// },
 	colors: {
 		gray: [
 			"#f8f9fa",
@@ -152,9 +160,54 @@ function HeaderTitle() {
 	);
 }
 
+const getFontFamily = (fontType: string) => {
+	switch (fontType) {
+		case "system":
+			return '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+		case "hyperlegible":
+			return '"Atkinson Hyperlegible", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+		case "source-sans":
+		default:
+			return '"Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+	}
+};
+
+function StatusBarConfig() {
+	const { colorScheme } = useMantineColorScheme();
+
+	// Configure StatusBar for native platforms
+	useEffect(() => {
+		const configureStatusBar = async () => {
+			try {
+				const { Capacitor } = await import("@capacitor/core");
+				if (Capacitor.isNativePlatform()) {
+					const { StatusBar, Style } = await import("@capacitor/status-bar");
+
+					// Get background color based on theme
+					const isDark = colorScheme === "dark";
+					const backgroundColor = isDark ? "#111827" : "#f8f9fa"; // Match theme colors
+
+					// Set status bar style and background
+					await StatusBar.setStyle({
+						style: isDark ? Style.Dark : Style.Light,
+					});
+					await StatusBar.setBackgroundColor({ color: backgroundColor });
+				}
+			} catch (error) {
+				// StatusBar plugin not available or error - ignore
+				console.debug("StatusBar configuration skipped:", error);
+			}
+		};
+
+		configureStatusBar();
+	}, [colorScheme]);
+
+	return null;
+}
+
 export default function Layout({ children }: { children: React.ReactNode }) {
 	const [opened] = useDisclosure();
-	const { showBorders } = usePlayerPreferences();
+	const { showBorders, fontFamily } = usePlayerPreferences();
 
 	// Sync showBorders preference to root element for CSS (updates when preference changes)
 	useEffect(() => {
@@ -166,6 +219,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 			}
 		}
 	}, [showBorders]);
+
+	// Apply font family dynamically
+	useEffect(() => {
+		if (typeof document !== "undefined") {
+			const fontFamilyValue = getFontFamily(fontFamily);
+			document.documentElement.style.setProperty(
+				"--app-font-family",
+				fontFamilyValue,
+			);
+			document.body.style.fontFamily = fontFamilyValue;
+		}
+	}, [fontFamily]);
 
 	const navLinks = [
 		{ href: "/", label: "Home", icon: "lucide:home" },
@@ -179,6 +244,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 		<QueryClientProvider client={queryClient}>
 			<ColorSchemeScript defaultColorScheme="auto" />
 			<MantineProvider theme={theme} defaultColorScheme="auto">
+				<StatusBarConfig />
 				<LoginModal />
 				<PlayerManager />
 
@@ -192,8 +258,22 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 					footer={{ height: 60, offset: false }}
 					padding="md"
 				>
-					<AppShell.Header>
-						<Group h="100%" px="md">
+					<AppShell.Header
+						style={{
+							paddingTop: "env(safe-area-inset-top)",
+							// Extend background into status bar area
+							marginTop: "calc(-1 * env(safe-area-inset-top))",
+							height: "calc(60px + env(safe-area-inset-top))",
+						}}
+					>
+						<Group
+							h="100%"
+							px="md"
+							style={{
+								paddingTop: "env(safe-area-inset-top)",
+								height: "60px",
+							}}
+						>
 							<HeaderTitle />
 						</Group>
 					</AppShell.Header>
