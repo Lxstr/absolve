@@ -1,6 +1,10 @@
 import { Card, Image, Text, Skeleton, Menu, ActionIcon } from "@mantine/core";
 import { useState, useRef, useEffect } from "react";
-import type { Book } from "../pages/index/types.ts";
+import type {
+	Book,
+	UserMediaProgress,
+	LibraryItemExpanded,
+} from "../pages/types";
 import { usePlayerPreferences } from "../utils/preferences";
 import { Icon } from "@iconify/react";
 import { useSession } from "../utils/session";
@@ -119,6 +123,9 @@ export function BookCard({
 	const cardRef = useRef<HTMLDivElement>(null);
 	const height = 120;
 	const buildImageUrl = useImageUrl();
+	const [expandedBookData, setExpandedBookData] =
+		useState<LibraryItemExpanded | null>(null);
+	const [isLoadingExpanded, setIsLoadingExpanded] = useState(false);
 
 	// Detect if device is touch-only using cached detection (runs once for entire app)
 	useEffect(() => {
@@ -128,6 +135,34 @@ export function BookCard({
 	// Use controlled state if provided, otherwise use internal state
 	const isControlled = controlledMenuOpened !== undefined;
 	const menuOpened = isControlled ? controlledMenuOpened : internalMenuOpened;
+
+	// Fetch expanded book info when menu opens
+	useEffect(() => {
+		if (menuOpened && id && token && !expandedBookData && !isLoadingExpanded) {
+			setIsLoadingExpanded(true);
+			api
+				.auth(token)
+				.get<LibraryItemExpanded>(`/api/items/${id}`, {
+					params: {
+						expanded: "1",
+						include: "progress",
+					},
+				})
+				.then((response) => {
+					console.log("[BookCard] Expanded book data fetched:", response.data);
+					setExpandedBookData(response.data);
+				})
+				.catch((error) => {
+					console.error(
+						"[BookCard] Failed to fetch expanded book data:",
+						error,
+					);
+				})
+				.finally(() => {
+					setIsLoadingExpanded(false);
+				});
+		}
+	}, [menuOpened, id, token, expandedBookData, isLoadingExpanded]);
 	const setMenuOpened = (opened: boolean) => {
 		if (isControlled) {
 			onMenuChange?.(opened);
@@ -263,46 +298,6 @@ export function BookCard({
 		console.log("Download not yet implemented");
 	};
 
-	const BookCardMenu = ({
-		onPlay,
-		onDownload,
-		onMarkFinished,
-		onResetProgress,
-	}: {
-		onPlay: () => void;
-		onDownload: () => void;
-		onMarkFinished: () => void;
-		onResetProgress: () => void;
-	}) => (
-		<>
-			<Menu.Item
-				leftSection={<Icon icon="lucide:play" width={18} />}
-				onClick={onPlay}
-			>
-				Play
-			</Menu.Item>
-			<Menu.Item
-				leftSection={<Icon icon="lucide:download" width={18} />}
-				onClick={onDownload}
-			>
-				Download
-			</Menu.Item>
-			<Menu.Item
-				leftSection={<Icon icon="lucide:check-circle" width={18} />}
-				onClick={onMarkFinished}
-			>
-				Mark finished
-			</Menu.Item>
-			<Menu.Item
-				leftSection={<Icon icon="lucide:rotate-ccw" width={18} />}
-				onClick={onResetProgress}
-				color="red"
-			>
-				Reset progress
-			</Menu.Item>
-		</>
-	);
-
 	return (
 		<Menu
 			opened={menuOpened}
@@ -395,12 +390,38 @@ export function BookCard({
 			</Menu.Target>
 
 			<Menu.Dropdown>
-				<BookCardMenu
-					onPlay={handlePlay}
-					onDownload={handleDownload}
-					onMarkFinished={handleMarkFinished}
-					onResetProgress={handleResetProgress}
-				/>
+				<Menu.Item
+					leftSection={<Icon icon="lucide:play" width={18} />}
+					onClick={handlePlay}
+				>
+					Play
+				</Menu.Item>
+				<Menu.Item
+					leftSection={<Icon icon="lucide:download" width={18} />}
+					onClick={handleDownload}
+				>
+					Download
+				</Menu.Item>
+
+				<Text>{expandedBookData?.userMediaProgress?.progress?.toString()}</Text>
+				{expandedBookData?.userMediaProgress?.progress &&
+					expandedBookData.userMediaProgress.progress > 0 && (
+						<Menu.Item
+							leftSection={<Icon icon="lucide:rotate-ccw" width={18} />}
+							onClick={handleResetProgress}
+							color="red"
+						>
+							Reset progress
+						</Menu.Item>
+					)}
+				{expandedBookData?.userMediaProgress?.isFinished !== true && (
+					<Menu.Item
+						leftSection={<Icon icon="lucide:check-circle" width={18} />}
+						onClick={handleMarkFinished}
+					>
+						Mark finished
+					</Menu.Item>
+				)}
 			</Menu.Dropdown>
 		</Menu>
 	);

@@ -1,4 +1,4 @@
-import type { Book } from "./types.js";
+import type { Book, UserMediaProgress } from "../types.js";
 import { Text, Title, Alert, Box, Container } from "@mantine/core";
 import { BookCard } from "../../components/BookCard.js";
 import { useEffect, useRef, useState } from "react";
@@ -64,6 +64,7 @@ async function fetchBooksPage({
 		params: {
 			limit: limit.toString(),
 			page: pageParam.toString(),
+			expanded: "1",
 			minified: "1",
 			sort: sortField || "",
 			desc: (sortDesc || 0).toString(),
@@ -95,6 +96,7 @@ async function fetchBooksPage({
 			};
 		};
 		title?: string;
+		userMediaProgress?: UserMediaProgress;
 	};
 
 	const books = items.map((item: LibraryItem) => ({
@@ -106,6 +108,7 @@ async function fetchBooksPage({
 		publishedYear: item.media?.metadata?.publishedYear,
 		coverUrl: item.id ? `/api/items/${item.id}/cover` : undefined,
 		updatedAt: item.updatedAt,
+		userMediaProgress: item.userMediaProgress,
 	}));
 
 	const total = data.total || 0;

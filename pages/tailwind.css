@@ -123,7 +123,7 @@
         var(--app-shell-padding)
     ) !important;
     overflow-y: auto;
-    padding-left: calc(150px) !important;
+    padding-left: var(--app-shell-navbar-width) !important;
     padding-right: 0;
   }
 }
@@ -147,7 +147,7 @@ main.mantine-AppShell-main {
 @media (min-width: 768px) {
   #mini-player {
     margin-bottom: 0;
-    margin-left: 150px;
+    margin-left: var(--app-shell-navbar-width);
   }
 }
 
