@@ -16,6 +16,7 @@ import {
 	Table,
 	Loader,
 	Popover,
+	Card,
 } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { usePageContext } from "vike-react/usePageContext";
@@ -361,19 +362,20 @@ export default function Page() {
 				<Group
 					align="top"
 					justify="center"
-					gap="xl"
+					gap="md"
 					style={{ flexWrap: "wrap" }}
 				>
-					<Box style={{ flex: 1 }} maw="430px" miw="330px">
+					<Box p="xs" style={{ flex: 1 }} maw="430px" miw="330px">
 						<Stack gap="md">
 							<Skeleton visible={isLoadingState}>
 								{book?.coverUrl && (
 									<Image
 										ref={imageRef}
-										src={(() => {
-											const url = buildImageUrl(book.coverUrl);
-											return `${url}${url.includes("?") ? "&" : "?"}width=1000&format=webp`;
-										})()}
+										src={
+											book.coverUrl
+												? `${buildImageUrl(book.coverUrl)}?width=1500&format=webp`
+												: undefined
+										}
 										alt={`Cover for ${book?.title ? book.title : "Unknown Title"}`}
 										fit="cover"
 										radius="md"
@@ -455,102 +457,14 @@ export default function Page() {
 													: "var(--mantine-color-dimmed)",
 											}}
 										>
-											{/* <span
+											<span
 												style={{
 													display: "inline",
 												}}
 												className="hidden-below-500"
 											>
 												{isPlaying ? "Pause" : "Play"}
-											</span> */}
-										</Button>
-									</Tooltip>
-									<Tooltip
-										label={
-											book?.size
-												? `Download (${formatSize(book.size)})`
-												: "Download"
-										}
-									>
-										<Button
-											// variant={isDownloaded ? "filled" : "subtle"}
-											variant="transparent"
-											size="md"
-											onClick={() => {
-												if (!isDownloaded) {
-													// TODO: Implement download functionality
-													// const downloadUrl = book?.coverUrl
-													//   ? `/api/items/${book.id}/download`
-													//   : "#";
-													// if (downloadUrl !== "#") {
-													//   window.open(downloadUrl, "_blank");
-													// }
-													setIsDownloaded(true);
-												} else {
-													// TODO: Handle removing download
-													setIsDownloaded(false);
-												}
-											}}
-											leftSection={
-												!isDownloaded ? (
-													<Icon icon="lucide:download" width={18} height={18} />
-												) : (
-													<Icon
-														icon="lucide:hard-drive"
-														width={18}
-														height={18}
-													/>
-												)
-											}
-											style={{
-												color: isDownloaded
-													? "var(--mantine-color-primary)"
-													: "var(--mantine-color-dimmed)",
-											}}
-										>
-											{/* <span
-												style={{
-													display: "inline",
-												}}
-												className="hidden-below-500"
-											>
-												{isDownloaded
-													? formatSize(book?.size || 0)
-													: "Download"}
-											</span> */}
-										</Button>
-									</Tooltip>
-									<Tooltip label={isFinished ? "Finished" : "Mark as Finished"}>
-										<Button
-											// variant={isFinished ? "filled" : "subtle"}
-											variant="transparent"
-											size="md"
-											onClick={() => setIsFinished(!isFinished)}
-											leftSection={
-												<Icon
-													icon={
-														isFinished
-															? "lucide:circle-check-big"
-															: "lucide:circle"
-													}
-													width={18}
-													height={18}
-												/>
-											}
-											style={{
-												color: isFinished
-													? "var(--mantine-color-primary)"
-													: "var(--mantine-color-dimmed)",
-											}}
-										>
-											{/* <span
-												style={{
-													display: "inline",
-												}}
-												className="hidden-below-500"
-											>
-												{isFinished ? "Finished" : "Finish"}
-											</span> */}
+											</span>
 										</Button>
 									</Tooltip>
 									<Popover
@@ -571,7 +485,16 @@ export default function Page() {
 												style={{
 													color: "var(--mantine-color-dimmed)",
 												}}
-											/>
+											>
+												<span
+													style={{
+														display: "inline",
+													}}
+													className="hidden-below-500"
+												>
+													More
+												</span>
+											</Button>
 										</Popover.Target>
 										<Popover.Dropdown p="xs">
 											<Stack gap={6}>
@@ -599,7 +522,7 @@ export default function Page() {
 						</Stack>
 					</Box>
 					<Stack gap="md" style={{ flex: 1 }} miw="330px">
-						<Paper withBorder p="0" radius="md">
+						<Card withBorder radius="md" p="0">
 							<Stack gap="md">
 								{isLoadingState ? (
 									<>
@@ -1050,14 +973,14 @@ export default function Page() {
 									</Table>
 								)}
 							</Stack>
-						</Paper>
+						</Card>
 					</Stack>
 				</Group>
 
 				{/* Key Information Section */}
 
 				{isLoadingState ? (
-					<Paper withBorder className="mantine-Table-td">
+					<Card withBorder radius="md" p="0" className="mantine-Table-td">
 						<Table>
 							<Table.Tbody>
 								<Table.Tr>
@@ -1073,10 +996,10 @@ export default function Page() {
 								</Table.Tr>
 							</Table.Tbody>
 						</Table>
-					</Paper>
+					</Card>
 				) : (
 					book?.description && (
-						<Paper withBorder className="mantine-Table-td" radius="md">
+						<Card withBorder radius="md" p="0" className="mantine-Table-td">
 							<Table>
 								<Table.Tbody>
 									{/* <Table.Tr>
@@ -1122,7 +1045,7 @@ export default function Page() {
 									</Table.Tr>
 								</Table.Tbody>
 							</Table>
-						</Paper>
+						</Card>
 					)
 				)}
 			</Stack>

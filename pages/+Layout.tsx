@@ -12,6 +12,7 @@ import {
 	Title,
 	useMantineColorScheme,
 } from "@mantine/core";
+import { ModalsProvider } from "@mantine/modals";
 import { useDisclosure } from "@mantine/hooks";
 import {
 	QueryClient,
@@ -23,6 +24,7 @@ import { Tab } from "../components/Tab";
 import { LoginModal } from "../components/LoginModal";
 import { Player } from "../components/Player";
 import { PlayerManager } from "../components/PlayerManager";
+import { BackButtonHandler } from "../components/BackButtonHandler";
 import { usePageContext } from "vike-react/usePageContext";
 import { usePlayerPreferences } from "../utils/preferences";
 import { StatusBar, Style } from "@capacitor/status-bar";
@@ -151,7 +153,7 @@ function HeaderTitle() {
 	return (
 		<a href="/">
 			<Title
-				order={2}
+				order={3}
 				className="overflow-hidden text-ellipsis whitespace-nowrap max-w-full line-clamp-1"
 			>
 				{currentPageName}
@@ -268,73 +270,76 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 		<QueryClientProvider client={queryClient}>
 			<ColorSchemeScript defaultColorScheme="auto" />
 			<MantineProvider theme={theme} defaultColorScheme="auto">
-				<StatusBarConfig />
-				<LoginModal />
-				<PlayerManager />
+				<ModalsProvider>
+					<StatusBarConfig />
+					<BackButtonHandler />
+					<LoginModal />
+					<PlayerManager />
 
-				<AppShell
-					header={{ height: 60 }}
-					navbar={{
-						width: 150,
-						breakpoint: "sm",
-						collapsed: { mobile: !opened },
-					}}
-					footer={{ height: 60, offset: false }}
-					padding="md"
-				>
-					<AppShell.Header
-						style={{
-							paddingTop: "env(safe-area-inset-top)",
-							// Extend background into status bar area
-							marginTop: "calc(-1 * env(safe-area-inset-top))",
-							height: "calc(60px + env(safe-area-inset-top))",
+					<AppShell
+						header={{ height: 60 }}
+						navbar={{
+							width: 150,
+							breakpoint: "sm",
+							collapsed: { mobile: !opened },
 						}}
+						footer={{ height: 60, offset: false }}
+						padding="md"
 					>
-						<Group
-							h="100%"
-							px="md"
+						<AppShell.Header
 							style={{
 								paddingTop: "env(safe-area-inset-top)",
-								height: "60px",
+								// Extend background into status bar area
+								marginTop: "calc(-1 * env(safe-area-inset-top))",
+								height: "calc(60px + env(safe-area-inset-top))",
 							}}
 						>
-							<HeaderTitle />
-						</Group>
-					</AppShell.Header>
+							<Group
+								h="100%"
+								px="md"
+								style={{
+									paddingTop: "env(safe-area-inset-top)",
+									height: "60px",
+								}}
+							>
+								<HeaderTitle />
+							</Group>
+						</AppShell.Header>
 
-					<div className="flex flex-col h-full">
-						<div className="flex h-100">
-							<AppShell.Navbar p="md" visibleFrom="sm">
-								<Stack gap="xs">
-									{navLinks.map((link) => (
-										<Tab
-											key={link.href}
-											href={link.href}
-											label={link.label}
-											icon={link.icon}
-											vertical={false}
-										/>
-									))}
-								</Stack>
-							</AppShell.Navbar>
-							<AppShell.Main className="w-full">{children}</AppShell.Main>
-							<Player />
+						<div className="flex flex-col h-full">
+							<div className="flex h-100">
+								<AppShell.Navbar p="md" visibleFrom="sm">
+									<Stack gap="xs">
+										{navLinks.map((link) => (
+											<Tab
+												key={link.href}
+												href={link.href}
+												label={link.label}
+												icon={link.icon}
+												vertical={false}
+											/>
+										))}
+									</Stack>
+								</AppShell.Navbar>
+								<AppShell.Main className="w-full">{children}</AppShell.Main>
+								<Player />
+							</div>
 						</div>
-					</div>
-					<AppShell.Footer hiddenFrom="sm" p={0} withBorder>
-						<Group justify="space-around" h="100%" gap={0}>
-							{navLinks.map((link) => (
-								<Tab
-									key={link.href}
-									href={link.href}
-									label={link.label}
-									icon={link.icon}
-									vertical={true}
-								/>
-							))}
-						</Group>
-					</AppShell.Footer>
-				</AppShell>
+						<AppShell.Footer hiddenFrom="sm" p={0} withBorder>
+							<Group justify="space-around" h="100%" gap={0}>
+								{navLinks.map((link) => (
+									<Tab
+										key={link.href}
+										href={link.href}
+										label={link.label}
+										icon={link.icon}
+										vertical={true}
+									/>
+								))}
+							</Group>
+						</AppShell.Footer>
+					</AppShell>
+				</ModalsProvider>
 			</MantineProvider>
 		</QueryClientProvider>
 	);

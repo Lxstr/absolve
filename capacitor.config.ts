@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.audiobookshelf.app',
-  appName: 'Audiobookshelf',
+  appId: 'com.absplayer.app',
+  appName: 'ABSPlayer',
   webDir: 'dist/client',
   plugins: {
     SystemBars: {
