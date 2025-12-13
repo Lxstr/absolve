@@ -723,6 +723,18 @@ export default function SettingsPage() {
 					)}
 				</Card>
 
+				{/* Player Settings Section */}
+				<Card withBorder padding="lg">
+					<Group gap="sm" mb="md">
+						<Icon icon="lucide:eye" width={20} />
+						<Text fw={600} size="lg">
+							Visual Settings
+						</Text>
+					</Group>
+					{/* <Divider mb="md" /> */}
+					<VisualSettings />
+				</Card>
+
 				{/* About Section */}
 				<Card withBorder padding="lg">
 					<Group gap="sm" mb="md">
@@ -747,19 +759,23 @@ export default function SettingsPage() {
 							</Text>
 							<Text size="md">Audiobookshelf client</Text>
 						</Group>
+						<Group gap="xs">
+							<Text size="md" c="dimmed">
+								Version:
+							</Text>
+							<Text size="md">1.0.0</Text>
+						</Group>
+						<UnstyledButton onClick={() => setShowSecondaryControlsModal(true)}>
+							<Group justify="space-between">
+								<Box>
+									<Text size="md" fw={500}>
+										Report Bugs and Contribute
+									</Text>
+								</Box>
+								<Icon icon="lucide:external-link" width={16} color="gray" />
+							</Group>
+						</UnstyledButton>
 					</Stack>
-				</Card>
-
-				{/* Player Settings Section */}
-				<Card withBorder padding="lg">
-					<Group gap="sm" mb="md">
-						<Icon icon="lucide:eye" width={20} />
-						<Text fw={600} size="lg">
-							Visual Settings
-						</Text>
-					</Group>
-					{/* <Divider mb="md" /> */}
-					<VisualSettings />
 				</Card>
 			</Stack>
 		</Container>
