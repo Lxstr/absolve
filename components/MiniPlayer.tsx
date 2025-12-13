@@ -55,6 +55,7 @@ export function MiniPlayer() {
 		<Paper
 			id="mini-player"
 			onClick={expand}
+			className="player"
 			withBorder={false}
 			style={{
 				position: "fixed",

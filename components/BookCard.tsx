@@ -119,7 +119,6 @@ export function BookCard({
 	const [isKeyboardFocused, setIsKeyboardFocused] = useState(false);
 	const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 	const hasMovedRef = useRef(false);
-	const longPressOccurredRef = useRef(false);
 	const [isTouchDevice, setIsTouchDevice] = useState(false);
 	const cardRef = useRef<HTMLDivElement>(null);
 	const height = 120;
@@ -175,24 +174,11 @@ export function BookCard({
 	const handleContextMenuWithGuard = (
 		e: React.MouseEvent | React.TouchEvent,
 	) => {
-		// Only allow long press to open menu on touch devices, not mouse
-		// Mouse should use right-click (onContextMenu) instead
-		// Check if this is a mouse event by checking if it has touches property
-		if (
-			!("touches" in e) ||
-			e.type.startsWith("mouse") ||
-			e.type.startsWith("Mouse")
-		) {
-			return;
-		}
-
 		// Don't open menu if user was swiping
 		if (hasMovedRef.current) {
 			hasMovedRef.current = false;
 			return;
 		}
-		// Mark that long press occurred to prevent onClick from firing
-		longPressOccurredRef.current = true;
 		handleContextMenu(e);
 	};
 
@@ -228,27 +214,6 @@ export function BookCard({
 	const handleTouchEnd = (e: React.TouchEvent) => {
 		touchStartRef.current = null;
 		longPressHandlers.onTouchEnd?.(e);
-		// If menu was opened by long press, prevent any click from firing
-		// Reset long press flag after menu closes or after a delay
-		if (longPressOccurredRef.current) {
-			// Prevent the click event that will fire after touch end
-			e.preventDefault();
-			e.stopPropagation();
-		}
-		// Reset flag after a delay to allow onClick to check it
-		setTimeout(() => {
-			longPressOccurredRef.current = false;
-		}, 300);
-	};
-
-	const handleClick = (e: React.MouseEvent | React.TouchEvent) => {
-		// Prevent navigation if long press occurred (menu was opened) or menu is currently open
-		if (longPressOccurredRef.current || menuOpened) {
-			e.preventDefault();
-			e.stopPropagation();
-			return;
-		}
-		onClick?.();
 	};
 
 	const handleContextMenu = (e: React.MouseEvent | React.TouchEvent) => {
@@ -354,7 +319,7 @@ export function BookCard({
 					}}
 					ref={cardRef}
 					tabIndex={onClick ? 0 : undefined}
-					onClick={handleClick}
+					onClick={onClick}
 					onContextMenu={handleContextMenu}
 					onTouchStart={handleTouchStart}
 					onTouchMove={handleTouchMove}
@@ -371,8 +336,8 @@ export function BookCard({
 						}
 					}}
 					onBlur={() => setIsKeyboardFocused(false)}
-					// Don't attach mouse handlers for long press - only use touch
-					// Mouse users should use right-click (onContextMenu) instead
+					onMouseDown={longPressHandlers.onMouseDown}
+					onMouseUp={longPressHandlers.onMouseUp}
 				>
 					<Card.Section style={{ position: "relative" }}>
 						<BookCoverImage
@@ -437,8 +402,6 @@ export function BookCard({
 				>
 					Download
 				</Menu.Item>
-
-				<Text>{expandedBookData?.userMediaProgress?.progress?.toString()}</Text>
 				{expandedBookData?.userMediaProgress?.progress &&
 					expandedBookData.userMediaProgress.progress > 0 && (
 						<Menu.Item

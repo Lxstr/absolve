@@ -67,7 +67,7 @@ export function CoverModal({
           <Icon icon="lucide:x" width={16} />
         </ActionIcon> */}
 				<Image
-					src={coverUrl ? buildImageUrl(coverUrl) : undefined}
+					src={`${coverUrl ? buildImageUrl(coverUrl) : undefined}?width=1500&format=webp`}
 					alt={title || "Cover"}
 					fallbackSrc="https://placehold.co/600x600?text=♪"
 					fit="contain"

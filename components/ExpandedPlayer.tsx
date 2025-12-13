@@ -111,6 +111,7 @@ export function ExpandedPlayer() {
 
 	return (
 		<Paper
+			className="player"
 			style={{
 				position: "fixed",
 				inset: 0,
@@ -155,7 +156,7 @@ export function ExpandedPlayer() {
 					<Image
 						src={
 							book.coverUrl
-								? `${buildImageUrl(book.coverUrl)}?width=120&format=webp`
+								? `${buildImageUrl(book.coverUrl)}?width=1500&format=webp`
 								: undefined
 						}
 						alt={book.title}

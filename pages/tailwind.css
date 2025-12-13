@@ -79,7 +79,7 @@
   --mantine-color-body: var(--mantine-color-dark-8) !important;
 }
 
-:root[data-mantine-color-scheme="dark"] .mantine-Paper-root:not(#mini-player) {
+:root[data-mantine-color-scheme="dark"] .mantine-Paper-root {
   background-color: var(--mantine-color-dark-8) !important;
 }
 
@@ -160,8 +160,13 @@ main.mantine-AppShell-main {
   display: none;
 }
 
-@media (max-width: 500px) {
-  .hidden-below-500 {
+/* Book info icons and text */
+/* @media (min-width: 768px) {
+  .book-info-icon {
     display: none !important;
   }
-}
+
+  .book-info-text {
+    display: block !important;
+  }
+} */

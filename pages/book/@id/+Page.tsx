@@ -599,7 +599,7 @@ export default function Page() {
 						</Stack>
 					</Box>
 					<Stack gap="md" style={{ flex: 1 }} miw="330px">
-						<Paper withBorder p="0">
+						<Paper withBorder p="0" radius="md">
 							<Stack gap="md">
 								{isLoadingState ? (
 									<>
@@ -616,9 +616,28 @@ export default function Page() {
 										<Table.Tbody>
 											{book?.title && (
 												<Table.Tr>
-													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+													<Table.Td>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-text hidden"
+														>
 															Title
+														</Text>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-icon"
+														>
+															<Icon
+																icon="material-symbols-light:title-rounded"
+																width={18}
+																height={18}
+															/>
 														</Text>
 													</Table.Td>
 													<Table.Td>
@@ -629,9 +648,28 @@ export default function Page() {
 
 											{book?.subtitle && (
 												<Table.Tr>
-													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+													<Table.Td>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-text hidden"
+														>
 															Subtitle
+														</Text>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-icon"
+														>
+															<Icon
+																icon="solar:subtitles-outline"
+																width={18}
+																height={18}
+															/>
 														</Text>
 													</Table.Td>
 													<Table.Td>
@@ -640,26 +678,33 @@ export default function Page() {
 												</Table.Tr>
 											)}
 
-											{book?.author && (
-												<Table.Tr>
-													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
-															Author
-														</Text>
-													</Table.Td>
-													<Table.Td>
-														<Text size="sm">{book.author}</Text>
-													</Table.Td>
-												</Table.Tr>
-											)}
-
 											{book?.series && book.seriesNumber && (
 												<Table.Tr>
-													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+													<Table.Td>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-text hidden"
+														>
 															Series
 														</Text>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-icon"
+														>
+															<Icon
+																icon="ph:slideshow"
+																width={18}
+																height={18}
+															/>
+														</Text>
 													</Table.Td>
+
 													<Table.Td>
 														<Text size="sm">
 															{book.series} #{book.seriesNumber}
@@ -668,11 +713,63 @@ export default function Page() {
 												</Table.Tr>
 											)}
 
+											{book?.author && (
+												<Table.Tr>
+													<Table.Td>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-text hidden"
+														>
+															Author
+														</Text>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-icon"
+														>
+															<Icon
+																icon="fluent:person-16-regular"
+																width={18}
+																height={18}
+															/>
+														</Text>
+													</Table.Td>
+													<Table.Td>
+														<Text size="sm">{book.author}</Text>
+													</Table.Td>
+												</Table.Tr>
+											)}
+
 											{book?.authors && book.authors.length > 1 && (
 												<Table.Tr>
-													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+													<Table.Td>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-text hidden"
+														>
 															Authors
+														</Text>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-icon"
+														>
+															<Icon
+																className="book-info-icon"
+																icon="fluent:people-16-regular"
+																width={18}
+																height={18}
+															/>
 														</Text>
 													</Table.Td>
 													<Table.Td>
@@ -688,9 +785,28 @@ export default function Page() {
 
 											{book?.narrators && book.narrators.length > 1 && (
 												<Table.Tr>
-													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+													<Table.Td>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-text hidden"
+														>
 															Narrators
+														</Text>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-icon"
+														>
+															<Icon
+																icon="ph:microphone"
+																width={18}
+																height={18}
+															/>
 														</Text>
 													</Table.Td>
 													<Table.Td>
@@ -703,14 +819,28 @@ export default function Page() {
 												book.narrators &&
 												book.narrators.length === 1 && (
 													<Table.Tr>
-														<Table.Td style={{ minWidth: "120px" }}>
+														<Table.Td>
 															<Text
-																size="md"
+																size="sm"
 																tt="uppercase"
 																fw={400}
 																c="dark.3"
+																className="book-info-text hidden"
 															>
 																Narrator
+															</Text>
+															<Text
+																size="sm"
+																tt="uppercase"
+																fw={400}
+																c="dark.3"
+																className="book-info-icon"
+															>
+																<Icon
+																	icon="ph:microphone"
+																	width={18}
+																	height={18}
+																/>
 															</Text>
 														</Table.Td>
 														<Table.Td>
@@ -721,9 +851,24 @@ export default function Page() {
 
 											{book?.duration && (
 												<Table.Tr>
-													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+													<Table.Td>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-text hidden"
+														>
 															Duration
+														</Text>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-icon"
+														>
+															<Icon icon="ph:clock" width={18} height={18} />
 														</Text>
 													</Table.Td>
 													<Table.Td>
@@ -736,9 +881,24 @@ export default function Page() {
 
 											{book?.publishedYear && (
 												<Table.Tr>
-													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+													<Table.Td>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-text hidden"
+														>
 															Publish Year
+														</Text>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-icon"
+														>
+															<Icon icon="ph:calendar" width={18} height={18} />
 														</Text>
 													</Table.Td>
 													<Table.Td>
@@ -749,9 +909,24 @@ export default function Page() {
 
 											{book?.publisher && (
 												<Table.Tr>
-													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+													<Table.Td>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-text hidden"
+														>
 															Publisher
+														</Text>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-icon"
+														>
+															<Icon icon="ph:printer" width={18} height={18} />
 														</Text>
 													</Table.Td>
 													<Table.Td>
@@ -762,9 +937,24 @@ export default function Page() {
 
 											{book?.language && (
 												<Table.Tr>
-													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+													<Table.Td>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-text hidden"
+														>
 															Language
+														</Text>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-icon"
+														>
+															<Icon icon="ph:globe" width={18} height={18} />
 														</Text>
 													</Table.Td>
 													<Table.Td>
@@ -775,9 +965,24 @@ export default function Page() {
 
 											{book?.size && (
 												<Table.Tr>
-													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+													<Table.Td>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-text hidden"
+														>
 															Size
+														</Text>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-icon"
+														>
+															<Icon icon="ph:file-zip" width={18} height={18} />
 														</Text>
 													</Table.Td>
 													<Table.Td>
@@ -788,9 +993,24 @@ export default function Page() {
 
 											{book?.genres && book.genres.length > 0 && (
 												<Table.Tr>
-													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={400} c="dark.3">
+													<Table.Td>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-text hidden"
+														>
 															Genres
+														</Text>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-icon"
+														>
+															<Icon icon="ph:folder" width={18} height={18} />
 														</Text>
 													</Table.Td>
 													<Table.Td>
@@ -801,9 +1021,24 @@ export default function Page() {
 
 											{book?.tags && book.tags.length > 0 && (
 												<Table.Tr>
-													<Table.Td style={{ minWidth: "120px" }}>
-														<Text size="sm" tt="uppercase" fw={450} c="dark.3">
+													<Table.Td>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={450}
+															c="dark.3"
+															className="book-info-text hidden"
+														>
 															Tags
+														</Text>
+														<Text
+															size="sm"
+															tt="uppercase"
+															fw={400}
+															c="dark.3"
+															className="book-info-icon"
+														>
+															<Icon icon="ph:tag" width={18} height={18} />
 														</Text>
 													</Table.Td>
 													<Table.Td>
@@ -841,7 +1076,7 @@ export default function Page() {
 					</Paper>
 				) : (
 					book?.description && (
-						<Paper withBorder className="mantine-Table-td">
+						<Paper withBorder className="mantine-Table-td" radius="md">
 							<Table>
 								<Table.Tbody>
 									{/* <Table.Tr>
