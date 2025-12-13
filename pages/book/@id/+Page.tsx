@@ -105,9 +105,7 @@ async function fetchBookDetails({
 		authors: item.media?.metadata?.authors,
 		publishedYear: item.media?.metadata?.publishedYear,
 		description: item.media?.metadata?.description,
-		coverUrl: item.id
-			? `/api/items/${item.id}/cover?width=1000&format=webp`
-			: undefined,
+		coverUrl: item.id ? `/api/items/${item.id}/cover` : undefined,
 		duration: totalDuration,
 		size: undefined, // Leave empty if not returned from API
 		genres: item.media?.metadata?.genres,
@@ -372,7 +370,10 @@ export default function Page() {
 								{book?.coverUrl && (
 									<Image
 										ref={imageRef}
-										src={buildImageUrl(book.coverUrl)}
+										src={(() => {
+											const url = buildImageUrl(book.coverUrl);
+											return `${url}${url.includes("?") ? "&" : "?"}width=1000&format=webp`;
+										})()}
 										alt={`Cover for ${book?.title ? book.title : "Unknown Title"}`}
 										fit="cover"
 										radius="md"
@@ -382,13 +383,17 @@ export default function Page() {
 											console.error("[book] Image failed to load:", {
 												src: e.currentTarget.src,
 												coverUrl: book?.coverUrl,
-												builtUrl: buildImageUrl(book.coverUrl),
+												builtUrl: book?.coverUrl
+													? buildImageUrl(book.coverUrl)
+													: undefined,
 											});
 										}}
 										onLoad={() => {
 											console.log("[book] Image loaded successfully:", {
 												coverUrl: book?.coverUrl,
-												builtUrl: buildImageUrl(book.coverUrl),
+												builtUrl: book?.coverUrl
+													? buildImageUrl(book.coverUrl)
+													: undefined,
 											});
 										}}
 										style={{ cursor: "pointer" }}
@@ -553,7 +558,7 @@ export default function Page() {
 										onChange={setMoreOptionsOpen}
 										position="bottom-end"
 										shadow="md"
-										withArrow
+										// withArrow
 									>
 										<Popover.Target>
 											<Button
@@ -819,13 +824,19 @@ export default function Page() {
 				{isLoadingState ? (
 					<Paper withBorder className="mantine-Table-td">
 						<Table>
-							<Skeleton height={32} width="35%" radius="md" mb="md" />
-							<Skeleton height={20} width="100%" radius="md" mb="xs" />
-							<Skeleton height={20} width="100%" radius="md" mb="xs" />
-							<Skeleton height={20} width="98%" radius="md" mb="xs" />
-							<Skeleton height={20} width="100%" radius="md" mb="xs" />
-							<Skeleton height={20} width="95%" radius="md" mb="xs" />
-							<Skeleton height={20} width="100%" radius="md" />
+							<Table.Tbody>
+								<Table.Tr>
+									<Table.Td>
+										<Skeleton height={32} width="35%" radius="md" mb="md" />
+										<Skeleton height={20} width="100%" radius="md" mb="xs" />
+										<Skeleton height={20} width="100%" radius="md" mb="xs" />
+										<Skeleton height={20} width="98%" radius="md" mb="xs" />
+										<Skeleton height={20} width="100%" radius="md" mb="xs" />
+										<Skeleton height={20} width="95%" radius="md" mb="xs" />
+										<Skeleton height={20} width="100%" radius="md" />
+									</Table.Td>
+								</Table.Tr>
+							</Table.Tbody>
 						</Table>
 					</Paper>
 				) : (

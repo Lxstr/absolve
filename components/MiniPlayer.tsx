@@ -11,6 +11,7 @@ import {
 import { Icon } from "@iconify/react";
 import { usePlayer, getProgress } from "../utils/player";
 import { usePlayerPreferences } from "../utils/preferences";
+import { useImageUrl } from "../utils/imageUrl";
 
 export function MiniPlayer() {
 	const {
@@ -24,6 +25,7 @@ export function MiniPlayer() {
 	} = usePlayer();
 
 	const { miniSkipBackward, miniSkipForward } = usePlayerPreferences();
+	const buildImageUrl = useImageUrl();
 
 	if (!isVisible || !book) return null;
 
@@ -83,7 +85,11 @@ export function MiniPlayer() {
 				<Group gap="sm" wrap="nowrap">
 					{/* Cover art */}
 					<Image
-						src={book.coverUrl}
+						src={
+							book.coverUrl
+								? `${buildImageUrl(book.coverUrl)}?width=120&format=webp`
+								: undefined
+						}
 						alt={book.title}
 						w={48}
 						h={48}

@@ -18,6 +18,7 @@ import { usePlayer, formatTime, getProgress } from "../utils/player";
 import { usePlayerPreferences, SKIP_VALUES } from "../utils/preferences";
 import { useState, useMemo } from "react";
 import { CoverModal } from "./CoverModal";
+import { useImageUrl } from "../utils/imageUrl";
 
 export function ExpandedPlayer() {
 	const {
@@ -54,6 +55,7 @@ export function ExpandedPlayer() {
 	const [showChapters, setShowChapters] = useState(false);
 	const [showCover, setShowCover] = useState(false);
 	const [showMenu, setShowMenu] = useState(false);
+	const buildImageUrl = useImageUrl();
 
 	// Memoize current chapter to avoid recalculating on every render
 	const currentChapterData = useMemo(() => {
@@ -151,7 +153,11 @@ export function ExpandedPlayer() {
 					}}
 				>
 					<Image
-						src={book.coverUrl}
+						src={
+							book.coverUrl
+								? `${buildImageUrl(book.coverUrl)}?width=120&format=webp`
+								: undefined
+						}
 						alt={book.title}
 						radius="md"
 						fallbackSrc="https://placehold.co/280x280?text=♪"

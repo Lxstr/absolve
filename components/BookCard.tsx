@@ -1,6 +1,6 @@
 import { Card, Image, Text, Skeleton, Menu, ActionIcon } from "@mantine/core";
 import { useState, useRef, useEffect } from "react";
-import type { Book } from "../pages/index/+data.js";
+import type { Book } from "../pages/index/types.ts";
 import { usePlayerPreferences } from "../utils/preferences";
 import { Icon } from "@iconify/react";
 import { useSession } from "../utils/session";
@@ -182,7 +182,9 @@ export function BookCard({
 	};
 
 	const handleContextMenu = (e: React.MouseEvent | React.TouchEvent) => {
-		e.preventDefault();
+		if (e.cancelable) {
+			e.preventDefault();
+		}
 		e.stopPropagation();
 		setMenuOpened(true);
 	};
@@ -305,7 +307,8 @@ export function BookCard({
 		<Menu
 			opened={menuOpened}
 			onChange={setMenuOpened}
-			position="right-start"
+			// position="right-start"
+			offset={-10}
 			withArrow={false}
 		>
 			<Menu.Target>
