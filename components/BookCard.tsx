@@ -1,10 +1,6 @@
 import { Card, Image, Text, Skeleton, Menu, ActionIcon } from "@mantine/core";
 import { useState, useRef, useEffect } from "react";
-import type {
-	Book,
-	UserMediaProgress,
-	LibraryItemExpanded,
-} from "../pages/types";
+import type { Book, LibraryItemExpanded } from "../pages/types";
 import { usePlayerPreferences } from "../utils/preferences";
 import { Icon } from "@iconify/react";
 import { useSession } from "../utils/session";
@@ -43,14 +39,28 @@ async function detectTouchDevice(): Promise<boolean> {
 			// Capacitor not available, fall back to browser detection
 		}
 
-		// Fallback: Use browser APIs to detect touch capability
-		// Check if device doesn't support hover (indicates touch-only)
-		const hasHover = window.matchMedia("(hover: hover)").matches;
-		const hasPointerFine = window.matchMedia("(pointer: fine)").matches;
-		// If no hover support and no fine pointer, it's likely touch-only
-		const isTouch = !hasHover && !hasPointerFine;
-		cachedIsTouchDevice = isTouch;
-		return isTouch;
+		// Fallback: Use browser APIs to detect if the device is touch-only.
+		// Use `any-*` queries so hybrid devices (touch + mouse/trackpad) are NOT treated as touch-only.
+		let hasAnyHover = false;
+		let hasAnyFinePointer = false;
+		try {
+			hasAnyHover = window.matchMedia("(any-hover: hover)").matches;
+			hasAnyFinePointer = window.matchMedia("(any-pointer: fine)").matches;
+		} catch {
+			// Some environments may not support these media queries
+		}
+
+		if (!hasAnyHover && !hasAnyFinePointer) {
+			// Fallback to primary input queries if `any-*` isn't supported
+			const hasHover = window.matchMedia("(hover: hover)").matches;
+			const hasPointerFine = window.matchMedia("(pointer: fine)").matches;
+			hasAnyHover = hasHover;
+			hasAnyFinePointer = hasPointerFine;
+		}
+
+		const isTouchOnly = !hasAnyHover && !hasAnyFinePointer;
+		cachedIsTouchDevice = isTouchOnly;
+		return isTouchOnly;
 	})();
 
 	return detectionPromise;
@@ -119,7 +129,7 @@ export function BookCard({
 	const [isKeyboardFocused, setIsKeyboardFocused] = useState(false);
 	const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 	const hasMovedRef = useRef(false);
-	const [isTouchDevice, setIsTouchDevice] = useState(false);
+	const [isTouchOnlyDevice, setIsTouchOnlyDevice] = useState(false);
 	const cardRef = useRef<HTMLDivElement>(null);
 	const height = 120;
 	const buildImageUrl = useImageUrl();
@@ -129,7 +139,7 @@ export function BookCard({
 
 	// Detect if device is touch-only using cached detection (runs once for entire app)
 	useEffect(() => {
-		detectTouchDevice().then(setIsTouchDevice);
+		detectTouchDevice().then(setIsTouchOnlyDevice);
 	}, []);
 
 	// Use controlled state if provided, otherwise use internal state
@@ -354,7 +364,7 @@ export function BookCard({
 							title={title}
 							height={height}
 						/>
-						{(isMouseHovered || isKeyboardFocused) && !isTouchDevice && (
+						{(isMouseHovered || isKeyboardFocused) && !isTouchOnlyDevice && (
 							<ActionIcon
 								variant="filled"
 								// color="black"
