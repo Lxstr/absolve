@@ -88,8 +88,23 @@ class AbsAudioPlayerWeb extends WebPlugin {
         forceDirectPlay: true,
       };
 
-      // Get auth token from localStorage
-      const token = localStorage.getItem("absToken") || "";
+      // Get auth token from Zustand store's localStorage (fallback to absToken for compatibility)
+      const getToken = () => {
+        try {
+          const sessionData = localStorage.getItem("absolve-session");
+          if (sessionData) {
+            const parsed = JSON.parse(sessionData);
+            if (parsed?.state?.token) {
+              return parsed.state.token;
+            }
+          }
+        } catch (e) {
+          console.warn("[AbsAudioPlayer] Failed to parse session data:", e);
+        }
+        // Fallback to legacy absToken key
+        return localStorage.getItem("absToken") || "";
+      };
+      const token = getToken();
 
       const response = await fetch(route, {
         method: "POST",

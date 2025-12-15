@@ -7,6 +7,7 @@ export type Chapter = {
 
 export type BookDetails = {
   id: string;
+  updatedAt?: string;
   title: string;
   subtitle?: string;
   author?: string;

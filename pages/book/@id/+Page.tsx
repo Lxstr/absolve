@@ -55,8 +55,10 @@ async function fetchBookDetails({
 	const response = await api.auth(token).get<{
 		id: string;
 		title?: string;
+		updatedAt?: string;
 		chapters?: Array<{ title: string; start: number; end: number }>;
 		media?: {
+			coverPath?: string;
 			metadata?: {
 				title?: string;
 				subtitle?: string;
@@ -84,7 +86,6 @@ async function fetchBookDetails({
 
 	const item = response.data;
 	console.log("[book] Book details fetched successfully:", item);
-
 	// Calculate total duration from audio files
 	const totalDuration = item.media?.audioFiles?.reduce(
 		(sum: number, file: { duration?: number }) => sum + (file.duration || 0),
@@ -98,6 +99,7 @@ async function fetchBookDetails({
 
 	return {
 		id: item.id,
+		updatedAt: item.updatedAt,
 		title: item.media?.metadata?.title || item.title || "Unknown Title",
 		subtitle: item.media?.metadata?.subtitle,
 		author:
@@ -241,39 +243,47 @@ export default function Page() {
 		}
 	}, [bookId, token, isLoading, isFetching, book, error, bookError]);
 
-	// // Store token in localStorage for plugin access
-	useEffect(() => {
-		if (token) {
-			localStorage.setItem("absToken", token);
-		}
-	}, [token]);
+	// Token is automatically persisted by Zustand store to localStorage under "absolve-session"
+	// The Capacitor plugin reads from there, so no manual sync needed
 
 	// Extract colors from cover image
-	useEffect(() => {
-		function extractColors(img: HTMLImageElement) {
-			try {
-				const colorThief = new ColorThief();
-				const palette = colorThief.getPalette(img, 2);
+	// useEffect(() => {
+	// 	function extractColors(img: HTMLImageElement) {
+	// 		try {
+	// 			const colorThief = new ColorThief();
+	// 			const palette = colorThief.getPalette(img, 2);
 
-				if (palette && palette.length >= 1) {
-					const [r1, g1, b1] = palette[0];
-					setPrimaryColor(`rgb(${r1}, ${g1}, ${b1})`);
-				}
-			} catch (error) {
-				// Fallback to theme colors if extraction fails
-				console.warn("Failed to extract colors from image:", error);
-			}
-		}
+	// 			if (palette && palette.length >= 1) {
+	// 				const [r1, g1, b1] = palette[0];
+	// 				setPrimaryColor(`rgb(${r1}, ${g1}, ${b1})`);
+	// 			}
+	// 		} catch (error) {
+	// 			// Fallback to theme colors if extraction fails
+	// 			console.warn("Failed to extract colors from image:", error);
+	// 		}
+	// 	}
 
-		if (imageRef.current && book?.coverUrl) {
-			const img = imageRef.current;
-			if (img.complete) {
-				extractColors(img);
-			} else {
-				img.addEventListener("load", () => extractColors(img));
-			}
-		}
-	}, [book?.coverUrl]);
+	// 	if (!book?.coverUrl) return;
+
+	// 	const img = imageRef.current;
+	// 	if (!img) return;
+
+	// 	// Check if image is already loaded
+	// 	if (img.complete && img.naturalWidth > 0) {
+	// 		extractColors(img);
+	// 	} else {
+	// 		// Wait for image to load
+	// 		const handleLoad = () => {
+	// 			extractColors(img);
+	// 			img.removeEventListener("load", handleLoad);
+	// 		};
+	// 		img.addEventListener("load", handleLoad);
+
+	// 		return () => {
+	// 			img.removeEventListener("load", handleLoad);
+	// 		};
+	// 	}
+	// }, [book?.coverUrl]);
 
 	// Handle play/pause
 	const handlePlayPause = async (e?: React.MouseEvent) => {
@@ -368,39 +378,25 @@ export default function Page() {
 					<Box p="xs" style={{ flex: 1 }} maw="430px" miw="330px">
 						<Stack gap="md">
 							<Skeleton visible={isLoadingState}>
-								{book?.coverUrl && (
-									<Image
-										ref={imageRef}
-										src={
-											book.coverUrl
-												? `${buildImageUrl(book.coverUrl)}?width=1500&format=webp`
-												: undefined
-										}
-										alt={`Cover for ${book?.title ? book.title : "Unknown Title"}`}
-										fit="cover"
-										radius="md"
-										crossOrigin="anonymous"
-										onClick={() => setShowCover(true)}
-										onError={(e) => {
-											console.error("[book] Image failed to load:", {
-												src: e.currentTarget.src,
-												coverUrl: book?.coverUrl,
-												builtUrl: book?.coverUrl
-													? buildImageUrl(book.coverUrl)
-													: undefined,
-											});
-										}}
-										onLoad={() => {
-											console.log("[book] Image loaded successfully:", {
-												coverUrl: book?.coverUrl,
-												builtUrl: book?.coverUrl
-													? buildImageUrl(book.coverUrl)
-													: undefined,
-											});
-										}}
-										style={{ cursor: "pointer" }}
-									/>
-								)}
+								{book?.coverUrl &&
+									(() => {
+										const coverUrl = buildImageUrl(book.coverUrl, {
+											// Only add timestamp if updatedAt exists
+											// Using Date.now() would prevent caching on every render
+											...(book?.updatedAt && { timestamp: book.updatedAt }),
+										});
+										return (
+											<Image
+												ref={imageRef}
+												src={`${coverUrl}&width=1500&format=webp`}
+												alt={`Cover for ${book?.title ? book.title : "Unknown Title"}`}
+												fit="cover"
+												radius="md"
+												onClick={() => setShowCover(true)}
+												style={{ cursor: "pointer" }}
+											/>
+										);
+									})()}
 								{!book?.coverUrl && !isLoadingState && (
 									<Box
 										style={{
