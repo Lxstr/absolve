@@ -286,22 +286,20 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 								marginTop: "calc(-1 * env(safe-area-inset-top))",
 								height: "calc(60px + env(safe-area-inset-top))",
 							}}
+							className="bg-toolbars!"
 						>
-							<Group
-								h="100%"
-								px="md"
-								style={{
-									paddingTop: "env(safe-area-inset-top)",
-									height: "60px",
-								}}
-							>
+							<Group h="60px" px="md">
 								<HeaderTitle />
 							</Group>
 						</AppShell.Header>
 
 						<div className="flex flex-col h-full">
 							<div className="flex h-100">
-								<AppShell.Navbar p="md" visibleFrom="sm">
+								<AppShell.Navbar
+									p="md"
+									visibleFrom="sm"
+									className="bg-toolbars!"
+								>
 									<Stack gap="xs">
 										{navLinks.map((link) => (
 											<Tab
@@ -318,7 +316,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 								<Player />
 							</div>
 						</div>
-						<AppShell.Footer hiddenFrom="sm" p={0} withBorder>
+						<AppShell.Footer
+							hiddenFrom="sm"
+							p={0}
+							withBorder
+							className="bg-toolbars!"
+						>
 							<Group justify="space-around" h="100%" gap={0}>
 								{navLinks.map((link) => (
 									<Tab

@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Override dark:/light: variants to use Mantine's color scheme attribute */
+@custom-variant dark (&:where(:root[data-mantine-color-scheme="dark"], :root[data-mantine-color-scheme="dark"] *));
+@custom-variant light (&:where(:root[data-mantine-color-scheme="light"], :root[data-mantine-color-scheme="light"] *));
+
 @layer base {
   html {
     padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
@@ -16,9 +20,13 @@
 
   :root {
     --mini-player-height: 60px;
-    /* Base font size - Mantine uses rem units, so this scales everything */
-    /* Can be overridden by --app-font-size from preferences */
     font-size: var(--app-font-size, 16px);
+  }
+
+  @media (max-width: 767px) {
+    :root {
+      font-size: var(--app-font-size, 18px);
+    }
   }
 
   body {
@@ -26,17 +34,18 @@
       --app-font-family,
       "Source Sans Pro",
       -apple-system,
-      BlinkMacSystemFont,
-      "Segoe UI",
-      Roboto,
-      "Helvetica Neue",
-      Arial,
       sans-serif
     );
-    background-color: unset !important;
-  }
 
-  /* Extend background into status bar area on native platforms */
+    * {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    *::-webkit-scrollbar {
+      display: none;
+    }
+  }
 
   :root:not([data-show-borders="true"]) *:not(.mantine-Divider-root) {
     border: none !important;
@@ -56,99 +65,74 @@
   h6 {
     font-weight: 600 !important;
   }
-}
 
-:root[data-mantine-color-scheme="light"] {
-  /* Status bar background for light mode */
-  --status-bar-bg: var(--mantine-color-gray-1);
-}
-
-:root[data-mantine-color-scheme="light"] body {
-  --mantine-color-body: var(--mantine-color-gray-1) !important;
-}
-
-:root[data-mantine-color-scheme="light"] .mantine-Paper-root:not(#mini-player) {
-  background-color: var(--mantine-color-gray-0) !important;
-}
-
-:root[data-mantine-color-scheme="light"] .mantine-Menu-dropdown {
-  background-color: var(--mantine-color-gray-1) !important;
-}
-
-:root[data-mantine-color-scheme="dark"] body {
-  --mantine-color-body: var(--mantine-color-dark-8) !important;
-}
-
-:root[data-mantine-color-scheme="dark"] .mantine-Paper-root {
-  background-color: var(--mantine-color-dark-8) !important;
-}
-
-:root[data-mantine-color-scheme="light"] .book-dots-icon {
-  background-color: var(--mantine-color-gray-1) !important;
-}
-
-:root[data-mantine-color-scheme="light"] .book-dots-icon svg {
-  color: var(--mantine-color-gray-8) !important;
-}
-
-:root[data-mantine-color-scheme="dark"] .book-dots-icon {
-  background-color: var(--mantine-color-gray-8) !important;
-}
-
-:root[data-mantine-color-scheme="dark"] .book-dots-icon svg {
-  color: var(--mantine-color-gray-1) !important;
-}
-
-.mantine-Modal-header {
-  background-color: unset !important;
-}
-
-@media (max-width: 767px) {
   :root {
-    font-size: var(--app-font-size, 18px);
+    --status-bar-bg: var(--color-toolbars-bg);
+  }
+
+  :root[data-mantine-color-scheme="light"] body {
+    --color-toolbars-bg: var(--color-gray-100);
+  }
+
+  :root[data-mantine-color-scheme="dark"] body {
+    --color-toolbars-bg: var(--mantine-color-dark-8);
   }
 }
 
-@media (min-width: 768px) {
+@utility bg-toolbars {
+  background-color: var(--color-toolbars-bg);
+}
+
+@layer components {
+  :root[data-mantine-color-scheme="light"]
+    .mantine-Paper-root:not(#mini-player) {
+    background-color: var(--color-gray-50) !important;
+  }
+
+  :root[data-mantine-color-scheme="light"] .mantine-Menu-dropdown {
+    background-color: var(--color-gray-100) !important;
+  }
+
+  :root[data-mantine-color-scheme="dark"] .mantine-Paper-root {
+    background-color: var(--mantine-color-dark-8) !important;
+  }
+
+  .mantine-Modal-header {
+    background-color: unset !important;
+  }
+
+  @media (min-width: 768px) {
+    main.mantine-AppShell-main {
+      padding-bottom: calc(
+        env(safe-area-inset-bottom) + var(--mini-player-height) +
+          var(--app-shell-padding)
+      ) !important;
+      overflow-y: auto;
+      padding-left: var(--app-shell-navbar-width) !important;
+      padding-right: 0;
+    }
+  }
+
   main.mantine-AppShell-main {
     padding-bottom: calc(
-      env(safe-area-inset-bottom) + var(--mini-player-height) +
-        var(--app-shell-padding)
+      var(--app-shell-footer-height) + env(safe-area-inset-bottom) +
+        var(--mini-player-height) + var(--app-shell-padding)
     ) !important;
     overflow-y: auto;
-    padding-left: var(--app-shell-navbar-width) !important;
+    padding-left: 0;
     padding-right: 0;
   }
-}
 
-main.mantine-AppShell-main {
-  padding-bottom: calc(
-    var(--app-shell-footer-height) + env(safe-area-inset-bottom) +
-      var(--mini-player-height) + var(--app-shell-padding)
-  ) !important;
-  overflow-y: auto;
-  padding-left: 0;
-  padding-right: 0;
-}
-
-#mini-player {
-  margin-bottom: var(--app-shell-footer-height);
-  z-index: 100;
-  cursor: pointer;
-}
-
-@media (min-width: 768px) {
   #mini-player {
-    margin-bottom: 0;
-    margin-left: var(--app-shell-navbar-width);
+    margin-bottom: var(--app-shell-footer-height);
+    z-index: 100;
+    cursor: pointer;
   }
-}
 
-* {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-*::-webkit-scrollbar {
-  display: none;
+  @media (min-width: 768px) {
+    #mini-player {
+      margin-bottom: 0;
+      margin-left: var(--app-shell-navbar-width);
+    }
+  }
 }

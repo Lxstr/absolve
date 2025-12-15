@@ -1,6 +1,6 @@
 import type { Book, UserMediaProgress } from "../types.js";
 import { Text, Title, Alert, Box, Container } from "@mantine/core";
-import { BookCard } from "../../components/BookCard.js";
+import { BookCard } from "../../components/book-card/BookCard.js";
 import { useEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { navigate } from "vike/client/router";

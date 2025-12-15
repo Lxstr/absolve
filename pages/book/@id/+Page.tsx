@@ -1007,7 +1007,7 @@ export default function Page() {
 									</Table.Tr> */}
 									<Table.Tr>
 										<Table.Td>
-											<div
+											<Typography
 												// style={{ whiteSpace: "pre-wrap" }}
 												dangerouslySetInnerHTML={{
 													__html: DOMPurify.sanitize(book.description, {

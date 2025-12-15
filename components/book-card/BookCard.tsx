@@ -1,13 +1,13 @@
 import { Card, Image, Text, Skeleton, Menu, ActionIcon } from "@mantine/core";
 import { useState, useRef, useEffect } from "react";
-import type { Book, LibraryItemExpanded } from "../pages/types";
-import { usePlayerPreferences } from "../utils/preferences";
+import type { Book, LibraryItemExpanded } from "../../pages/types";
+import { usePlayerPreferences } from "../../utils/preferences";
 import { Icon } from "@iconify/react";
-import { useSession } from "../utils/session";
-import { api } from "../utils/http";
+import { useSession } from "../../utils/session";
+import { api } from "../../utils/http";
 import { useQueryClient } from "@tanstack/react-query";
 import { navigate } from "vike/client/router";
-import { useImageUrl } from "../utils/imageUrl";
+import { useImageUrl } from "../../utils/imageUrl";
 import { useLongPress } from "@mantine/hooks";
 
 // Cache touch device detection result (shared across all BookCard instances)
@@ -244,7 +244,7 @@ export function BookCard({
 		if (!id || !token) return;
 		setMenuOpened(false);
 		try {
-			const { AbsAudioPlayer } = await import("../plugins/capacitor");
+			const { AbsAudioPlayer } = await import("../../plugins/capacitor");
 			const result = await AbsAudioPlayer.prepareLibraryItem({
 				libraryItemId: id,
 				playWhenReady: true,
@@ -368,7 +368,7 @@ export function BookCard({
 							<ActionIcon
 								variant="filled"
 								// color="black"
-								className="book-dots-icon"
+								className="book-dots-icon dark:bg-black! light:bg-gray-50!"
 								size="sm"
 								radius="xl"
 								style={{
@@ -380,7 +380,11 @@ export function BookCard({
 								}}
 								onClick={(e: React.MouseEvent) => handleMenuIconClick(e)}
 							>
-								<Icon icon="lucide:more-vertical" width={18} />
+								<Icon
+									icon="lucide:more-vertical"
+									className="dark:text-gray-50! light:text-gray-800!"
+									width={18}
+								/>
 							</ActionIcon>
 						)}
 					</Card.Section>

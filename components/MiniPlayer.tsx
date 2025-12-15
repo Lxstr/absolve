@@ -55,7 +55,7 @@ export function MiniPlayer() {
 		<Paper
 			id="mini-player"
 			onClick={expand}
-			className="player"
+			className="player bg-toolbars!"
 			withBorder={false}
 			style={{
 				position: "fixed",
@@ -65,7 +65,6 @@ export function MiniPlayer() {
 				zIndex: 100,
 				cursor: "pointer",
 			}}
-			bg="var(--mantine-color-body)"
 		>
 			{/* Progress bar at top */}
 			<Progress
