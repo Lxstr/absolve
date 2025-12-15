@@ -264,9 +264,9 @@ export function BookCard({
 
 			// Invalidate queries to refresh UI
 			queryClient.invalidateQueries({
-				queryKey: ["audiobookshelf", "book", id],
+				queryKey: ["absplayer", "book", id],
 			});
-			queryClient.invalidateQueries({ queryKey: ["audiobookshelf", "books"] });
+			queryClient.invalidateQueries({ queryKey: ["absplayer", "books"] });
 		} catch (error) {
 			console.error("Failed to mark as finished:", error);
 		}
@@ -283,9 +283,9 @@ export function BookCard({
 
 			// Invalidate queries to refresh UI
 			queryClient.invalidateQueries({
-				queryKey: ["audiobookshelf", "book", id],
+				queryKey: ["absplayer", "book", id],
 			});
-			queryClient.invalidateQueries({ queryKey: ["audiobookshelf", "books"] });
+			queryClient.invalidateQueries({ queryKey: ["absplayer", "books"] });
 		} catch (error) {
 			console.error("Failed to reset progress:", error);
 		}

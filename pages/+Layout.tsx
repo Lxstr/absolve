@@ -31,7 +31,7 @@ import { StatusBar, Style } from "@capacitor/status-bar";
 
 // Query keys for Layout-specific queries
 const queryKeys = {
-	book: (bookId: string) => ["audiobookshelf", "book", bookId] as const,
+	book: (bookId: string) => ["absplayer", "book", bookId] as const,
 };
 
 const theme = createTheme({
@@ -40,14 +40,7 @@ const theme = createTheme({
 	fontFamilyMonospace: "Monaco, Courier, monospace",
 	defaultRadius: "4px",
 	primaryColor: "gray",
-	primaryShade: { light: 6, dark: 6 }, // use lighter gray in light mode, darker in dark mode
-	// fontSizes: {
-	// 	xs: "0.875rem", // 14px -> 14px (slightly larger)
-	// 	sm: "1rem", // 14px -> 16px
-	// 	md: "1.125rem", // 16px -> 18px
-	// 	lg: "1.25rem", // 18px -> 20px
-	// 	xl: "1.5rem", // 20px -> 24px
-	// },
+	primaryShade: { light: 6, dark: 6 },
 	colors: {
 		gray: [
 			"#f8f9fa",
@@ -115,7 +108,7 @@ function HeaderTitle() {
 		// Subscribe to cache changes
 		const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
 			if (
-				event.query.queryKey[0] === "audiobookshelf" &&
+				event.query.queryKey[0] === "absplayer" &&
 				event.query.queryKey[1] === "book" &&
 				event.query.queryKey[2] === bookId
 			) {

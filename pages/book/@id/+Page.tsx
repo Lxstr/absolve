@@ -36,7 +36,7 @@ import { useImageUrl } from "../../../utils/imageUrl";
 
 // Query keys specific to this page
 const queryKeys = {
-	book: (bookId: string) => ["audiobookshelf", "book", bookId] as const,
+	book: (bookId: string) => ["absplayer", "book", bookId] as const,
 };
 
 // Fetch book details

@@ -9,6 +9,7 @@ import { useState, useEffect } from "react";
 // State interface
 export type SessionState = {
   token: string | null;
+  refreshToken: string | null;
   username: string | null;
   serverUrl: string | null;
   userId: string | null;
@@ -17,6 +18,7 @@ export type SessionState = {
 // Actions interface
 export type SessionActions = {
   setToken: (token: string | null) => void;
+  setRefreshToken: (refreshToken: string | null) => void;
   setUsername: (username: string | null) => void;
   setServerUrl: (serverUrl: string | null) => void;
   setUserId: (userId: string | null) => void;
@@ -30,6 +32,7 @@ export type SessionStore = SessionState & SessionActions;
 // Initial state
 export const defaultSessionState: SessionState = {
   token: null,
+  refreshToken: null,
   username: null,
   serverUrl: null,
   userId: null,
@@ -42,6 +45,7 @@ export const useSession = create<SessionStore>()(
     (set) => ({
       ...defaultSessionState,
       setToken: (token) => set({ token }),
+      setRefreshToken: (refreshToken) => set({ refreshToken }),
       setUsername: (username) => set({ username }),
       setServerUrl: (serverUrl) => set({ serverUrl }),
       setUserId: (userId) => set({ userId }),

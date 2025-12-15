@@ -3,7 +3,7 @@
 // Prod/Native: uses serverUrl directly
 // Native: uses CapacitorHttp for better Android/iOS compatibility
 
-import { useSession } from "./session";
+import { useAuthModal, useSession } from "./session";
 
 type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -16,6 +16,78 @@ interface HttpResponse<T = unknown> {
   data: T;
   status: number;
   headers?: Record<string, string>;
+}
+
+type InternalHttpOptions = HttpOptions & {
+  data?: unknown;
+  token?: string;
+  _retryAuth?: boolean;
+};
+
+type RefreshResponse = {
+  user?: {
+    accessToken?: string;
+    refreshToken?: string;
+  };
+};
+
+async function tryRefreshAccessToken(): Promise<string | null> {
+  const refreshToken = useSession.getState().refreshToken;
+  if (!refreshToken) return null;
+
+  const refreshPath = "/auth/refresh";
+  const url = buildUrl(refreshPath);
+
+  try {
+    const isNative = await isNativePlatform();
+
+    if (isNative) {
+      const { CapacitorHttp } = await import("@capacitor/core");
+      const res = await CapacitorHttp.request({
+        method: "POST",
+        url,
+        headers: {
+          "Content-Type": "application/json",
+          "x-refresh-token": refreshToken,
+        },
+        data: "{}",
+      });
+
+      const payload = res.data as RefreshResponse;
+      const newAccessToken = payload?.user?.accessToken;
+      const newRefreshToken = payload?.user?.refreshToken;
+      if (!newAccessToken) return null;
+
+      useSession.getState().setSession({
+        token: newAccessToken,
+        refreshToken: newRefreshToken || refreshToken,
+      });
+      return newAccessToken;
+    }
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-refresh-token": refreshToken,
+      },
+      body: "{}",
+    });
+
+    if (!res.ok) return null;
+    const payload = (await res.json()) as RefreshResponse;
+    const newAccessToken = payload?.user?.accessToken;
+    const newRefreshToken = payload?.user?.refreshToken;
+    if (!newAccessToken) return null;
+
+    useSession.getState().setSession({
+      token: newAccessToken,
+      refreshToken: newRefreshToken || refreshToken,
+    });
+    return newAccessToken;
+  } catch {
+    return null;
+  }
 }
 
 // Check if we're running in a native Capacitor environment
@@ -53,10 +125,10 @@ function buildUrl(path: string): string {
 async function requestNative<T>(
   method: HttpMethod,
   url: string,
-  options: HttpOptions & { data?: unknown; token?: string } = {},
+  options: InternalHttpOptions = {},
 ): Promise<HttpResponse<T>> {
   const { CapacitorHttp } = await import("@capacitor/core");
-  const { headers = {}, params, data, token } = options;
+  const { headers = {}, params, data, token, _retryAuth } = options;
   
   // Add query params to URL
   let fullUrl = url;
@@ -96,6 +168,17 @@ async function requestNative<T>(
       responseData = response.data;
     }
 
+    // Attempt token refresh once on 401
+    if (response.status === 401 && !_retryAuth) {
+      const newToken = await tryRefreshAccessToken();
+      if (newToken) {
+        return requestNative<T>(method, url, { ...options, token: newToken, _retryAuth: true });
+      }
+      // Refresh failed -> force reauth
+      useSession.getState().reset();
+      useAuthModal.getState().openReauth();
+    }
+
     if (response.status >= 400) {
       // Try to extract a meaningful error message
       let errorMessage = `HTTP ${response.status}`;
@@ -129,9 +212,9 @@ async function requestNative<T>(
 async function requestWeb<T>(
   method: HttpMethod,
   path: string,
-  options: HttpOptions & { data?: unknown; token?: string } = {},
+  options: InternalHttpOptions = {},
 ): Promise<HttpResponse<T>> {
-  const { headers = {}, params, data, token } = options;
+  const { headers = {}, params, data, token, _retryAuth } = options;
   
   let url = buildUrl(path);
   if (params) {
@@ -144,14 +227,39 @@ async function requestWeb<T>(
   };
   if (token) reqHeaders.Authorization = `Bearer ${token}`;
 
+  // Dev-only logging to help diagnose 401s without leaking token contents
+  if (import.meta.env.DEV) {
+    console.debug("[http] →", {
+      method,
+      url,
+      hasToken: !!token,
+      tokenLength: token?.length ?? 0,
+      hasAuthorizationHeader: "Authorization" in reqHeaders,
+      headerKeys: Object.keys(reqHeaders),
+    });
+  }
+
   const res = await fetch(url, {
     method,
     headers: reqHeaders,
     body: data ? JSON.stringify(data) : undefined,
   });
 
+  const responseHeaders: Record<string, string> = {};
+  try {
+    res.headers.forEach((value, key) => {
+      responseHeaders[key] = value;
+    });
+  } catch {
+    // ignore - headers iteration can fail in some environments
+  }
+
+  if (import.meta.env.DEV) {
+    console.debug("[http] ←", { method, url, status: res.status });
+  }
+
   if (res.status === 304) {
-    return { data: undefined as T, status: 304 };
+    return { data: undefined as T, status: 304, headers: responseHeaders };
   }
 
   const contentType = res.headers.get("content-type");
@@ -163,6 +271,17 @@ async function requestWeb<T>(
       : await res.text();
   } catch {
     responseData = await res.text();
+  }
+
+  // Attempt token refresh once on 401
+  if (res.status === 401 && !_retryAuth) {
+    const newToken = await tryRefreshAccessToken();
+    if (newToken) {
+      return requestWeb<T>(method, path, { ...options, token: newToken, _retryAuth: true });
+    }
+    // Refresh failed -> force reauth
+    useSession.getState().reset();
+    useAuthModal.getState().openReauth();
   }
 
   if (!res.ok) {
@@ -177,14 +296,14 @@ async function requestWeb<T>(
     throw new Error(`HTTP ${res.status}: ${errorMessage}`);
   }
 
-  return { data: responseData as T, status: res.status };
+  return { data: responseData as T, status: res.status, headers: responseHeaders };
 }
 
 // Core request function - routes to native or web implementation
 async function request<T>(
   method: HttpMethod,
   path: string,
-  options: HttpOptions & { data?: unknown; token?: string } = {},
+  options: InternalHttpOptions = {},
 ): Promise<HttpResponse<T>> {
   const isNative = await isNativePlatform();
   

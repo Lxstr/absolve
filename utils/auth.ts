@@ -5,7 +5,7 @@ import { useSession, useAuthModal, getToken } from "./session";
 import { http } from "./http";
 
 // Shared auth query key - for React Query cache compatibility
-export const authQueryKey = ["audiobookshelf", "auth"] as const;
+export const authQueryKey = ["absplayer", "auth"] as const;
 
 interface LoginResponse {
   user?: {
@@ -13,6 +13,7 @@ interface LoginResponse {
     username?: string;
     accessToken?: string;
     token?: string;
+    refreshToken?: string;
   };
 }
 
@@ -43,6 +44,7 @@ export async function authenticate(
   console.log("[auth] Response status:", response.status);
 
   const token = response.data.user?.accessToken || response.data.user?.token;
+  const refreshToken = response.data.user?.refreshToken;
   const userId = response.data.user?.id;
   const returnedUsername = response.data.user?.username;
 
@@ -54,6 +56,7 @@ export async function authenticate(
   // Store in session
   useSession.getState().setSession({
     token,
+    refreshToken: refreshToken || null,
     username: returnedUsername || username,
     userId: userId || null,
     serverUrl: serverUrl || null,

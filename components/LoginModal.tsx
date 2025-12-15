@@ -33,11 +33,7 @@ interface LoginResponse {
 export function LoginModal() {
 	const { isOpen, isLoading, error, mode, close, setLoading, setError } =
 		useAuthModal();
-	const {
-		setSession,
-		username: sessionUsername,
-		serverUrl: sessionServerUrl,
-	} = useSession();
+	const { setSession } = useSession();
 
 	const [username, setUsername] = useState(getUsername() || "");
 	const [password, setPassword] = useState("");
@@ -50,7 +46,8 @@ export function LoginModal() {
 		const fallbackServer = getServerUrl() || "";
 		if (fallbackUsername) setUsername(fallbackUsername);
 		if (fallbackServer) setServer(fallbackServer);
-	}, [isOpen, sessionUsername, sessionServerUrl]);
+		// Intentionally depends only on `isOpen` to avoid re-sync loops while editing fields
+	}, [isOpen]);
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
@@ -174,6 +171,7 @@ export function LoginModal() {
 			// Update session store (save normalized server URL)
 			setSession({
 				token,
+				refreshToken: refreshToken || null,
 				username: returnedUsername || username,
 				userId: userId || null,
 				serverUrl: serverUrl || null,

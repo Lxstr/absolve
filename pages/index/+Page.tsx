@@ -12,7 +12,7 @@ const LIBRARY_ID = "9535b62f-0c2f-429b-8cc6-fe4160c91281";
 // Query keys specific to this page
 const queryKeys = {
 	books: (libraryId: string, sort: string, desc: number) =>
-		["audiobookshelf", "books", libraryId, sort, desc] as const,
+		["absplayer", "books", libraryId, sort, desc] as const,
 };
 
 // Books query function with ETag support
@@ -80,9 +80,9 @@ async function fetchBooksPage({
 	const data = response.data;
 	const responseEtag =
 		response.headers?.["etag"] || response.headers?.["ETag"] || undefined;
-	console.log("[Audiobookshelf] API Response:", data);
+	console.log("[absplayer] API Response:", data);
 	const items = data?.results || [];
-	console.log("[Audiobookshelf] Items:", items);
+	console.log("[absplayer] Items:", items);
 
 	type LibraryItem = {
 		id: string;

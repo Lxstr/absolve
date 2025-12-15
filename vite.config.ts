@@ -26,8 +26,13 @@ export default defineConfig({
       port: 3101,
     },
     proxy: {
-      // Audiobookshelf API endpoints
+      // absplayer API endpoints
       "/api": {
+        target: "http://audiobooks.highgarden.lat",
+        changeOrigin: true,
+      },
+      // Auth endpoints (refresh)
+      "/auth": {
         target: "http://audiobooks.highgarden.lat",
         changeOrigin: true,
       },

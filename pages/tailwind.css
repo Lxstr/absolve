@@ -60,7 +60,7 @@
 
 :root[data-mantine-color-scheme="light"] {
   /* Status bar background for light mode */
-  --status-bar-bg: #f8f9fa;
+  --status-bar-bg: var(--mantine-color-gray-1);
 }
 
 :root[data-mantine-color-scheme="light"] body {
@@ -103,13 +103,6 @@
   background-color: unset !important;
 }
 
-/* AppShell root doesn't need padding-top - the header handles safe area insets */
-/* Safe area insets are handled inline in the AppShell.Header component */
-
-/* End Mantine color scheme */
-
-/* Increase root font size on mobile - scales all rem-based sizes (Mantine components) */
-/* Only applies if --app-font-size is not set (user hasn't customized) */
 @media (max-width: 767px) {
   :root {
     font-size: var(--app-font-size, 18px);
@@ -159,14 +152,3 @@ main.mantine-AppShell-main {
 *::-webkit-scrollbar {
   display: none;
 }
-
-/* Book info icons and text */
-/* @media (min-width: 768px) {
-  .book-info-icon {
-    display: none !important;
-  }
-
-  .book-info-text {
-    display: block !important;
-  }
-} */
