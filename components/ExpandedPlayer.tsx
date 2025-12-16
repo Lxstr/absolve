@@ -213,8 +213,8 @@ export function ExpandedPlayer() {
 				overflow: "hidden",
 			}}
 		>
-			<Container size="sm">
-				<Stack className="flex flex-col h-full justify-between">
+			<Container size="sm" h="100vh">
+				<Stack className="flex flex-col h-full max-h-full justify-between">
 					<Group justify="space-between" w="100%" px="0" py="lg" className="">
 						<ActionIcon variant="transparent" size="lg" onClick={collapse}>
 							<Icon icon="lucide:chevron-down" width={24} />
@@ -296,10 +296,10 @@ export function ExpandedPlayer() {
 							alignItems: "center",
 							justifyContent: "space-between",
 							minHeight: 0,
-							// maxHeight: "max-content",
+							maxHeight: "max-content",
+							maxWidth: "320px",
+							margin: "auto",
 							overflow: "hidden",
-							paddingTop: "1rem",
-							paddingBottom: "1rem",
 						}}
 					>
 						<Image
@@ -312,13 +312,12 @@ export function ExpandedPlayer() {
 							radius="md"
 							fallbackSrc="https://placehold.co/280x280?text=♪"
 							onClick={() => setShowCover(true)}
+							fit="contain"
 							style={{
-								// boxShadow: "0 8px 32px rgba(0,0,0,0.4)",
-								// maxWidth: 320,
+								maxWidth: "100%",
 								maxHeight: "100%",
+								minHeight: 0,
 								aspectRatio: "1",
-								width: "min-content",
-								objectFit: "contain",
 								cursor: "pointer",
 							}}
 						/>
@@ -388,7 +387,7 @@ export function ExpandedPlayer() {
 								mb="xs"
 								disabled={showChapterProgress}
 							/>
-							<Group justify="space-between" mb="md">
+							<Group justify="space-between">
 								<Text size="xs" c="dimmed">
 									{formatTime(currentTime)}
 								</Text>
@@ -400,7 +399,7 @@ export function ExpandedPlayer() {
 					)}
 
 					{/* Main controls */}
-					<Group justify="center" gap="xl" mb="0" wrap="nowrap">
+					<Group justify="center" gap="xl" mb="lg" wrap="nowrap">
 						{showNextPreviousButtons && (
 							<>
 								<ActionIcon
@@ -427,9 +426,10 @@ export function ExpandedPlayer() {
 
 						<ActionIcon
 							variant="transparent"
-							size={72}
+							size={42}
 							onClick={handlePlayPause}
 							loading={isLoading}
+							mx="md"
 						>
 							<Icon
 								icon={isPlaying ? "ph:pause-duotone" : "ph:play-duotone"}
@@ -461,13 +461,11 @@ export function ExpandedPlayer() {
 							</>
 						)}
 					</Group>
-					<Box pt="lg" pb="lg" w="100%">
+					<Group justify="center" gap="xl" mb="lg" wrap="nowrap">
 						{secondaryControlsPosition === "bottom" && (
-							<Group justify="space-around" gap="xl" w="100%">
-								{secondaryControlsContent}
-							</Group>
+							<>{secondaryControlsContent}</>
 						)}
-					</Box>
+					</Group>
 
 					{/* Player Settings Modal */}
 					<Modal
