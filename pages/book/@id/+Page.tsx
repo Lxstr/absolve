@@ -22,7 +22,8 @@ import { useQuery } from "@tanstack/react-query";
 import { usePageContext } from "vike-react/usePageContext";
 import DOMPurify from "dompurify";
 import { Icon } from "@iconify/react";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useShallow } from "zustand/react/shallow";
 import ColorThief from "colorthief";
 import { AbsAudioPlayer } from "../../../plugins/capacitor";
 import {
@@ -50,8 +51,6 @@ async function fetchBookDetails({
 	const { api } = await import("../../../utils/http");
 	const bookUrl = `/api/items/${bookId}`;
 
-	console.log("[book] fetchBookDetails called:", { bookId, bookUrl });
-
 	const response = await api.auth(token).get<{
 		id: string;
 		title?: string;
@@ -78,14 +77,7 @@ async function fetchBookDetails({
 		};
 	}>(bookUrl);
 
-	console.log("[book] API response received:", {
-		status: response.status,
-		hasData: !!response.data,
-		itemId: response.data?.id,
-	});
-
 	const item = response.data;
-	console.log("[book] Book details fetched successfully:", item);
 	// Calculate total duration from audio files
 	const totalDuration = item.media?.audioFiles?.reduce(
 		(sum: number, file: { duration?: number }) => sum + (file.duration || 0),
@@ -126,11 +118,8 @@ async function fetchBookDetails({
 const DEFAULT_BUTTON_COLOR = "var(--mantine-color-gray-6)";
 
 export default function Page() {
-	console.log("[book] Page component rendering");
-
 	const pageContext = usePageContext();
 	const bookId = pageContext.routeParams?.id;
-	console.log("[book] bookId:", bookId);
 
 	const [isLoadingPlayback, setIsLoadingPlayback] = useState(false);
 	const [isFinished, setIsFinished] = useState(false);
@@ -149,14 +138,17 @@ export default function Page() {
 	const { openLogin } = useAuthModal();
 	const buildImageUrl = useImageUrl();
 
-	// Global player state
-	const {
-		isPlaying,
-		setPlaying,
-		setBook,
-		setChapters,
-		setLoading: setPlayerLoading,
-	} = usePlayer();
+	// Global player state - use shallow comparison to avoid re-renders on currentTime changes
+	const { isPlaying, setPlaying, setBook, setChapters, setPlayerLoading } =
+		usePlayer(
+			useShallow((state) => ({
+				isPlaying: state.isPlaying,
+				setPlaying: state.setPlaying,
+				setBook: state.setBook,
+				setChapters: state.setChapters,
+				setPlayerLoading: state.setLoading,
+			})),
+		);
 
 	// Open login modal if no token (only after hydration from localStorage)
 	useEffect(() => {
@@ -164,8 +156,6 @@ export default function Page() {
 			openLogin();
 		}
 	}, [hasHydrated, token, openLogin]);
-
-	console.log("[book] Auth state:", { hasToken: !!token });
 
 	// Fetch book details
 	const {
@@ -176,35 +166,13 @@ export default function Page() {
 	} = useQuery({
 		queryKey: queryKeys.book(bookId || ""),
 		queryFn: async () => {
-			// Get token from Zustand store
 			const currentToken = useSession.getState().token;
-			if (!currentToken) {
-				console.error("[book] No token available");
-				throw new Error("No token available");
-			}
-			if (!bookId) {
-				console.error("[book] No bookId available");
-				throw new Error("Book ID is required");
-			}
-			console.log(
-				"[book] Fetching book details for:",
-				bookId,
-				"with token:",
-				currentToken.substring(0, 10) + "...",
-			);
-			try {
-				const result = await fetchBookDetails({ bookId, token: currentToken });
-				console.log("[book] Book details fetched successfully");
-				return result;
-			} catch (error) {
-				console.error("[book] Failed to fetch book details:", error);
-				throw error;
-			}
+			if (!currentToken) throw new Error("No token available");
+			if (!bookId) throw new Error("Book ID is required");
+			return fetchBookDetails({ bookId, token: currentToken });
 		},
-		// Enable query when we have a bookId and token
 		enabled: !!bookId && !!token,
 		retry: 2,
-		// Always refetch on mount to ensure fresh data
 		refetchOnMount: "always",
 	});
 
@@ -218,30 +186,12 @@ export default function Page() {
 	// Show loading skeleton if we're loading, fetching, or waiting for token
 	const isLoadingState = isLoading || isFetching || !token || !book;
 
-	// Debug logging
+	// Debug logging - only log errors
 	useEffect(() => {
-		console.log("[book] State:", {
-			bookId,
-			hasToken: !!token,
-			isLoading,
-			isFetching,
-			hasBook: !!book,
-			error,
-			isLoadingState: isLoading || isFetching || !token || !book,
-			bookTitle: book?.title,
-			bookCoverUrl: book?.coverUrl,
-		});
-
-		// Log detailed error if present
 		if (bookError) {
-			console.error("[book] Query Error Details:", {
-				error: bookError,
-				message:
-					bookError instanceof Error ? bookError.message : String(bookError),
-				stack: bookError instanceof Error ? bookError.stack : undefined,
-			});
+			console.error("[book] Query Error:", bookError);
 		}
-	}, [bookId, token, isLoading, isFetching, book, error, bookError]);
+	}, [bookError]);
 
 	// Token is automatically persisted by Zustand store to localStorage under "absolve-session"
 	// The Capacitor plugin reads from there, so no manual sync needed
