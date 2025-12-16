@@ -146,38 +146,44 @@ export function BookCard({
 	const isControlled = controlledMenuOpened !== undefined;
 	const menuOpened = isControlled ? controlledMenuOpened : internalMenuOpened;
 
-	// Fetch expanded book info when menu opens
-	useEffect(() => {
-		if (menuOpened && id && token && !expandedBookData && !isLoadingExpanded) {
-			setIsLoadingExpanded(true);
-			api
+	const setMenuOpened = (opened: boolean) => {
+		if (isControlled) {
+			onMenuChange?.(opened);
+		} else {
+			setInternalMenuOpened(opened);
+		}
+	};
+
+	// Fetch expanded book info and then open menu
+	const fetchAndOpenMenu = async () => {
+		if (!id || !token) {
+			setMenuOpened(true);
+			return;
+		}
+
+		// If we already have data, just open the menu
+		if (expandedBookData) {
+			setMenuOpened(true);
+			return;
+		}
+
+		setIsLoadingExpanded(true);
+		try {
+			const response = await api
 				.auth(token)
 				.get<LibraryItemExpanded>(`/api/items/${id}`, {
 					params: {
 						expanded: "1",
 						include: "progress",
 					},
-				})
-				.then((response) => {
-					console.log("[BookCard] Expanded book data fetched:", response.data);
-					setExpandedBookData(response.data);
-				})
-				.catch((error) => {
-					console.error(
-						"[BookCard] Failed to fetch expanded book data:",
-						error,
-					);
-				})
-				.finally(() => {
-					setIsLoadingExpanded(false);
 				});
-		}
-	}, [menuOpened, id, token, expandedBookData, isLoadingExpanded]);
-	const setMenuOpened = (opened: boolean) => {
-		if (isControlled) {
-			onMenuChange?.(opened);
-		} else {
-			setInternalMenuOpened(opened);
+			setExpandedBookData(response.data);
+		} catch (error) {
+			console.error("[BookCard] Failed to fetch expanded book data:", error);
+			// Still open menu even if fetch fails - will show basic options
+		} finally {
+			setIsLoadingExpanded(false);
+			setMenuOpened(true);
 		}
 	};
 
@@ -231,13 +237,13 @@ export function BookCard({
 			e.preventDefault();
 		}
 		e.stopPropagation();
-		setMenuOpened(true);
+		fetchAndOpenMenu();
 	};
 
 	const handleMenuIconClick = (e: React.MouseEvent) => {
 		e.preventDefault();
 		e.stopPropagation();
-		setMenuOpened(true);
+		fetchAndOpenMenu();
 	};
 
 	const handlePlay = async () => {
@@ -364,13 +370,13 @@ export function BookCard({
 							title={title}
 							height={height}
 						/>
-						{(isMouseHovered || isKeyboardFocused) && !isTouchOnlyDevice && (
+						{((isMouseHovered || isKeyboardFocused) && !isTouchOnlyDevice) || isLoadingExpanded ? (
 							<ActionIcon
 								variant="filled"
-								// color="black"
 								className="book-dots-icon dark:bg-black! light:bg-gray-50!"
 								size="sm"
 								radius="xl"
+								loading={isLoadingExpanded}
 								style={{
 									position: "absolute",
 									top: 8,
@@ -386,7 +392,7 @@ export function BookCard({
 									width={18}
 								/>
 							</ActionIcon>
-						)}
+						) : null}
 					</Card.Section>
 					<Card.Section py="xs" px={0} className="bg-transparent!">
 						{title && showTitle && (

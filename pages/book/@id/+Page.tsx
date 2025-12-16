@@ -23,7 +23,6 @@ import { usePageContext } from "vike-react/usePageContext";
 import DOMPurify from "dompurify";
 import { Icon } from "@iconify/react";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useShallow } from "zustand/react/shallow";
 import ColorThief from "colorthief";
 import { AbsAudioPlayer } from "../../../plugins/capacitor";
 import {
@@ -126,6 +125,7 @@ export default function Page() {
 	const [isDownloaded, setIsDownloaded] = useState(false);
 	const [showCover, setShowCover] = useState(false);
 	const [moreOptionsOpen, setMoreOptionsOpen] = useState(false);
+	const [isCoverLoading, setIsCoverLoading] = useState(true);
 	const [primaryColor, setPrimaryColor] = useState<string | null>(
 		DEFAULT_BUTTON_COLOR,
 	);
@@ -138,17 +138,12 @@ export default function Page() {
 	const { openLogin } = useAuthModal();
 	const buildImageUrl = useImageUrl();
 
-	// Global player state - use shallow comparison to avoid re-renders on currentTime changes
-	const { isPlaying, setPlaying, setBook, setChapters, setPlayerLoading } =
-		usePlayer(
-			useShallow((state) => ({
-				isPlaying: state.isPlaying,
-				setPlaying: state.setPlaying,
-				setBook: state.setBook,
-				setChapters: state.setChapters,
-				setPlayerLoading: state.setLoading,
-			})),
-		);
+	// Global player state - use individual selectors to avoid re-renders on unrelated changes
+	const isPlaying = usePlayer((state) => state.isPlaying);
+	const setPlaying = usePlayer((state) => state.setPlaying);
+	const setBook = usePlayer((state) => state.setBook);
+	const setChapters = usePlayer((state) => state.setChapters);
+	const setPlayerLoading = usePlayer((state) => state.setLoading);
 
 	// Open login modal if no token (only after hydration from localStorage)
 	useEffect(() => {
@@ -192,6 +187,11 @@ export default function Page() {
 			console.error("[book] Query Error:", bookError);
 		}
 	}, [bookError]);
+
+	// Reset cover loading state when navigating to a different book
+	useEffect(() => {
+		setIsCoverLoading(true);
+	}, [bookId]);
 
 	// Token is automatically persisted by Zustand store to localStorage under "absolve-session"
 	// The Capacitor plugin reads from there, so no manual sync needed
@@ -327,31 +327,41 @@ export default function Page() {
 				>
 					<Box p="xs" style={{ flex: 1 }} maw="430px" miw="330px">
 						<Stack gap="md">
-							<Skeleton visible={isLoadingState}>
-								{book?.coverUrl &&
-									(() => {
-										const coverUrl = buildImageUrl(book.coverUrl, {
-											// Only add timestamp if updatedAt exists
-											// Using Date.now() would prevent caching on every render
+							{/* Cover image with skeleton - stable container */}
+							<Box pos="relative" style={{ aspectRatio: "1", width: "100%" }}>
+								{(isLoadingState || isCoverLoading) && (
+									<Skeleton
+										w="100%"
+										h="100%"
+										radius="md"
+										pos="absolute"
+										style={{ inset: 0 }}
+									/>
+								)}
+								{book?.coverUrl && (
+									<Image
+										ref={imageRef}
+										src={`${buildImageUrl(book.coverUrl, {
 											...(book?.updatedAt && { timestamp: book.updatedAt }),
-										});
-										return (
-											<Image
-												ref={imageRef}
-												src={`${coverUrl}&width=1500&format=webp`}
-												alt={`Cover for ${book?.title ? book.title : "Unknown Title"}`}
-												fit="cover"
-												radius="md"
-												onClick={() => setShowCover(true)}
-												style={{ cursor: "pointer" }}
-											/>
-										);
-									})()}
+										})}&width=1500&format=webp`}
+										alt={`Cover for ${book?.title ? book.title : "Unknown Title"}`}
+										fit="cover"
+										radius="md"
+										onClick={() => setShowCover(true)}
+										onLoad={() => setIsCoverLoading(false)}
+										onError={() => setIsCoverLoading(false)}
+										style={{
+											cursor: "pointer",
+											opacity: isCoverLoading ? 0 : 1,
+											transition: "opacity 0.2s",
+										}}
+									/>
+								)}
 								{!book?.coverUrl && !isLoadingState && (
 									<Box
+										pos="absolute"
 										style={{
-											width: "100%",
-											aspectRatio: "1",
+											inset: 0,
 											backgroundColor: "var(--mantine-color-gray-3)",
 											borderRadius: "var(--mantine-radius-md)",
 											display: "flex",
@@ -362,7 +372,7 @@ export default function Page() {
 										<Text c="dimmed">No cover image</Text>
 									</Box>
 								)}
-							</Skeleton>
+							</Box>
 							{isLoadingState ? (
 								<Group gap="xs" grow>
 									<Skeleton height={42} radius="md" />
@@ -468,7 +478,7 @@ export default function Page() {
 						</Stack>
 					</Box>
 					<Stack gap="md" style={{ flex: 1 }} miw="330px">
-						<Card withBorder radius="md" p="0">
+						<Card withBorder radius="md" p="0" className="bg-card">
 							<Stack gap="md">
 								{isLoadingState ? (
 									<>
@@ -926,7 +936,12 @@ export default function Page() {
 				{/* Key Information Section */}
 
 				{isLoadingState ? (
-					<Card withBorder radius="md" p="0" className="mantine-Table-td">
+					<Card
+						withBorder
+						radius="md"
+						p="0"
+						className="mantine-Table-td bg-card"
+					>
 						<Table>
 							<Table.Tbody>
 								<Table.Tr>
@@ -945,7 +960,12 @@ export default function Page() {
 					</Card>
 				) : (
 					book?.description && (
-						<Card withBorder radius="md" p="0" className="mantine-Table-td">
+						<Card
+							withBorder
+							radius="md"
+							p="0"
+							className="mantine-Table-td bg-card"
+						>
 							<Table>
 								<Table.Tbody>
 									{/* <Table.Tr>

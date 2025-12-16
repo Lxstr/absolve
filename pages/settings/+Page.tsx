@@ -80,7 +80,6 @@ function VisualSettings() {
 					<ThemeChanger />
 				</Group>
 			</Group>
-			<Divider my="0" p="0" className="" />
 
 			<Group justify="space-between">
 				<Box>
@@ -99,7 +98,6 @@ function VisualSettings() {
 					w={200}
 				/>
 			</Group>
-			<Divider my="0" p="0" className="" />
 
 			<UnstyledButton onClick={() => setShowFontSizeModal(true)}>
 				<Group justify="space-between">
@@ -119,7 +117,6 @@ function VisualSettings() {
 					</Group>
 				</Group>
 			</UnstyledButton>
-			<Divider my="0" p="0" className="" />
 
 			{/* <Switch
 				withThumbIndicator={false}
@@ -142,7 +139,6 @@ function VisualSettings() {
 				size="md"
 				styles={{ body: { justifyContent: "space-between" } }}
 			/>
-			<Divider my="0" p="0" className="" />
 
 			<Switch
 				withThumbIndicator={false}
@@ -154,7 +150,6 @@ function VisualSettings() {
 				size="md"
 				styles={{ body: { justifyContent: "space-between" } }}
 			/>
-			<Divider my="0" p="0" className="" />
 
 			<Switch
 				withThumbIndicator={false}
@@ -192,7 +187,6 @@ function VisualSettings() {
 					</Group>
 				</Group>
 			</UnstyledButton>
-			<Divider my="0" p="0" className="" />
 
 			<UnstyledButton onClick={() => setShowMiniForwardModal(true)}>
 				<Group justify="space-between">
@@ -227,7 +221,6 @@ function VisualSettings() {
 				labelPosition="left"
 				styles={{ body: { justifyContent: "space-between" } }}
 			/>
-			<Divider my="0" p="0" className="" />
 
 			<Switch
 				withThumbIndicator={false}
@@ -402,7 +395,7 @@ export default function SettingsPage() {
 		<Container size="xs">
 			<Stack gap="lg">
 				{/* Server Authentication Section */}
-				<Card withBorder padding="lg" className="bg-card!">
+				<Card withBorder padding="lg" className="bg-card">
 					<Group justify="space-between" mb="md">
 						<Group gap="sm">
 							<Icon icon="lucide:server" width={20} />
@@ -495,7 +488,7 @@ export default function SettingsPage() {
 				</Card>
 
 				{/* Player Settings Section */}
-				<Card withBorder padding="lg" className="bg-card!">
+				<Card withBorder padding="lg" className="bg-card">
 					<Group gap="sm" mb="md">
 						<Icon icon="lucide:eye" width={20} />
 						<Text fw={600} size="lg">
@@ -507,7 +500,7 @@ export default function SettingsPage() {
 				</Card>
 
 				{/* About Section */}
-				<Card withBorder padding="lg" className="bg-card!">
+				<Card withBorder padding="lg" className="bg-card">
 					<Group gap="sm" mb="md">
 						<Icon icon="lucide:info" width={20} />
 						<Text fw={600} size="lg">
