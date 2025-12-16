@@ -21,6 +21,11 @@ const capacitorStorage: StateStorage = {
 export const SKIP_VALUES = [5, 10, 15, 20, 30, 40, 50, 60] as const;
 export type SkipValue = (typeof SKIP_VALUES)[number] | null;
 
+export const formatSkipValue = (value: SkipValue) => {
+  if (value === null) return "None";
+  return `${value}s`;
+};
+
 // Secondary control types
 export type SecondaryControlType = "speed" | "timer" | "chapters" | "bookmark";
 
@@ -40,9 +45,13 @@ export interface PlayerPreferences {
   showCurrentChapter: boolean;
   showTitle: boolean;
   showAuthor: boolean;
+  showPlayerTitle: boolean;
+  showPlayerAuthor: boolean;
+  showNextPreviousButtons: boolean;
   showSecondaryControls: boolean;
   secondaryControlsOnScreen: SecondaryControlType[];
   secondaryControlsInMenu: SecondaryControlType[];
+  secondaryControlsPosition: "top" | "bottom";
   einkMode: boolean;
   showBorders: boolean;
   showCards: boolean;
@@ -61,9 +70,13 @@ export interface PlayerPreferencesActions {
   setShowCurrentChapter: (value: boolean) => void;
   setShowTitle: (value: boolean) => void;
   setShowAuthor: (value: boolean) => void;
+  setShowPlayerTitle: (value: boolean) => void;
+  setShowPlayerAuthor: (value: boolean) => void;
   setShowSecondaryControls: (value: boolean) => void;
+  setShowNextPreviousButtons: (value: boolean) => void;
   setSecondaryControlsOnScreen: (value: SecondaryControlType[]) => void;
   setSecondaryControlsInMenu: (value: SecondaryControlType[]) => void;
+  setSecondaryControlsPosition: (value: "top" | "bottom") => void;
   setEinkMode: (value: boolean) => void;
   setShowBorders: (value: boolean) => void;
   setShowCards: (value: boolean) => void;
@@ -80,11 +93,15 @@ const defaultPreferences: PlayerPreferences = {
   showChapterProgress: true,
   showTotalProgress: true,
   showCurrentChapter: true,
+  showNextPreviousButtons: true,
   showTitle: true,
   showAuthor: true,
+  showPlayerTitle: true,
+  showPlayerAuthor: true,
   showSecondaryControls: false,
   secondaryControlsOnScreen: ["speed", "timer", "chapters", "bookmark"],
   secondaryControlsInMenu: [],
+  secondaryControlsPosition: "bottom",
   einkMode: false,
   showBorders: true,
   showCards: false,
@@ -106,9 +123,13 @@ export const usePlayerPreferences = create<PlayerPreferences & PlayerPreferences
       setShowCurrentChapter: (showCurrentChapter) => set({ showCurrentChapter }),
       setShowTitle: (showTitle) => set({ showTitle }),
       setShowAuthor: (showAuthor) => set({ showAuthor }),
+      setShowPlayerTitle: (showPlayerTitle) => set({ showPlayerTitle }),
+      setShowPlayerAuthor: (showPlayerAuthor) => set({ showPlayerAuthor }),
       setShowSecondaryControls: (showSecondaryControls) => set({ showSecondaryControls }),
+      setShowNextPreviousButtons: (showNextPreviousButtons) => set({ showNextPreviousButtons }),
       setSecondaryControlsOnScreen: (secondaryControlsOnScreen) => set({ secondaryControlsOnScreen }),
       setSecondaryControlsInMenu: (secondaryControlsInMenu) => set({ secondaryControlsInMenu }),
+      setSecondaryControlsPosition: (secondaryControlsPosition) => set({ secondaryControlsPosition }),
       setEinkMode: (einkMode) => set({ einkMode }),
       setShowBorders: (showBorders) => set({ showBorders }),
       setShowCards: (showCards) => set({ showCards }),

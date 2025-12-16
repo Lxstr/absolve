@@ -113,3 +113,50 @@ export function getProgress(current: number, total: number): number {
   if (!total) return 0;
   return Math.min(100, (current / total) * 100);
 }
+
+// Get previous chapter start time (or beginning if in first chapter)
+export function getPreviousChapterTime(
+  currentTime: number,
+  chapters?: Array<{ start: number; end: number }>
+): number {
+  if (!chapters?.length) return 0;
+  
+  // Find current chapter index
+  const currentIndex = chapters.findIndex(
+    (ch) => currentTime >= ch.start && currentTime < ch.end
+  );
+  
+  // If we're more than 3 seconds into the chapter, go to start of current chapter
+  // Otherwise go to previous chapter
+  if (currentIndex > 0) {
+    const currentChapter = chapters[currentIndex];
+    if (currentTime - currentChapter.start > 3) {
+      return currentChapter.start;
+    }
+    return chapters[currentIndex - 1].start;
+  }
+  
+  // If in first chapter or not found, go to beginning
+  return chapters[0]?.start ?? 0;
+}
+
+// Get next chapter start time (or stay at current if last chapter)
+export function getNextChapterTime(
+  currentTime: number,
+  chapters?: Array<{ start: number; end: number }>
+): number | null {
+  if (!chapters?.length) return null;
+  
+  // Find current chapter index
+  const currentIndex = chapters.findIndex(
+    (ch) => currentTime >= ch.start && currentTime < ch.end
+  );
+  
+  // If there's a next chapter, return its start time
+  if (currentIndex >= 0 && currentIndex < chapters.length - 1) {
+    return chapters[currentIndex + 1].start;
+  }
+  
+  // Already in last chapter or not found
+  return null;
+}

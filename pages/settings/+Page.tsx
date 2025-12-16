@@ -25,43 +25,27 @@ import {
 	SKIP_VALUES,
 	type SkipValue,
 	type FontType,
+	formatSkipValue,
 } from "../../utils/preferences";
 import ThemeChanger from "../../components/ThemeChanger";
 import { useMantineColorScheme } from "@mantine/core";
-import { SecondaryControlsConfig } from "../../components/SecondaryControlsConfig";
 
 function VisualSettings() {
 	const { colorScheme } = useMantineColorScheme();
 	const {
-		skipBackward,
-		skipForward,
 		miniSkipBackward,
 		miniSkipForward,
-		showChapterProgress,
-		showTotalProgress,
-		showCurrentChapter,
 		showTitle,
 		showAuthor,
-		secondaryControlsOnScreen,
-		secondaryControlsInMenu,
-		einkMode,
 		showBorders,
 		showCards,
 		fontFamily,
 		fontSize,
 		showTabBarText,
-		setSkipBackward,
-		setSkipForward,
 		setMiniSkipBackward,
 		setMiniSkipForward,
-		setShowChapterProgress,
-		setShowTotalProgress,
-		setShowCurrentChapter,
 		setShowTitle,
 		setShowAuthor,
-		setSecondaryControlsOnScreen,
-		setSecondaryControlsInMenu,
-		setEinkMode,
 		setShowBorders,
 		setShowCards,
 		setFontFamily,
@@ -69,16 +53,10 @@ function VisualSettings() {
 		setShowTabBarText,
 	} = usePlayerPreferences();
 
-	const [showBackwardModal, setShowBackwardModal] = useState(false);
-	const [showForwardModal, setShowForwardModal] = useState(false);
+
 	const [showMiniBackwardModal, setShowMiniBackwardModal] = useState(false);
 	const [showMiniForwardModal, setShowMiniForwardModal] = useState(false);
-	const [showSecondaryControlsModal, setShowSecondaryControlsModal] =
-		useState(false);
 	const [showFontSizeModal, setShowFontSizeModal] = useState(false);
-
-	const formatSkipValue = (value: SkipValue) =>
-		value === null ? "None" : `${value}s`;
 
 	return (
 		<Stack gap="md">
@@ -189,138 +167,7 @@ function VisualSettings() {
 				styles={{ body: { justifyContent: "space-between" } }}
 			/>
 
-			{/* <Divider my="0" /> */}
-			<Text size="md" fw={500} c="dimmed" mt="md">
-				Expanded Player
-			</Text>
-
-			<Switch
-				withThumbIndicator={false}
-				label="Show chapter progress"
-				// description="Display progress within current chapter"
-				checked={showChapterProgress}
-				onChange={(e) => setShowChapterProgress(e.currentTarget.checked)}
-				labelPosition="left"
-				size="md"
-				styles={{ body: { justifyContent: "space-between" } }}
-			/>
-			<Divider my="0" p="0" className="" />
-
-			<Switch
-				withThumbIndicator={false}
-				label="Show total progress"
-				// description="Display overall book progress"
-				checked={showTotalProgress}
-				onChange={(e) => setShowTotalProgress(e.currentTarget.checked)}
-				labelPosition="left"
-				size="md"
-				styles={{ body: { justifyContent: "space-between" } }}
-			/>
-			<Divider my="0" p="0" className="" />
-
-			<Switch
-				withThumbIndicator={false}
-				label="Show current chapter"
-				// description="Display chapter name in player"
-				checked={showCurrentChapter}
-				onChange={(e) => setShowCurrentChapter(e.currentTarget.checked)}
-				labelPosition="left"
-				size="md"
-				styles={{ body: { justifyContent: "space-between" } }}
-			/>
-			<Divider my="0" p="0" className="" />
-
-			<Switch
-				withThumbIndicator={false}
-				label="Show previous/next buttons"
-				checked={
-					secondaryControlsOnScreen.includes("previous" as any) &&
-					secondaryControlsOnScreen.includes("next" as any)
-				}
-				onChange={(e) => {
-					const enabled = e.currentTarget.checked;
-					const previous = "previous" as any;
-					const next = "next" as any;
-					if (enabled) {
-						// Add "previous" and "next" to on screen controls and remove from menu controls
-						const updatedOnScreen = [
-							...secondaryControlsOnScreen.filter(
-								(c) => c !== previous && c !== next,
-							),
-							previous,
-							next,
-						];
-						const updatedInMenu = secondaryControlsInMenu.filter(
-							(c) => c !== previous && c !== next,
-						);
-						setSecondaryControlsOnScreen(updatedOnScreen);
-						setSecondaryControlsInMenu(updatedInMenu);
-					} else {
-						// Remove "previous" and "next" from on screen controls
-						setSecondaryControlsOnScreen(
-							secondaryControlsOnScreen.filter(
-								(c) => c !== previous && c !== next,
-							),
-						);
-					}
-				}}
-				labelPosition="left"
-				size="md"
-				styles={{ body: { justifyContent: "space-between" } }}
-			/>
-			<Divider my="0" p="0" className="" />
-
-			<UnstyledButton onClick={() => setShowBackwardModal(true)}>
-				<Group justify="space-between">
-					<Box>
-						<Text size="md" fw={500}>
-							Skip Backward
-						</Text>
-						{/* <Text size="md" c="dimmed">
-							Rewind button duration
-						</Text> */}
-					</Box>
-					<Group gap="xs">
-						<Text size="md" c="dimmed">
-							{formatSkipValue(skipBackward)}
-						</Text>
-						<Icon icon="lucide:chevron-right" width={16} color="gray" />
-					</Group>
-				</Group>
-			</UnstyledButton>
-			<Divider my="0" p="0" className="" />
-
-			<UnstyledButton onClick={() => setShowForwardModal(true)}>
-				<Group justify="space-between">
-					<Box>
-						<Text size="md" fw={500}>
-							Skip Forward
-						</Text>
-						{/* <Text size="md" c="dimmed">
-							Fast-forward button duration
-						</Text> */}
-					</Box>
-					<Group gap="xs">
-						<Text size="md" c="dimmed">
-							{formatSkipValue(skipForward)}
-						</Text>
-						<Icon icon="lucide:chevron-right" width={16} color="gray" />
-					</Group>
-				</Group>
-			</UnstyledButton>
-			<Divider my="0" p="0" className="" />
-
-			<UnstyledButton onClick={() => setShowSecondaryControlsModal(true)}>
-				<Group justify="space-between">
-					<Box>
-						<Text size="md" fw={500}>
-							Configure secondary controls
-						</Text>
-					</Box>
-					<Icon icon="lucide:chevron-right" width={16} color="gray" />
-				</Group>
-			</UnstyledButton>
-			<Divider my="0" p="0" className="" />
+		
 
 			{/* Mini Player Skip Times */}
 			<Text size="md" fw={500} c="dimmed" mt="md">
@@ -393,79 +240,7 @@ function VisualSettings() {
 				styles={{ body: { justifyContent: "space-between" } }}
 			/>
 
-			{/* Skip Backward Modal */}
-			<Modal
-				opened={showBackwardModal}
-				onClose={() => setShowBackwardModal(false)}
-				title="Skip Backward"
-				centered
-				size="md"
-			>
-				<Stack gap="xs">
-					<Button
-						variant={skipBackward === null ? "filled" : "subtle"}
-						onClick={() => {
-							setSkipBackward(null);
-							setShowBackwardModal(false);
-						}}
-						fullWidth
-						justify="start"
-					>
-						None
-					</Button>
-					{SKIP_VALUES.map((value) => (
-						<Button
-							key={value}
-							variant={skipBackward === value ? "filled" : "subtle"}
-							onClick={() => {
-								setSkipBackward(value);
-								setShowBackwardModal(false);
-							}}
-							fullWidth
-							justify="start"
-						>
-							{value} seconds
-						</Button>
-					))}
-				</Stack>
-			</Modal>
-
-			{/* Skip Forward Modal */}
-			<Modal
-				opened={showForwardModal}
-				onClose={() => setShowForwardModal(false)}
-				title="Skip Forward"
-				centered
-				size="md"
-			>
-				<Stack gap="xs">
-					<Button
-						variant={skipForward === null ? "filled" : "subtle"}
-						onClick={() => {
-							setSkipForward(null);
-							setShowForwardModal(false);
-						}}
-						fullWidth
-						justify="start"
-					>
-						None
-					</Button>
-					{SKIP_VALUES.map((value) => (
-						<Button
-							key={value}
-							variant={skipForward === value ? "filled" : "subtle"}
-							onClick={() => {
-								setSkipForward(value);
-								setShowForwardModal(false);
-							}}
-							fullWidth
-							justify="start"
-						>
-							{value} seconds
-						</Button>
-					))}
-				</Stack>
-			</Modal>
+			
 
 			{/* Mini Skip Backward Modal */}
 			<Modal
@@ -579,23 +354,6 @@ function VisualSettings() {
 				</Stack>
 			</Modal>
 
-			{/* Secondary Controls Configuration Modal */}
-			<Modal
-				opened={showSecondaryControlsModal}
-				onClose={() => setShowSecondaryControlsModal(false)}
-				title="Configure Secondary Controls"
-				centered
-				size="md"
-			>
-				<SecondaryControlsConfig
-					onScreenControls={secondaryControlsOnScreen}
-					menuControls={secondaryControlsInMenu}
-					onChange={(onScreen, menu) => {
-						setSecondaryControlsOnScreen(onScreen);
-						setSecondaryControlsInMenu(menu);
-					}}
-				/>
-			</Modal>
 		</Stack>
 	);
 }
