@@ -6,8 +6,6 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { navigate } from "vike/client/router";
 import { useSession, useAuthModal, useHasHydrated } from "../../utils/session";
 
-const LIBRARY_ID = "9535b62f-0c2f-429b-8cc6-fe4160c91281";
-
 // Query keys specific to this page
 const queryKeys = {
 	books: (libraryId: string, sort: string, desc: number) =>
@@ -22,6 +20,8 @@ async function fetchBooks({
 	etag,
 	sortField,
 	sortDesc,
+	endpoint,
+	selection = "results",
 }: {
 	pageParam?: number;
 	token: string;
@@ -29,6 +29,8 @@ async function fetchBooks({
 	etag?: string;
 	sortField?: string;
 	sortDesc?: number;
+	endpoint?: string;
+	selection?: string;
 }): Promise<{
 	books: Book[];
 	total: number;
@@ -36,7 +38,7 @@ async function fetchBooks({
 	etag?: string;
 } | null> {
 	const { authenticatedHttp } = await import("../../utils/http");
-	const booksUrl = `/api/libraries/${LIBRARY_ID}/items`;
+	const booksUrl = `/api/${endpoint}`;
 
 	const headers: Record<string, string> = {};
 	// Add If-None-Match header if we have an ETag (conditional request)
@@ -80,7 +82,10 @@ async function fetchBooks({
 	const responseEtag =
 		response.headers?.["etag"] || response.headers?.["ETag"] || undefined;
 	console.log("[absplayer] API Response:", data);
-	const items = data?.results || [];
+	// Use dynamic property access: "results" for library items, "libraryItems" for in-progress
+	const items =
+		((data as Record<string, unknown>)?.[selection] as typeof data.results) ||
+		[];
 	console.log("[absplayer] Items:", items);
 
 	type LibraryItem = {
@@ -110,7 +115,7 @@ async function fetchBooks({
 		userMediaProgress: item.userMediaProgress,
 	}));
 
-	const total = data.total || 0;
+	const total = data.total || items.length;
 	const hasMore = (pageParam + 1) * limit < total;
 	const nextPage = hasMore ? pageParam + 1 : null;
 
@@ -118,11 +123,17 @@ async function fetchBooks({
 }
 
 export default function HorizontalBookScroll({
+	endpoint,
 	sortField,
 	sortDesc,
+	selection = "results",
+	title,
 }: {
 	sortField: string;
 	sortDesc: number;
+	endpoint: string;
+	selection?: string;
+	title: string;
 }) {
 	const scrollContainerRef = useRef<HTMLDivElement>(null);
 	const observerTargetRef = useRef<HTMLDivElement>(null);
@@ -152,7 +163,7 @@ export default function HorizontalBookScroll({
 		isLoading,
 		error: booksError,
 	} = useInfiniteQuery({
-		queryKey: queryKeys.books(LIBRARY_ID, sortField, sortDesc),
+		queryKey: queryKeys.books(endpoint, sortField, sortDesc),
 		queryFn: async ({ pageParam }) => {
 			if (!token) throw new Error("No token available");
 
@@ -164,7 +175,7 @@ export default function HorizontalBookScroll({
 					nextPage: number | null;
 					etag?: string;
 				}>;
-			}>(queryKeys.books(LIBRARY_ID, sortField, sortDesc));
+			}>(queryKeys.books(endpoint, sortField, sortDesc));
 
 			// Get the ETag for THIS specific page (if it exists in cache)
 			const etag = queryData?.pages?.[pageParam as number]?.etag;
@@ -176,6 +187,8 @@ export default function HorizontalBookScroll({
 				etag,
 				sortField,
 				sortDesc,
+				endpoint,
+				selection,
 			});
 
 			// If 304 Not Modified (null returned), use cached data
@@ -189,6 +202,8 @@ export default function HorizontalBookScroll({
 					token,
 					sortField,
 					sortDesc,
+					endpoint,
+					selection,
 				})) as {
 					books: Book[];
 					total: number;
@@ -303,7 +318,7 @@ export default function HorizontalBookScroll({
 	return (
 		<>
 			<Title order={3} mb="md" pl="md">
-				Recent Books
+				{title}
 			</Title>
 			{error && (
 				<Alert color="red" title="Error" mb="md">
