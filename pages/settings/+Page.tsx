@@ -102,6 +102,7 @@ function VisualSettings() {
 					<ThemeChanger />
 				</Group>
 			</Group>
+			<Divider my="0" p="0" className="" />
 
 			<Group justify="space-between">
 				<Box>
@@ -120,14 +121,15 @@ function VisualSettings() {
 					w={200}
 				/>
 			</Group>
+			<Divider my="0" p="0" className="" />
 
 			<UnstyledButton onClick={() => setShowFontSizeModal(true)}>
 				<Group justify="space-between">
 					<Box>
-						<Text size="md" fw={500}>
+						<Text size="md" fw={500} className="mantine-Switch-label">
 							Font size
 						</Text>
-						<Text size="xs" c="dimmed">
+						<Text size="xs" c="dimmed" className="mantine-Switch-description">
 							Adjust base font size (scales all text)
 						</Text>
 					</Box>
@@ -139,6 +141,7 @@ function VisualSettings() {
 					</Group>
 				</Group>
 			</UnstyledButton>
+			<Divider my="0" p="0" className="" />
 
 			{/* <Switch
 				withThumbIndicator={false}
@@ -161,6 +164,7 @@ function VisualSettings() {
 				size="md"
 				styles={{ body: { justifyContent: "space-between" } }}
 			/>
+			<Divider my="0" p="0" className="" />
 
 			<Switch
 				withThumbIndicator={false}
@@ -172,6 +176,7 @@ function VisualSettings() {
 				size="md"
 				styles={{ body: { justifyContent: "space-between" } }}
 			/>
+			<Divider my="0" p="0" className="" />
 
 			<Switch
 				withThumbIndicator={false}
@@ -199,6 +204,7 @@ function VisualSettings() {
 				size="md"
 				styles={{ body: { justifyContent: "space-between" } }}
 			/>
+			<Divider my="0" p="0" className="" />
 
 			<Switch
 				withThumbIndicator={false}
@@ -210,6 +216,7 @@ function VisualSettings() {
 				size="md"
 				styles={{ body: { justifyContent: "space-between" } }}
 			/>
+			<Divider my="0" p="0" className="" />
 
 			<Switch
 				withThumbIndicator={false}
@@ -221,6 +228,7 @@ function VisualSettings() {
 				size="md"
 				styles={{ body: { justifyContent: "space-between" } }}
 			/>
+			<Divider my="0" p="0" className="" />
 
 			<Switch
 				withThumbIndicator={false}
@@ -260,6 +268,7 @@ function VisualSettings() {
 				size="md"
 				styles={{ body: { justifyContent: "space-between" } }}
 			/>
+			<Divider my="0" p="0" className="" />
 
 			<UnstyledButton onClick={() => setShowBackwardModal(true)}>
 				<Group justify="space-between">
@@ -279,6 +288,7 @@ function VisualSettings() {
 					</Group>
 				</Group>
 			</UnstyledButton>
+			<Divider my="0" p="0" className="" />
 
 			<UnstyledButton onClick={() => setShowForwardModal(true)}>
 				<Group justify="space-between">
@@ -298,6 +308,7 @@ function VisualSettings() {
 					</Group>
 				</Group>
 			</UnstyledButton>
+			<Divider my="0" p="0" className="" />
 
 			<UnstyledButton onClick={() => setShowSecondaryControlsModal(true)}>
 				<Group justify="space-between">
@@ -309,7 +320,7 @@ function VisualSettings() {
 					<Icon icon="lucide:chevron-right" width={16} color="gray" />
 				</Group>
 			</UnstyledButton>
-			{/* <Divider my="0" /> */}
+			<Divider my="0" p="0" className="" />
 
 			{/* Mini Player Skip Times */}
 			<Text size="md" fw={500} c="dimmed" mt="md">
@@ -334,6 +345,7 @@ function VisualSettings() {
 					</Group>
 				</Group>
 			</UnstyledButton>
+			<Divider my="0" p="0" className="" />
 
 			<UnstyledButton onClick={() => setShowMiniForwardModal(true)}>
 				<Group justify="space-between">
@@ -368,6 +380,7 @@ function VisualSettings() {
 				labelPosition="left"
 				styles={{ body: { justifyContent: "space-between" } }}
 			/>
+			<Divider my="0" p="0" className="" />
 
 			<Switch
 				withThumbIndicator={false}
@@ -631,7 +644,7 @@ export default function SettingsPage() {
 		<Container size="xs">
 			<Stack gap="lg">
 				{/* Server Authentication Section */}
-				<Card withBorder padding="lg">
+				<Card withBorder padding="lg" className="bg-card!">
 					<Group justify="space-between" mb="md">
 						<Group gap="sm">
 							<Icon icon="lucide:server" width={20} />
@@ -724,7 +737,7 @@ export default function SettingsPage() {
 				</Card>
 
 				{/* Player Settings Section */}
-				<Card withBorder padding="lg">
+				<Card withBorder padding="lg" className="bg-card!">
 					<Group gap="sm" mb="md">
 						<Icon icon="lucide:eye" width={20} />
 						<Text fw={600} size="lg">
@@ -736,7 +749,7 @@ export default function SettingsPage() {
 				</Card>
 
 				{/* About Section */}
-				<Card withBorder padding="lg">
+				<Card withBorder padding="lg" className="bg-card!">
 					<Group gap="sm" mb="md">
 						<Icon icon="lucide:info" width={20} />
 						<Text fw={600} size="lg">

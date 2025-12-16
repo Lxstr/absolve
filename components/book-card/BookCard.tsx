@@ -1,6 +1,6 @@
 import { Card, Image, Text, Skeleton, Menu, ActionIcon } from "@mantine/core";
 import { useState, useRef, useEffect } from "react";
-import type { Book, LibraryItemExpanded } from "../../pages/types";
+import type { Book, LibraryItemExpanded } from "../../utils/types";
 import { usePlayerPreferences } from "../../utils/preferences";
 import { Icon } from "@iconify/react";
 import { useSession } from "../../utils/session";
@@ -388,7 +388,7 @@ export function BookCard({
 							</ActionIcon>
 						)}
 					</Card.Section>
-					<Card.Section py="xs" px={0}>
+					<Card.Section py="xs" px={0} className="bg-transparent!">
 						{title && showTitle && (
 							<Text size="sm" fw={500} lineClamp={2}>
 								{title}
@@ -403,7 +403,7 @@ export function BookCard({
 				</Card>
 			</Menu.Target>
 
-			<Menu.Dropdown>
+			<Menu.Dropdown className="bg-toolbar!">
 				<Menu.Item
 					leftSection={<Icon icon="lucide:play" width={18} />}
 					onClick={handlePlay}

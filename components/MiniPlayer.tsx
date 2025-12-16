@@ -55,7 +55,7 @@ export function MiniPlayer() {
 		<Paper
 			id="mini-player"
 			onClick={expand}
-			className="player bg-toolbars!"
+			className="player bg-toolbar!"
 			withBorder={false}
 			style={{
 				position: "fixed",

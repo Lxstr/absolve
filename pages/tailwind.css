@@ -5,17 +5,24 @@
 @custom-variant light (&:where(:root[data-mantine-color-scheme="light"], :root[data-mantine-color-scheme="light"] *));
 
 @layer base {
-  html {
-    padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
-    padding-bottom: var(
-      --safe-area-inset-bottom,
-      env(safe-area-inset-bottom, 0px)
-    );
-    padding-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
-    padding-right: var(
-      --safe-area-inset-right,
-      env(safe-area-inset-right, 0px)
-    );
+  :root {
+    --status-bar-bg: var(--color-toolbars-bg);
+  }
+
+  :root[data-mantine-color-scheme="light"] body {
+    --color-toolbars-bg: var(--color-gray-100);
+  }
+
+  :root[data-mantine-color-scheme="dark"] body {
+    --color-toolbars-bg: var(--mantine-color-dark-8);
+  }
+
+  :root[data-mantine-color-scheme="light"] body {
+    --color-cards-bg: var(--color-gray-50);
+  }
+
+  :root[data-mantine-color-scheme="dark"] body {
+    --color-cards-bg: var(--mantine-color-dark-9);
   }
 
   :root {
@@ -27,6 +34,20 @@
     :root {
       font-size: var(--app-font-size, 18px);
     }
+  }
+
+  html {
+    padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    padding-bottom: var(
+      --safe-area-inset-bottom,
+      env(safe-area-inset-bottom, 0px)
+    );
+    padding-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+    padding-right: var(
+      --safe-area-inset-right,
+      env(safe-area-inset-right, 0px)
+    );
+    background-color: var(--color-toolbar-bg);
   }
 
   body {
@@ -47,16 +68,6 @@
     }
   }
 
-  :root:not([data-show-borders="true"]) *:not(.mantine-Divider-root) {
-    border: none !important;
-  }
-
-  :root:not([data-show-cards="true"]) .mantine-Card-root {
-    border: none !important;
-    background-color: transparent !important;
-    box-shadow: none !important;
-  }
-
   h1,
   h2,
   h3,
@@ -66,39 +77,38 @@
     font-weight: 600 !important;
   }
 
-  :root {
-    --status-bar-bg: var(--color-toolbars-bg);
+  :root:not([data-show-borders="true"]) *:not(.mantine-Divider-root) {
+    border: none !important;
   }
 
-  :root[data-mantine-color-scheme="light"] body {
-    --color-toolbars-bg: var(--color-gray-100);
-  }
-
-  :root[data-mantine-color-scheme="dark"] body {
-    --color-toolbars-bg: var(--mantine-color-dark-8);
+  :root:not([data-show-cards="true"]) .bg-card {
+    border: none !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
   }
 }
 
-@utility bg-toolbars {
+@utility bg-toolbar {
   background-color: var(--color-toolbars-bg);
 }
 
+@utility bg-card {
+  background-color: var(--color-cards-bg) !important;
+}
+
 @layer components {
-  :root[data-mantine-color-scheme="light"]
-    .mantine-Paper-root:not(#mini-player) {
-    background-color: var(--color-gray-50) !important;
-  }
-
-  :root[data-mantine-color-scheme="light"] .mantine-Menu-dropdown {
-    background-color: var(--color-gray-100) !important;
-  }
-
-  :root[data-mantine-color-scheme="dark"] .mantine-Paper-root {
-    background-color: var(--mantine-color-dark-8) !important;
+  .mantine-Switch-track {
+    align-self: center;
   }
 
   .mantine-Modal-header {
     background-color: unset !important;
+  }
+
+  main.mantine-AppShell-header {
+    padding-top: env(safe-area-inset-top);
+    /* margin-top: calc(-1 * env(safe-area-inset-top)); */
+    /* height: calc(60px + env(safe-area-inset-top)); */
   }
 
   @media (min-width: 768px) {

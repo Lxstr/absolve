@@ -181,7 +181,7 @@ function StatusBarConfig() {
 
 					// Get background color based on theme
 					const isDark = colorScheme === "dark";
-					const backgroundColor = isDark ? "#111827" : "#f8f9fa"; // Match theme colors
+					const backgroundColor = isDark ? "blue" : "lightblue"; // Match theme colors
 
 					// Set status bar style and background
 					await StatusBar.setStyle({
@@ -279,15 +279,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 						footer={{ height: 60, offset: false }}
 						padding="md"
 					>
-						<AppShell.Header
-							style={{
-								paddingTop: "env(safe-area-inset-top)",
-								// Extend background into status bar area
-								marginTop: "calc(-1 * env(safe-area-inset-top))",
-								height: "calc(60px + env(safe-area-inset-top))",
-							}}
-							className="bg-toolbars!"
-						>
+						<AppShell.Header className="bg-toolbar!">
 							<Group h="60px" px="md">
 								<HeaderTitle />
 							</Group>
@@ -298,7 +290,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 								<AppShell.Navbar
 									p="md"
 									visibleFrom="sm"
-									className="bg-toolbars!"
+									className="bg-toolbar!"
 								>
 									<Stack gap="xs">
 										{navLinks.map((link) => (
@@ -312,7 +304,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 										))}
 									</Stack>
 								</AppShell.Navbar>
-								<AppShell.Main className="w-full">{children}</AppShell.Main>
+								<AppShell.Main className="w-full dark:bg-black!">
+									{children}
+								</AppShell.Main>
 								<Player />
 							</div>
 						</div>
@@ -320,7 +314,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 							hiddenFrom="sm"
 							p={0}
 							withBorder
-							className="bg-toolbars!"
+							className="bg-toolbar!"
 						>
 							<Group justify="space-around" h="100%" gap={0}>
 								{navLinks.map((link) => (
