@@ -297,7 +297,7 @@ export function ExpandedPlayer() {
 							justifyContent: "space-between",
 							minHeight: 0,
 							maxHeight: "max-content",
-							maxWidth: "320px",
+							maxWidth: "500px",
 							margin: "auto",
 							overflow: "hidden",
 						}}
@@ -357,7 +357,7 @@ export function ExpandedPlayer() {
 						</Stack>
 					</Stack>
 					{showChapterProgress && currentChapterData && (
-						<>
+						<div>
 							<Slider
 								value={chapterProgress}
 								size="xs"
@@ -373,12 +373,12 @@ export function ExpandedPlayer() {
 									-{formatTime(chapterRemaining)}
 								</Text>
 							</Group>
-						</>
+						</div>
 					)}
 
 					{/* Progress slider */}
 					{showTotalProgress && (
-						<>
+						<div>
 							<Slider
 								value={progress}
 								onChange={handleSeek}
@@ -395,7 +395,7 @@ export function ExpandedPlayer() {
 									-{formatTime(remaining)}
 								</Text>
 							</Group>
-						</>
+						</div>
 					)}
 
 					{/* Main controls */}
@@ -500,7 +500,7 @@ export function ExpandedPlayer() {
 								<ActionIcon
 									variant="outline"
 									size="md"
-									className="flex-1"
+									className="flex-1 overflow-visible"
 									onClick={() => {
 										const newSpeed = Math.max(
 											0.5,
@@ -511,7 +511,12 @@ export function ExpandedPlayer() {
 								>
 									<Icon icon="lucide:minus" width={16} />
 								</ActionIcon>
-								<Text size="sm" fw={600} ta="center">
+								<Text
+									size="sm"
+									fw={600}
+									ta="center"
+									className="flex-1 overflow-visible"
+								>
 									{playbackRate}x
 								</Text>
 								<ActionIcon

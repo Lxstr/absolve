@@ -343,7 +343,7 @@ export default function Page() {
 										ref={imageRef}
 										src={`${buildImageUrl(book.coverUrl, {
 											...(book?.updatedAt && { timestamp: book.updatedAt }),
-										})}&width=1500&format=webp`}
+										})}&width=1100&format=webp`}
 										alt={`Cover for ${book?.title ? book.title : "Unknown Title"}`}
 										fit="cover"
 										radius="md"

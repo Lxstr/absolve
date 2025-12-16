@@ -47,7 +47,7 @@
       --safe-area-inset-right,
       env(safe-area-inset-right, 0px)
     );
-    background-color: var(--color-toolbar-bg);
+    background-color: var(--color-toolbars-bg);
   }
 
   body {
@@ -129,8 +129,10 @@
         var(--mini-player-height) + var(--app-shell-padding)
     ) !important;
     overflow-y: auto;
-    padding-left: 0;
-    padding-right: 0;
+    padding-left: 0 !important;
+    padding-inline-start: 0 !important;
+    padding-inline-end: 0 !important;
+    padding-right: 0 !important;
   }
 
   #mini-player {

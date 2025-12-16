@@ -53,7 +53,6 @@ function VisualSettings() {
 		setShowTabBarText,
 	} = usePlayerPreferences();
 
-
 	const [showMiniBackwardModal, setShowMiniBackwardModal] = useState(false);
 	const [showMiniForwardModal, setShowMiniForwardModal] = useState(false);
 	const [showFontSizeModal, setShowFontSizeModal] = useState(false);
@@ -162,8 +161,6 @@ function VisualSettings() {
 				styles={{ body: { justifyContent: "space-between" } }}
 			/>
 
-		
-
 			{/* Mini Player Skip Times */}
 			<Text size="md" fw={500} c="dimmed" mt="md">
 				Mini Player
@@ -232,8 +229,6 @@ function VisualSettings() {
 				labelPosition="left"
 				styles={{ body: { justifyContent: "space-between" } }}
 			/>
-
-			
 
 			{/* Mini Skip Backward Modal */}
 			<Modal
@@ -346,7 +341,6 @@ function VisualSettings() {
 					</Stack>
 				</Stack>
 			</Modal>
-
 		</Stack>
 	);
 }
