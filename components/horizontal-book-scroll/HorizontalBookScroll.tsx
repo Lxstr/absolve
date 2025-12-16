@@ -1,7 +1,7 @@
 import type { Book, UserMediaProgress } from "../../utils/types.js";
 import { Text, Title, Alert, Box } from "@mantine/core";
 import { BookCard } from "../../components/book-card/BookCard.js";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { navigate } from "vike/client/router";
 import { useSession, useAuthModal, useHasHydrated } from "../../utils/session";
@@ -202,14 +202,8 @@ export default function HorizontalBookScroll({
 		enabled: !!token, // Only fetch when we have a token
 		initialPageParam: 0,
 		getNextPageParam: (lastPage) => lastPage.nextPage,
-		// Use very short staleTime - server will tell us if data changed via 304
-		staleTime: 0, // Always check, but server returns 304 if unchanged
-		// Refetch on window focus to check for updates (with conditional requests)
-		refetchOnWindowFocus: true,
-		// Optional: Periodic background refetching (only while component is mounted) esp with etags
-		// Uncomment if you want automatic updates every 5 minutes:
-		// refetchInterval: 1000 * 60 * 5, // 5 minutes
-		// refetchIntervalInBackground: true, // Continue even when tab is in background
+		// Use global staleTime (5 min) - data won't refetch on navigation if cached
+		// ETag support means even when stale, server returns 304 if unchanged
 	});
 
 	// Flatten all pages into a single array
@@ -250,58 +244,29 @@ export default function HorizontalBookScroll({
 		};
 	}, [books.length]); // Re-attach when books change
 
-	// Restore scroll position on any client-side navigation (back button OR tab click)
-	// Only reset scroll on page refresh/reload
-	useEffect(() => {
+	// Restore scroll position on client-side navigation, reset on page refresh
+	// useLayoutEffect runs before paint, preventing visible scroll jump
+	useLayoutEffect(() => {
 		const container = scrollContainerRef.current;
 		if (!container || isLoading || books.length === 0) return;
-		if (hasRestoredScrollRef.current) return; // Only restore once
+		if (hasRestoredScrollRef.current) return;
 
-		// Check if this is a page refresh (vs client-side navigation)
-		const isPageRefresh = () => {
-			if (typeof performance === "undefined") return false;
-			const navEntries = performance.getEntriesByType(
-				"navigation",
-			) as PerformanceNavigationTiming[];
-			return navEntries.length > 0 && navEntries[0].type === "reload";
-		};
+		hasRestoredScrollRef.current = true;
+
+		// Check if this is a page refresh
+		const navEntry = performance?.getEntriesByType?.("navigation")?.[0] as
+			| PerformanceNavigationTiming
+			| undefined;
+		const isPageRefresh = navEntry?.type === "reload";
+
+		if (isPageRefresh) {
+			sessionStorage.removeItem("indexScrollPosition");
+			return; // scrollLeft is already 0 on fresh mount
+		}
 
 		const savedPosition = sessionStorage.getItem("indexScrollPosition");
-
-		if (isPageRefresh()) {
-			// On page refresh: clear saved position and scroll to start
-			hasRestoredScrollRef.current = true;
-			sessionStorage.removeItem("indexScrollPosition");
-			requestAnimationFrame(() => {
-				if (container) {
-					container.scrollLeft = 0;
-				}
-			});
-		} else if (savedPosition !== null) {
-			// On any client-side navigation (back or tab click): restore scroll position
-			hasRestoredScrollRef.current = true;
-			const restoreScroll = () => {
-				requestAnimationFrame(() => {
-					if (container) {
-						container.scrollLeft = Number(savedPosition);
-					}
-				});
-			};
-
-			// Try immediately
-			restoreScroll();
-
-			// Also try after delays to account for layout and image loading
-			const timeoutId1 = setTimeout(restoreScroll, 100);
-			const timeoutId2 = setTimeout(restoreScroll, 300);
-
-			return () => {
-				clearTimeout(timeoutId1);
-				clearTimeout(timeoutId2);
-			};
-		} else {
-			// Initial first visit (no saved position) - nothing to restore
-			hasRestoredScrollRef.current = true;
+		if (savedPosition !== null) {
+			container.scrollLeft = Number(savedPosition);
 		}
 	}, [isLoading, books.length]);
 
