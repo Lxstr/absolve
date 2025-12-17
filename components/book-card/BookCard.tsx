@@ -298,7 +298,7 @@ export function BookCard({
 			queryClient.invalidateQueries({
 				queryKey: ["absplayer", "book", id],
 			});
-			queryClient.invalidateQueries({ queryKey: ["absplayer", "books"] });
+			queryClient.invalidateQueries({ queryKey: ["absplayer"] });
 		} catch (error) {
 			console.error("Failed to mark as finished:", error);
 		}
@@ -317,7 +317,7 @@ export function BookCard({
 			queryClient.invalidateQueries({
 				queryKey: ["absplayer", "book", id],
 			});
-			queryClient.invalidateQueries({ queryKey: ["absplayer", "books"] });
+			queryClient.invalidateQueries({ queryKey: ["absplayer"] });
 		} catch (error) {
 			console.error("Failed to reset progress:", error);
 		}
