@@ -14,6 +14,37 @@ export default function Page() {
 				title="Continue listening"
 			/>
 			<HorizontalBookScroll
+				mode="personalized"
+				libraryId={LIBRARY_ID}
+				shelfId="continue-series"
+				pageSize={15}
+				// endpoint is unused in personalized mode
+				endpoint=""
+				sortField=""
+				sortDesc={0}
+				title="Continue series"
+			/>
+			<HorizontalBookScroll
+				mode="personalized"
+				libraryId={LIBRARY_ID}
+				shelfId="listen-again"
+				pageSize={15}
+				endpoint=""
+				sortField=""
+				sortDesc={0}
+				title="Listen again"
+			/>
+			<HorizontalBookScroll
+				mode="personalized"
+				libraryId={LIBRARY_ID}
+				shelfId="recommended"
+				pageSize={15}
+				endpoint=""
+				sortField=""
+				sortDesc={0}
+				title="Recommended"
+			/>
+			<HorizontalBookScroll
 				endpoint={`libraries/${LIBRARY_ID}/items`}
 				sortField="addedAt"
 				selection="results"

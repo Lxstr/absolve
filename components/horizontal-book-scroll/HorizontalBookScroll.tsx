@@ -2,14 +2,18 @@ import type { Book, UserMediaProgress } from "../../utils/types.js";
 import { Text, Title, Alert, Box } from "@mantine/core";
 import { BookCard } from "../../components/book-card/BookCard.js";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	useInfiniteQuery,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { navigate } from "vike/client/router";
 import { useSession, useAuthModal, useHasHydrated } from "../../utils/session";
 
 // Query keys specific to this page
 const queryKeys = {
-	books: (libraryId: string, sort: string, desc: number) =>
-		["absplayer", "books", libraryId, sort, desc] as const,
+	books: (endpoint: string, sort: string, desc: number, limit: number) =>
+		["absplayer", "books", endpoint, sort, desc, limit] as const,
 };
 
 // Books query function with ETag support
@@ -122,18 +126,76 @@ async function fetchBooks({
 	return { books, total, nextPage, etag: responseEtag };
 }
 
+// Generic personalized shelf fetcher
+async function fetchPersonalizedShelf(
+	libraryId: string,
+	shelfId: string,
+	token: string,
+	limit: number,
+) {
+	const { authenticatedHttp } = await import("../../utils/http");
+	const response = await authenticatedHttp.get<
+		Array<{
+			id?: string;
+			entities?: Array<{
+				id?: string;
+				title?: string;
+				updatedAt?: string;
+				media?: {
+					metadata?: {
+						title?: string;
+						authorName?: string;
+						authors?: Array<{ name?: string }>;
+						publishedYear?: string;
+					};
+				};
+			}>;
+		}>
+	>(`/api/libraries/${libraryId}/personalized`, token, {
+		params: { limit: limit.toString() },
+	});
+
+	const shelves = response.data ?? [];
+	const targetShelf = shelves.find((shelf) => shelf?.id === shelfId);
+	const entities = (targetShelf?.entities ?? []).slice(0, limit);
+
+	const books: Book[] = entities
+		.filter((item) => item.id)
+		.map((item) => ({
+			id: item.id!,
+			title: item.media?.metadata?.title || item.title || "Unknown Title",
+			author:
+				item.media?.metadata?.authorName ||
+				item.media?.metadata?.authors?.[0]?.name ||
+				undefined,
+			publishedYear: item.media?.metadata?.publishedYear,
+			coverUrl: item.id ? `/api/items/${item.id}/cover` : undefined,
+			updatedAt: item.updatedAt,
+		}));
+
+	return books;
+}
+
 export default function HorizontalBookScroll({
 	endpoint,
 	sortField,
 	sortDesc,
 	selection = "results",
 	title,
+	mode = "default",
+	libraryId,
+	shelfId = "continue-series",
+	pageSize = 10,
 }: {
 	sortField: string;
 	sortDesc: number;
 	endpoint: string;
 	selection?: string;
 	title: string;
+	mode?: "default" | "personalized";
+	libraryId?: string;
+	shelfId?: string;
+	pageSize?: number;
 }) {
 	const scrollContainerRef = useRef<HTMLDivElement>(null);
 	const observerTargetRef = useRef<HTMLDivElement>(null);
@@ -154,7 +216,26 @@ export default function HorizontalBookScroll({
 		}
 	}, [hasHydrated, token, openLogin]);
 
-	// Infinite query for books with conditional requests (ETag support)
+	const isPersonalized = mode === "personalized";
+
+	// Personalized shelf uses single fetch (no infinite scroll)
+	const {
+		data: personalizedBooks = [],
+		isLoading: isPersonalizedLoading,
+		error: personalizedError,
+	} = useQuery({
+		enabled: !!token && isPersonalized && !!libraryId && !!shelfId,
+		queryKey: ["absplayer", "personalized", libraryId, shelfId, pageSize],
+		queryFn: () => {
+			if (!token) throw new Error("No token available");
+			if (!libraryId)
+				throw new Error("libraryId is required for personalized mode");
+			return fetchPersonalizedShelf(libraryId, shelfId, token, pageSize);
+		},
+		staleTime: 5 * 60 * 1000,
+	});
+
+	// Infinite query for books with conditional requests (ETag support) for default mode
 	const {
 		data,
 		fetchNextPage,
@@ -163,7 +244,10 @@ export default function HorizontalBookScroll({
 		isLoading,
 		error: booksError,
 	} = useInfiniteQuery({
-		queryKey: queryKeys.books(endpoint, sortField, sortDesc),
+		queryKey: queryKeys.books(endpoint, sortField, sortDesc, pageSize),
+		enabled: !!token && !isPersonalized, // Only fetch when we have a token and default mode
+		initialPageParam: 0,
+		getNextPageParam: (lastPage) => lastPage.nextPage,
 		queryFn: async ({ pageParam }) => {
 			if (!token) throw new Error("No token available");
 
@@ -175,7 +259,7 @@ export default function HorizontalBookScroll({
 					nextPage: number | null;
 					etag?: string;
 				}>;
-			}>(queryKeys.books(endpoint, sortField, sortDesc));
+			}>(queryKeys.books(endpoint, sortField, sortDesc, pageSize));
 
 			// Get the ETag for THIS specific page (if it exists in cache)
 			const etag = queryData?.pages?.[pageParam as number]?.etag;
@@ -185,6 +269,7 @@ export default function HorizontalBookScroll({
 				pageParam: pageParam as number,
 				token,
 				etag,
+				limit: pageSize,
 				sortField,
 				sortDesc,
 				endpoint,
@@ -200,6 +285,7 @@ export default function HorizontalBookScroll({
 				return (await fetchBooks({
 					pageParam: pageParam as number,
 					token,
+					limit: pageSize,
 					sortField,
 					sortDesc,
 					endpoint,
@@ -214,21 +300,26 @@ export default function HorizontalBookScroll({
 
 			return result;
 		},
-		enabled: !!token, // Only fetch when we have a token
-		initialPageParam: 0,
-		getNextPageParam: (lastPage) => lastPage.nextPage,
 		// Use global staleTime (5 min) - data won't refetch on navigation if cached
 		// ETag support means even when stale, server returns 304 if unchanged
 	});
 
-	// Flatten all pages into a single array
-	const books = data?.pages.flatMap((page) => page.books) ?? [];
-	const error =
-		booksError instanceof Error
+	// Flatten all pages into a single array (or use personalized list)
+	const books = isPersonalized
+		? personalizedBooks
+		: (data?.pages.flatMap((page) => page.books) ?? []);
+	const error = isPersonalized
+		? personalizedError instanceof Error
+			? personalizedError.message
+			: personalizedError
+				? String(personalizedError)
+				: null
+		: booksError instanceof Error
 			? booksError.message
 			: booksError
 				? String(booksError)
 				: null;
+	const loading = isPersonalized ? isPersonalizedLoading : isLoading;
 
 	// Save scroll position to sessionStorage (throttled for performance)
 	useEffect(() => {
@@ -263,7 +354,7 @@ export default function HorizontalBookScroll({
 	// useLayoutEffect runs before paint, preventing visible scroll jump
 	useLayoutEffect(() => {
 		const container = scrollContainerRef.current;
-		if (!container || isLoading || books.length === 0) return;
+		if (!container || loading || books.length === 0) return;
 		if (hasRestoredScrollRef.current) return;
 
 		hasRestoredScrollRef.current = true;
@@ -283,15 +374,15 @@ export default function HorizontalBookScroll({
 		if (savedPosition !== null) {
 			container.scrollLeft = Number(savedPosition);
 		}
-	}, [isLoading, books.length]);
+	}, [loading, books.length]);
 
 	// Use ref to track fetching state so scroll handler always has current value
 	const isFetchingRef = useRef(false);
 	isFetchingRef.current = isFetchingNextPage;
 
-	// Scroll-based infinite loading
+	// Scroll-based infinite loading (default mode only)
 	useEffect(() => {
-		if (!hasNextPage || !token || books.length === 0) return;
+		if (isPersonalized || !hasNextPage || !token || books.length === 0) return;
 
 		const container = scrollContainerRef.current;
 		if (!container) return;
@@ -313,7 +404,12 @@ export default function HorizontalBookScroll({
 		return () => {
 			container.removeEventListener("scroll", handleScroll);
 		};
-	}, [hasNextPage, fetchNextPage, token, books.length]);
+	}, [isPersonalized, hasNextPage, fetchNextPage, token, books.length]);
+
+	// If there's nothing to show and no error/loading, render nothing (hide title/section)
+	if (!loading && !error && books.length === 0) {
+		return null;
+	}
 
 	return (
 		<>
@@ -329,21 +425,21 @@ export default function HorizontalBookScroll({
 					</Text>
 				</Alert>
 			)}
-			{!error && !isLoading && token && books.length === 0 && (
+			{!error && !loading && token && books.length === 0 && (
 				<Text c="dimmed">
 					No books found. Please check your server connection and credentials.
 				</Text>
 			)}
-			{(isLoading || !token) && books.length === 0 && (
+			{(loading || !token) && books.length === 0 && (
 				<Box
 					pl="md"
 					className="hide-scrollbar"
 					style={{
 						display: "flex",
-						gap: "var(--mantine-spacing-md)",
+						gap: "var(--mantine-spacing-md) !important",
+						paddingRight: "var(--mantine-spacing-md) !important",
 						overflowX: "auto",
 						overflowY: "hidden",
-						paddingEnd: "var(--mantine-spacing-md)",
 						WebkitOverflowScrolling: "touch",
 					}}
 				>
@@ -365,9 +461,10 @@ export default function HorizontalBookScroll({
 					className="hide-scrollbar"
 					style={{
 						display: "flex",
-						gap: "1rem",
+						gap: "var(--mantine-spacing-md) !important",
 						overflowX: "auto",
 						overflowY: "hidden",
+						paddingRight: "var(--mantine-spacing-md) !important",
 						WebkitOverflowScrolling: "touch",
 					}}
 				>
