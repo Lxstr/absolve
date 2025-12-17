@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { usePlayer } from "../utils/player";
 
 /**
@@ -18,6 +18,65 @@ export function PlayerManager() {
 		reset,
 	} = usePlayer();
 
+	const hasRestoredRef = useRef(false);
+
+	// Separate effect to restore playback session on mount (runs once)
+	useEffect(() => {
+		if (hasRestoredRef.current) return;
+
+		const restoreSession = async () => {
+			// Wait for Capacitor to be ready
+			if (typeof window !== "undefined" && "Capacitor" in window) {
+				await import("@capacitor/core");
+				await new Promise((resolve) => setTimeout(resolve, 100));
+			}
+
+			// Get persisted state directly from store
+			const state = usePlayer.getState();
+
+			if (state.book?.id) {
+				hasRestoredRef.current = true;
+				console.log(
+					"[PlayerManager] Restoring playback session for book:",
+					state.book.id,
+					"at time:",
+					state.currentTime,
+				);
+
+				try {
+					const { AbsAudioPlayer } = await import("../plugins/capacitor");
+					const result = await AbsAudioPlayer.prepareLibraryItem({
+						libraryItemId: state.book.id,
+						playWhenReady: false, // Don't auto-play on restore
+						startTime: state.currentTime || 0,
+						playbackRate: state.playbackRate || 1,
+					});
+
+					if (result?.error) {
+						console.error(
+							"[PlayerManager] Failed to restore playback session:",
+							result.error,
+						);
+					} else {
+						console.log(
+							"[PlayerManager] Playback session restored successfully",
+						);
+						// Show the player UI since we have a valid session
+						show();
+					}
+				} catch (error) {
+					console.error(
+						"[PlayerManager] Error restoring playback session:",
+						error,
+					);
+				}
+			}
+		};
+
+		restoreSession();
+	}, [show]); // Only depends on show function
+
+	// Register event listeners
 	useEffect(() => {
 		let onPlayingUpdateListener: { remove: () => void } | null = null;
 		let onPlaybackClosedListener: { remove: () => void } | null = null;
@@ -28,7 +87,7 @@ export function PlayerManager() {
 		const setup = async () => {
 			// Wait for Capacitor to be ready (especially on first launch)
 			if (typeof window !== "undefined" && "Capacitor" in window) {
-				const { Capacitor } = await import("@capacitor/core");
+				await import("@capacitor/core");
 				// Give Capacitor a moment to initialize
 				await new Promise((resolve) => setTimeout(resolve, 100));
 			}
@@ -48,9 +107,14 @@ export function PlayerManager() {
 
 			onMetadataListener = await AbsAudioPlayer.addListener(
 				"onMetadata",
-				(data: { duration: number; currentTime: number; playerState: number }) => {
+				(data: {
+					duration: number;
+					currentTime: number;
+					playerState: number;
+				}) => {
 					if (typeof data.duration === "number") setDuration(data.duration);
-					if (typeof data.currentTime === "number") setCurrentTime(data.currentTime);
+					if (typeof data.currentTime === "number")
+						setCurrentTime(data.currentTime);
 					// playerState READY/PLAYING => stop loading
 					if (data.playerState !== undefined && data.playerState !== 0) {
 						setLoading(false);
@@ -139,4 +203,3 @@ export function PlayerManager() {
 
 	return null;
 }
-
