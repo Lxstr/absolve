@@ -187,7 +187,7 @@ export function BookCard({
 		}
 
 		// Always refetch to avoid stale cached menu data
-		setExpandedBookData(null);
+		// Don't clear expandedBookData to prevent flashing - keep showing old data while loading
 		setIsLoadingExpanded(true);
 		try {
 			const response = await api

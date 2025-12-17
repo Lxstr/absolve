@@ -57,13 +57,13 @@ export function MiniPlayer() {
 			onClick={expand}
 			className="player bg-toolbar!"
 			withBorder={false}
+			radius="0"
 			style={{
 				position: "fixed",
-				bottom: -1, // Above footer nav
+				bottom: 0,
 				left: 0,
 				right: 0,
-				zIndex: 100,
-				cursor: "pointer",
+				// zIndex and cursor are handled by CSS
 			}}
 		>
 			{/* Progress bar at top */}
@@ -118,6 +118,7 @@ export function MiniPlayer() {
 									size="lg"
 									radius="xl"
 									onClick={handleSkipBackward}
+									c="dimmed"
 								>
 									<Icon
 										icon={`tabler:rewind-backward-${miniSkipBackward}`}
@@ -132,6 +133,7 @@ export function MiniPlayer() {
 								size="lg"
 								radius="xl"
 								onClick={handlePlayPause}
+								c="dimmed"
 							>
 								<Icon
 									icon={isPlaying ? "ph:pause-duotone" : "ph:play-duotone"}
@@ -146,6 +148,7 @@ export function MiniPlayer() {
 									size="lg"
 									radius="xl"
 									onClick={handleSkipForward}
+									c="dimmed"
 								>
 									<Icon
 										icon={`tabler:rewind-forward-${miniSkipForward}`}

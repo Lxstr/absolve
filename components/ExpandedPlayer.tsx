@@ -12,6 +12,7 @@ import {
 	Container,
 	Paper,
 	Menu,
+	Loader,
 } from "@mantine/core";
 import { Icon } from "@iconify/react";
 import {
@@ -171,6 +172,7 @@ export function ExpandedPlayer() {
 						size="lg"
 						className="overflow-visible"
 						onClick={() => setShowSpeedMenu(true)}
+						c="dimmed"
 					>
 						<Text size="lg" fw={500} style={{ pointerEvents: "none" }}>
 							{playbackRate}x
@@ -183,6 +185,7 @@ export function ExpandedPlayer() {
 						variant="transparent"
 						size="lg"
 						onClick={() => setShowTimer(true)}
+						c="dimmed"
 					>
 						<Icon
 							icon="lucide:timer"
@@ -198,6 +201,7 @@ export function ExpandedPlayer() {
 						size="lg"
 						onClick={() => setShowChapters(true)}
 						disabled={!chapters?.length}
+						c="dimmed"
 					>
 						<Icon
 							icon="lucide:list"
@@ -208,7 +212,7 @@ export function ExpandedPlayer() {
 				)}
 
 				{secondaryControlsOnScreen.includes("bookmark") && (
-					<ActionIcon variant="transparent" size="lg">
+					<ActionIcon variant="transparent" size="lg" c="dimmed">
 						<Icon
 							icon="lucide:bookmark"
 							width={22}
@@ -222,6 +226,7 @@ export function ExpandedPlayer() {
 	return (
 		<Paper
 			className="player"
+			id="expanded-player"
 			style={{
 				position: "fixed",
 				inset: 0,
@@ -236,7 +241,12 @@ export function ExpandedPlayer() {
 			<Container size="sm" h="100vh">
 				<Stack className="flex flex-col h-full max-h-full justify-between!">
 					<Group justify="space-between" w="100%" px="0" py="lg" className="">
-						<ActionIcon variant="transparent" size="lg" onClick={collapse}>
+						<ActionIcon
+							variant="transparent"
+							size="lg"
+							onClick={collapse}
+							c="dimmed"
+						>
 							<Icon icon="lucide:chevron-down" width={24} />
 						</ActionIcon>
 						{/* <Text size="sm" c="dimmed">
@@ -245,7 +255,7 @@ export function ExpandedPlayer() {
 						{secondaryControlsPosition === "top" && secondaryControlsContent}
 						<Menu position="bottom-end" withinPortal>
 							<Menu.Target>
-								<ActionIcon variant="transparent" size="lg">
+								<ActionIcon variant="transparent" size="lg" c="dimmed">
 									<Icon icon="lucide:more-vertical" width={24} />
 								</ActionIcon>
 							</Menu.Target>
@@ -436,12 +446,13 @@ export function ExpandedPlayer() {
 						)}
 					</div>
 					{/* Main controls */}
-					<Group justify="center" gap="xl" mb="lg" wrap="nowrap">
+					<Group justify="center" gap="lg" mb="lg" wrap="nowrap">
 						{showNextPreviousButtons && (
 							<ActionIcon
 								variant="transparent"
 								size="xl"
 								onClick={handlePreviousChapter}
+								c="dimmed"
 							>
 								<Icon icon="lucide:skip-back" width={22} />
 							</ActionIcon>
@@ -451,6 +462,7 @@ export function ExpandedPlayer() {
 								variant="transparent"
 								size="xl"
 								onClick={handleSkipBack}
+								c="dimmed"
 							>
 								<Icon
 									icon={`tabler:rewind-backward-${skipBackward}`}
@@ -489,12 +501,13 @@ export function ExpandedPlayer() {
 								variant="transparent"
 								size="xl"
 								onClick={handleNextChapter}
+								c="dimmed"
 							>
 								<Icon icon="lucide:skip-forward" width={22} />
 							</ActionIcon>
 						)}
 					</Group>
-					<Group justify="space-around" gap="xl" mb="lg" wrap="nowrap">
+					<Group justify="space-around" gap="lg" mb="lg" wrap="nowrap">
 						{secondaryControlsPosition === "bottom" && (
 							<>{secondaryControlsContent}</>
 						)}

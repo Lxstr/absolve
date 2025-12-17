@@ -512,7 +512,7 @@ export default function Page() {
 									<Tooltip label={isPlaying ? "Pause" : "Play"}>
 										<Button
 											// variant={isPlaying ? "filled" : "subtle"}
-											variant="subtle"
+											variant="transparent"
 											size="md"
 											onClick={handlePlayPause}
 											// disabled={isLoadingPlayback}
