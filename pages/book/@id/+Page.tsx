@@ -269,6 +269,7 @@ export default function Page() {
 		playbackTimeoutRef.current = setTimeout(() => {
 			console.warn("Playback loading timeout - stopping spinner");
 			setIsLoadingPlayback(false);
+			setPlayerLoading(false);
 			playbackTimeoutRef.current = null;
 		}, 10000);
 

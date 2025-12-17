@@ -19,6 +19,32 @@ export function PlayerManager() {
 	} = usePlayer();
 
 	const hasRestoredRef = useRef(false);
+	const loadingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+	// Helper to clear loading timeout
+	const clearLoadingTimeout = () => {
+		if (loadingTimeoutRef.current) {
+			clearTimeout(loadingTimeoutRef.current);
+			loadingTimeoutRef.current = null;
+		}
+	};
+
+	// Helper to set loading with automatic timeout
+	const setLoadingWithTimeout = (loading: boolean) => {
+		clearLoadingTimeout();
+		setLoading(loading);
+
+		if (loading) {
+			// Auto-clear loading state after 15 seconds to prevent infinite loading
+			loadingTimeoutRef.current = setTimeout(() => {
+				console.warn(
+					"[PlayerManager] Loading timeout - clearing loading state",
+				);
+				setLoading(false);
+				loadingTimeoutRef.current = null;
+			}, 15000);
+		}
+	};
 
 	// Separate effect to restore playback session on mount (runs once)
 	useEffect(() => {
@@ -99,6 +125,7 @@ export function PlayerManager() {
 				(data: { value: boolean }) => {
 					setPlaying(data.value);
 					if (data.value) {
+						clearLoadingTimeout();
 						setLoading(false);
 						show();
 					}
@@ -117,6 +144,7 @@ export function PlayerManager() {
 						setCurrentTime(data.currentTime);
 					// playerState READY/PLAYING => stop loading
 					if (data.playerState !== undefined && data.playerState !== 0) {
+						clearLoadingTimeout();
 						setLoading(false);
 					}
 				},
@@ -157,6 +185,7 @@ export function PlayerManager() {
 						});
 						show();
 					}
+					clearLoadingTimeout();
 					setLoading(false);
 				},
 			);
@@ -164,6 +193,7 @@ export function PlayerManager() {
 			onPlaybackClosedListener = await AbsAudioPlayer.addListener(
 				"onPlaybackClosed",
 				() => {
+					clearLoadingTimeout();
 					setLoading(false);
 					setPlaying(false);
 					hide();
@@ -174,6 +204,7 @@ export function PlayerManager() {
 			onPlaybackFailedListener = await AbsAudioPlayer.addListener(
 				"onPlaybackFailed",
 				() => {
+					clearLoadingTimeout();
 					setLoading(false);
 					setPlaying(false);
 				},
@@ -183,6 +214,7 @@ export function PlayerManager() {
 		setup();
 
 		return () => {
+			clearLoadingTimeout();
 			onPlayingUpdateListener?.remove();
 			onPlaybackSessionListener?.remove();
 			onMetadataListener?.remove();

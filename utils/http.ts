@@ -90,14 +90,36 @@ async function tryRefreshAccessToken(): Promise<string | null> {
   }
 }
 
+// Cache platform detection result (platform doesn't change during runtime)
+let cachedIsNative: boolean | null = null;
+let platformDetectionPromise: Promise<boolean> | null = null;
+
 // Check if we're running in a native Capacitor environment
 async function isNativePlatform(): Promise<boolean> {
-  try {
-    const { Capacitor } = await import("@capacitor/core");
-    return Capacitor.isNativePlatform();
-  } catch {
-    return false;
+  // Return cached result if available
+  if (cachedIsNative !== null) {
+    return cachedIsNative;
   }
+
+  // If detection is already in progress, return the existing promise
+  if (platformDetectionPromise) {
+    return platformDetectionPromise;
+  }
+
+  // Start detection
+  platformDetectionPromise = (async () => {
+    try {
+      const { Capacitor } = await import("@capacitor/core");
+      const isNative = Capacitor.isNativePlatform();
+      cachedIsNative = isNative;
+      return isNative;
+    } catch {
+      cachedIsNative = false;
+      return false;
+    }
+  })();
+
+  return platformDetectionPromise;
 }
 
 // Build full URL from path
