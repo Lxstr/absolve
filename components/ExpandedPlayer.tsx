@@ -376,11 +376,7 @@ export function ExpandedPlayer() {
 									{book.title}
 								</Text>
 							)}
-							{showPlayerAuthor && (
-								<Text size="sm" c="dimmed" ta="center">
-									{book.author || "Unknown Author"}
-								</Text>
-							)}
+
 							{showCurrentChapter && currentChapterData && (
 								<Group justify="center" gap="xs">
 									{/* <Icon icon="lucide:list" width={14} color="gray" /> */}
@@ -389,50 +385,56 @@ export function ExpandedPlayer() {
 									</Text>
 								</Group>
 							)}
+							{showPlayerAuthor && (
+								<Text size="md" c="dimmed" ta="center">
+									{book.author || "Unknown Author"}
+								</Text>
+							)}
 						</Stack>
 					</Stack>
-					{showChapterProgress && currentChapterData && (
-						<div>
-							<Slider
-								value={chapterProgress}
-								size="xs"
-								label={null}
-								mb="xs"
-								color="var(--mantine-color-dark-3)"
-							/>
-							<Group justify="space-between" mb="md">
-								<Text size="xs" c="dimmed">
-									{formatTime(currentTime - currentChapterData.start)}
-								</Text>
-								<Text size="xs" c="dimmed">
-									-{formatTime(chapterRemaining)}
-								</Text>
-							</Group>
-						</div>
-					)}
+					<div>
+						{showChapterProgress && currentChapterData && (
+							<div>
+								<Slider
+									value={chapterProgress}
+									size="xs"
+									label={null}
+									mb="xs"
+									color="var(--mantine-color-dark-3)"
+								/>
+								<Group justify="space-between" mb="md">
+									<Text size="xs" c="dimmed">
+										{formatTime(currentTime - currentChapterData.start)}
+									</Text>
+									<Text size="xs" c="dimmed">
+										-{formatTime(chapterRemaining)}
+									</Text>
+								</Group>
+							</div>
+						)}
 
-					{/* Progress slider */}
-					{showTotalProgress && (
-						<div>
-							<Slider
-								value={progress}
-								onChange={handleSeek}
-								size="xs"
-								label={null}
-								mb="xs"
-								disabled={showChapterProgress}
-							/>
-							<Group justify="space-between">
-								<Text size="xs" c="dimmed">
-									{formatTime(currentTime)}
-								</Text>
-								<Text size="xs" c="dimmed">
-									-{formatTime(remaining)}
-								</Text>
-							</Group>
-						</div>
-					)}
-
+						{/* Progress slider */}
+						{showTotalProgress && (
+							<div>
+								<Slider
+									value={progress}
+									onChange={handleSeek}
+									size="xs"
+									label={null}
+									mb="xs"
+									disabled={showChapterProgress}
+								/>
+								<Group justify="space-between">
+									<Text size="xs" c="dimmed">
+										{formatTime(currentTime)}
+									</Text>
+									<Text size="xs" c="dimmed">
+										-{formatTime(remaining)}
+									</Text>
+								</Group>
+							</div>
+						)}
+					</div>
 					{/* Main controls */}
 					<Group justify="center" gap="xl" mb="lg" wrap="nowrap">
 						{showNextPreviousButtons && (
