@@ -1,7 +1,14 @@
 import type { Book, UserMediaProgress } from "../../utils/types.js";
 import { Text, Title, Alert, Box } from "@mantine/core";
 import { BookCard } from "../../components/book-card/BookCard.js";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import {
 	useInfiniteQuery,
 	useQuery,
@@ -218,6 +225,30 @@ export default function HorizontalBookScroll({
 
 	const isPersonalized = mode === "personalized";
 
+	// Use a unique key per shelf/list so different rows don't clobber each other
+	const scrollKey = useMemo(() => {
+		if (isPersonalized) {
+			const lib = libraryId ?? "unknown-library";
+			const shelf = shelfId ?? "default-shelf";
+			return `horizontal-scroll-${mode}-${lib}-${shelf}`;
+		}
+		return `horizontal-scroll-${endpoint}-${sortField}-${sortDesc}-${pageSize}`;
+	}, [
+		endpoint,
+		isPersonalized,
+		libraryId,
+		mode,
+		pageSize,
+		shelfId,
+		sortDesc,
+		sortField,
+	]);
+
+	// Reset restore flag when the key changes (different shelf/list)
+	useEffect(() => {
+		hasRestoredScrollRef.current = false;
+	}, [scrollKey]);
+
 	// Personalized shelf uses single fetch (no infinite scroll)
 	const {
 		data: personalizedBooks = [],
@@ -321,8 +352,16 @@ export default function HorizontalBookScroll({
 				: null;
 	const loading = isPersonalized ? isPersonalizedLoading : isLoading;
 
+	const saveScrollPosition = useCallback(() => {
+		const container = scrollContainerRef.current;
+		if (!container) return;
+		sessionStorage.setItem(scrollKey, String(container.scrollLeft));
+	}, [scrollKey]);
+
 	// Save scroll position to sessionStorage (throttled for performance)
 	useEffect(() => {
+		if (typeof window === "undefined") return;
+
 		const container = scrollContainerRef.current;
 		if (!container || books.length === 0) return;
 
@@ -331,50 +370,81 @@ export default function HorizontalBookScroll({
 			// Throttle sessionStorage writes to avoid blocking the main thread
 			if (timeoutId === null) {
 				timeoutId = setTimeout(() => {
-					sessionStorage.setItem(
-						"indexScrollPosition",
-						String(container.scrollLeft),
-					);
+					saveScrollPosition();
 					timeoutId = null;
 				}, 100); // Save at most once every 100ms
 			}
 		};
 
+		const handlePageHide = () => {
+			saveScrollPosition();
+		};
+
+		const handleVisibilityChange = () => {
+			if (document.visibilityState === "hidden") {
+				saveScrollPosition();
+			}
+		};
+
 		container.addEventListener("scroll", handleScroll, { passive: true });
+		window.addEventListener("pagehide", handlePageHide);
+		document.addEventListener("visibilitychange", handleVisibilityChange);
 
 		return () => {
 			container.removeEventListener("scroll", handleScroll);
+			window.removeEventListener("pagehide", handlePageHide);
+			document.removeEventListener("visibilitychange", handleVisibilityChange);
+			// Flush latest scroll position on unmount so quick navigations persist
+			saveScrollPosition();
 			if (timeoutId !== null) {
 				clearTimeout(timeoutId);
 			}
 		};
-	}, [books.length]); // Re-attach when books change
+	}, [books.length, saveScrollPosition]); // Re-attach when books change
 
 	// Restore scroll position on client-side navigation, reset on page refresh
 	// useLayoutEffect runs before paint, preventing visible scroll jump
 	useLayoutEffect(() => {
+		if (typeof window === "undefined") return;
+
 		const container = scrollContainerRef.current;
 		if (!container || loading || books.length === 0) return;
 		if (hasRestoredScrollRef.current) return;
 
-		hasRestoredScrollRef.current = true;
-
-		// Check if this is a page refresh
-		const navEntry = performance?.getEntriesByType?.("navigation")?.[0] as
-			| PerformanceNavigationTiming
-			| undefined;
-		const isPageRefresh = navEntry?.type === "reload";
-
-		if (isPageRefresh) {
-			sessionStorage.removeItem("indexScrollPosition");
-			return; // scrollLeft is already 0 on fresh mount
+		const savedPosition = sessionStorage.getItem(scrollKey);
+		if (savedPosition === null) {
+			hasRestoredScrollRef.current = true;
+			return;
 		}
 
-		const savedPosition = sessionStorage.getItem("indexScrollPosition");
-		if (savedPosition !== null) {
-			container.scrollLeft = Number(savedPosition);
-		}
-	}, [loading, books.length]);
+		const target = Number(savedPosition);
+		let frameId: number | null = null;
+		let attempts = 0;
+
+		const applyScroll = () => {
+			const current = scrollContainerRef.current;
+			if (!current) return;
+
+			current.scrollLeft = target;
+			attempts += 1;
+
+			// If layout isn't ready yet, retry a few times to avoid losing position
+			if (attempts < 6 && Math.abs(current.scrollLeft - target) > 1) {
+				frameId = requestAnimationFrame(applyScroll);
+				return;
+			}
+
+			hasRestoredScrollRef.current = true;
+		};
+
+		applyScroll();
+
+		return () => {
+			if (frameId !== null) {
+				cancelAnimationFrame(frameId);
+			}
+		};
+	}, [loading, books.length, scrollKey]);
 
 	// Use ref to track fetching state so scroll handler always has current value
 	const isFetchingRef = useRef(false);
