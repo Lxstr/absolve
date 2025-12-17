@@ -95,7 +95,12 @@ export const usePlayer = create<PlayerState & PlayerActions>()(
       
       setPlaying: (isPlaying) => set({ isPlaying }),
       setLoading: (isLoading) => set({ isLoading }),
-      setCurrentTime: (currentTime) => set({ currentTime }),
+      // Throttle persisting currentTime: only update when it moves >= 1s
+      setCurrentTime: (currentTime) =>
+        set((state) => {
+          if (Math.abs(state.currentTime - currentTime) < 1) return state;
+          return { currentTime };
+        }),
       setDuration: (duration) => set({ duration }),
       setPlaybackRate: (playbackRate) => set({ playbackRate }),
       
