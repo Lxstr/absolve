@@ -1,10 +1,5 @@
 {
 	"appId": "com.absplayer.app",
 	"appName": "ABSPlayer",
-	"webDir": "dist/client",
-	"plugins": {
-		"SystemBars": {
-			"insetsHandling": "css"
-		}
-	}
+	"webDir": "dist/client"
 }

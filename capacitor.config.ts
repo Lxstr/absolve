@@ -4,11 +4,11 @@ const config: CapacitorConfig = {
   appId: 'com.absplayer.app',
   appName: 'ABSPlayer',
   webDir: 'dist/client',
-  plugins: {
-    SystemBars: {
-      insetsHandling: "css"
-    }
-  }
+  // plugins: {
+  //   SystemBars: {
+  //     insetsHandling: "css"
+  //   }
+  // }
 };
 
 export default config;

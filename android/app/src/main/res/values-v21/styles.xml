@@ -1,24 +1,6 @@
 <resources>
-    <!-- Base application theme. -->
-    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
-      <!-- Customize your theme here. -->
-      <item name="colorPrimary">@color/colorPrimary</item>
-      <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
-      <item name="colorAccent">@color/colorAccent</item>
-    </style>
-
-    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.NoActionBar">
-      <item name="windowActionBar">false</item>
-      <item name="windowNoTitle">true</item>
-      <item name="android:background">@color/background_dark</item>
-      <item name="android:statusBarColor">@color/background_dark</item>
-      <item name="android:navigationBarColor">@color/background_dark</item>
-    </style>
-
-
-    <style name="AppTheme.NoActionBarLaunch" parent="AppTheme.NoActionBar">
-<!--      <item name="android:background">@drawable/screen</item>-->
-    </style>
+    <!-- Only keep API 21+ specific overrides here -->
+    <!-- AppTheme and AppTheme.NoActionBar inherited from values/styles.xml -->
 
     <style name="Widget.Android.AppWidget.Container" parent="android:Widget">
         <item name="android:padding">?attr/appWidgetPadding</item>

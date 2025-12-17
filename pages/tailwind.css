@@ -105,10 +105,9 @@
     background-color: unset !important;
   }
 
-  main.mantine-AppShell-header {
-    padding-top: env(safe-area-inset-top);
-    /* margin-top: calc(-1 * env(safe-area-inset-top)); */
-    /* height: calc(60px + env(safe-area-inset-top)); */
+  .mantine-AppShell-header {
+    padding-top: env(safe-area-inset-top, 0px);
+    height: unset !important;
   }
 
   div.mantine-Notification-root {
@@ -117,11 +116,12 @@
 
   main.mantine-AppShell-main {
     padding-bottom: calc(
-      var(--app-shell-footer-height) + env(safe-area-inset-bottom) +
+      var(--app-shell-footer-height) + env(safe-area-inset-bottom, 0px) +
         var(--mini-player-height) + var(--app-shell-padding)
     ) !important;
     padding-top: calc(
-      var(--app-shell-padding) + var(--app-shell-header-height)
+      env(safe-area-inset-top, 0px) + var(--app-shell-padding) +
+        var(--app-shell-header-height)
     ) !important;
     overflow-y: auto;
     padding-left: 0 !important;
@@ -133,7 +133,7 @@
   @media (min-width: 768px) {
     main.mantine-AppShell-main {
       padding-bottom: calc(
-        env(safe-area-inset-bottom) + var(--mini-player-height) +
+        env(safe-area-inset-bottom, 0px) + var(--mini-player-height) +
           var(--app-shell-padding)
       ) !important;
       overflow-y: auto;
@@ -141,15 +141,21 @@
     }
   }
 
+  #expanded-player {
+    padding-top: env(safe-area-inset-top, 0px) !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+  }
+
   #mini-player {
-    margin-bottom: var(--app-shell-footer-height);
+    margin-bottom: calc(
+      var(--app-shell-footer-height) + env(safe-area-inset-bottom, 0px)
+    ) !important;
     z-index: 100;
     cursor: pointer;
   }
 
   @media (min-width: 768px) {
     #mini-player {
-      margin-bottom: 0;
       margin-left: var(--app-shell-navbar-width) !important;
     }
   }

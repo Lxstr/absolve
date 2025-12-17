@@ -10,6 +10,7 @@ android {
 apply from: "../capacitor-cordova-android-plugins/cordova.variables.gradle"
 dependencies {
     implementation project(':capacitor-community-keep-awake')
+    implementation project(':capacitor-community-safe-area')
     implementation project(':capacitor-community-volume-buttons')
     implementation project(':capacitor-app')
     implementation project(':capacitor-browser')
@@ -18,7 +19,6 @@ dependencies {
     implementation project(':capacitor-haptics')
     implementation project(':capacitor-network')
     implementation project(':capacitor-preferences')
-    implementation project(':capacitor-status-bar')
     implementation project(':webnativellc-capacitor-filesharer')
     implementation project(':capacitor-plugin-playlist')
 

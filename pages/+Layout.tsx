@@ -178,23 +178,21 @@ const getFontFamily = (fontType: string) => {
 function StatusBarConfig() {
 	const { colorScheme } = useMantineColorScheme();
 
-	// Configure StatusBar for native platforms
+	// Configure StatusBar icon style for native platforms
+	// Background is transparent (set in Android XML), content shows through
 	useEffect(() => {
 		const configureStatusBar = async () => {
 			try {
 				const { Capacitor } = await import("@capacitor/core");
 				if (Capacitor.isNativePlatform()) {
-					const { StatusBar, Style } = await import("@capacitor/status-bar");
+					const { SafeArea } = await import("@capacitor-community/safe-area");
 
-					// Get background color based on theme
 					const isDark = colorScheme === "dark";
-					const backgroundColor = isDark ? "blue" : "lightblue"; // Match theme colors
 
-					// Set status bar style and background
-					await StatusBar.setStyle({
-						style: isDark ? Style.Dark : Style.Light,
+					// Set status bar icon style (light icons for dark bg, dark icons for light bg)
+					await SafeArea.setSystemBarsStyle({
+						style: isDark ? "DARK" : "LIGHT",
 					});
-					await StatusBar.setBackgroundColor({ color: backgroundColor });
 				}
 			} catch (error) {
 				// StatusBar plugin not available or error - ignore
@@ -218,8 +216,11 @@ function ScrollRestorer({
 	const scrollKey = `vertical-scroll-${urlPathname || "/"}`;
 	const scrollElement = scrollElementRef?.current;
 
+	// Skip scroll restoration for book pages
+	const isBookPage = urlPathname.startsWith("/book/");
+
 	const saveScroll = useCallback(() => {
-		if (typeof window === "undefined") return;
+		if (typeof window === "undefined" || isBookPage) return;
 		const el =
 			scrollElementRef?.current ||
 			document.scrollingElement ||
@@ -227,7 +228,7 @@ function ScrollRestorer({
 			null;
 		const currentY = el ? el.scrollTop : window.scrollY || 0;
 		sessionStorage.setItem(scrollKey, String(currentY));
-	}, [scrollKey, scrollElementRef]);
+	}, [scrollKey, scrollElementRef, isBookPage]);
 
 	// Save on scroll (throttled via rAF), pagehide, and when tab becomes hidden
 	useEffect(() => {
@@ -270,7 +271,7 @@ function ScrollRestorer({
 
 	// Restore after navigation
 	useLayoutEffect(() => {
-		if (typeof window === "undefined") return;
+		if (typeof window === "undefined" || isBookPage) return;
 		if (restoredKeysRef.current.has(scrollKey)) return;
 
 		const saved = sessionStorage.getItem(scrollKey);
@@ -308,7 +309,7 @@ function ScrollRestorer({
 				cancelAnimationFrame(frameId);
 			}
 		};
-	}, [scrollKey, scrollElement]);
+	}, [scrollKey, scrollElement, isBookPage]);
 
 	return null;
 }
@@ -399,7 +400,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 							</Group>
 						</AppShell.Header>
 
-						<div className="flex flex-col h-full">
+						<div className="flex flex-col h-screen">
 							<div className="flex h-100">
 								<AppShell.Navbar
 									p="md"
