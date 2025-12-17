@@ -126,6 +126,9 @@
       var(--app-shell-footer-height) + env(safe-area-inset-bottom) +
         var(--mini-player-height) + var(--app-shell-padding)
     ) !important;
+    padding-top: calc(
+      var(--app-shell-padding) + var(--app-shell-header-height)
+    ) !important;
     overflow-y: auto;
     padding-left: 0 !important;
     padding-inline-start: 0 !important;

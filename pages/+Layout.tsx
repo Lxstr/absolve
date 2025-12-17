@@ -21,7 +21,13 @@ import {
 	QueryClientProvider,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { useState, useEffect } from "react";
+import {
+	useState,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useCallback,
+} from "react";
 import { Tab } from "../components/Tab";
 import { LoginModal } from "../components/LoginModal";
 import { Player } from "../components/Player";
@@ -29,7 +35,6 @@ import { PlayerManager } from "../components/PlayerManager";
 import { BackButtonHandler } from "../components/BackButtonHandler";
 import { usePageContext } from "vike-react/usePageContext";
 import { usePlayerPreferences } from "../utils/preferences";
-import { StatusBar, Style } from "@capacitor/status-bar";
 
 // Query keys for Layout-specific queries
 const queryKeys = {
@@ -203,10 +208,116 @@ function StatusBarConfig() {
 	return null;
 }
 
+function ScrollRestorer({
+	scrollElementRef,
+}: {
+	scrollElementRef?: React.RefObject<HTMLElement | null>;
+}) {
+	const { urlPathname } = usePageContext();
+	const restoredKeysRef = useRef(new Set<string>());
+	const scrollKey = `vertical-scroll-${urlPathname || "/"}`;
+	const scrollElement = scrollElementRef?.current;
+
+	const saveScroll = useCallback(() => {
+		if (typeof window === "undefined") return;
+		const el =
+			scrollElementRef?.current ||
+			document.scrollingElement ||
+			document.documentElement ||
+			null;
+		const currentY = el ? el.scrollTop : window.scrollY || 0;
+		sessionStorage.setItem(scrollKey, String(currentY));
+	}, [scrollKey, scrollElementRef]);
+
+	// Save on scroll (throttled via rAF), pagehide, and when tab becomes hidden
+	useEffect(() => {
+		if (typeof window === "undefined") return;
+
+		const target =
+			scrollElement ||
+			document.scrollingElement ||
+			document.documentElement ||
+			window;
+
+		let ticking = false;
+		const handleScroll = () => {
+			if (ticking) return;
+			ticking = true;
+			requestAnimationFrame(() => {
+				saveScroll();
+				ticking = false;
+			});
+		};
+
+		const handlePageHide = () => saveScroll();
+		const handleVisibilityChange = () => {
+			if (document.visibilityState === "hidden") {
+				saveScroll();
+			}
+		};
+
+		target.addEventListener("scroll", handleScroll, { passive: true });
+		window.addEventListener("pagehide", handlePageHide);
+		document.addEventListener("visibilitychange", handleVisibilityChange);
+
+		return () => {
+			target.removeEventListener("scroll", handleScroll);
+			window.removeEventListener("pagehide", handlePageHide);
+			document.removeEventListener("visibilitychange", handleVisibilityChange);
+			saveScroll();
+		};
+	}, [saveScroll, scrollElement]);
+
+	// Restore after navigation
+	useLayoutEffect(() => {
+		if (typeof window === "undefined") return;
+		if (restoredKeysRef.current.has(scrollKey)) return;
+
+		const saved = sessionStorage.getItem(scrollKey);
+		restoredKeysRef.current.add(scrollKey);
+		if (saved === null) return;
+
+		const targetY = Number(saved);
+		const el =
+			scrollElement ||
+			document.scrollingElement ||
+			document.documentElement ||
+			null;
+		let attempts = 0;
+		let frameId: number | null = null;
+
+		const applyScroll = () => {
+			if (el) {
+				el.scrollTo({ top: targetY, behavior: "auto" });
+			} else {
+				window.scrollTo({ top: targetY, behavior: "auto" });
+			}
+			attempts += 1;
+
+			// Retry briefly if layout not ready yet
+			const currentY = el ? el.scrollTop : window.scrollY;
+			if (attempts < 6 && Math.abs(currentY - targetY) > 1) {
+				frameId = requestAnimationFrame(applyScroll);
+			}
+		};
+
+		applyScroll();
+
+		return () => {
+			if (frameId !== null) {
+				cancelAnimationFrame(frameId);
+			}
+		};
+	}, [scrollKey, scrollElement]);
+
+	return null;
+}
+
 export default function Layout({ children }: { children: React.ReactNode }) {
 	const [opened] = useDisclosure();
 	const { showBorders, showCards, fontFamily, fontSize } =
 		usePlayerPreferences();
+	const mainRef = useRef<HTMLElement | null>(null);
 
 	// Sync showBorders preference to root element for CSS (updates when preference changes)
 	useEffect(() => {
@@ -267,6 +378,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 			<MantineProvider theme={theme} defaultColorScheme="auto">
 				<ModalsProvider>
 					<StatusBarConfig />
+					<ScrollRestorer scrollElementRef={mainRef} />
 					<BackButtonHandler />
 					<LoginModal />
 					<PlayerManager />
@@ -306,7 +418,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 										))}
 									</Stack>
 								</AppShell.Navbar>
-								<AppShell.Main className="w-full dark:bg-black!">
+								<AppShell.Main ref={mainRef} className="w-full dark:bg-black!">
 									{children}
 								</AppShell.Main>
 								<Notifications position="top-right" />
