@@ -8,7 +8,6 @@ import {
 	Slider,
 	Button,
 	Modal,
-	Divider,
 	ScrollArea,
 	Container,
 	Paper,
@@ -37,6 +36,7 @@ export function ExpandedPlayer() {
 		duration,
 		playbackRate,
 		chapters,
+		playbackSession,
 		isExpanded,
 		collapse,
 		hide,
@@ -69,14 +69,22 @@ export function ExpandedPlayer() {
 	const [showPlayerSettings, setShowPlayerSettings] = useState(false);
 	const buildImageUrl = useImageUrl();
 
+	// Prefer chapters from store; fallback to playback session (if provided by native player)
+	const effectiveChapters: Array<{
+		title: string;
+		start: number;
+		end: number;
+	}> = (chapters?.length ? chapters : playbackSession?.chapters) ?? [];
+
 	// Memoize current chapter to avoid recalculating on every render
 	const currentChapterData = useMemo(() => {
-		if (!chapters?.length) return null;
+		if (!effectiveChapters.length) return null;
 		return (
-			chapters.find((ch) => currentTime >= ch.start && currentTime < ch.end) ||
-			null
+			effectiveChapters.find(
+				(ch) => currentTime >= ch.start && currentTime < ch.end,
+			) || null
 		);
-	}, [chapters, currentTime]);
+	}, [effectiveChapters, currentTime]);
 
 	if (!isExpanded || !book) return null;
 
@@ -120,13 +128,13 @@ export function ExpandedPlayer() {
 	};
 
 	const handlePreviousChapter = async () => {
-		const prevTime = getPreviousChapterTime(currentTime, chapters);
+		const prevTime = getPreviousChapterTime(currentTime, effectiveChapters);
 		const { AbsAudioPlayer } = await import("../plugins/capacitor");
 		await AbsAudioPlayer.seek({ value: prevTime });
 	};
 
 	const handleNextChapter = async () => {
-		const nextTime = getNextChapterTime(currentTime, chapters);
+		const nextTime = getNextChapterTime(currentTime, effectiveChapters);
 		if (nextTime !== null) {
 			const { AbsAudioPlayer } = await import("../plugins/capacitor");
 			await AbsAudioPlayer.seek({ value: nextTime });
@@ -143,8 +151,6 @@ export function ExpandedPlayer() {
 		hide();
 		reset();
 	};
-
-	const speeds = [0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3];
 
 	// Calculate chapter progress values
 	const chapterProgress = currentChapterData
@@ -163,6 +169,7 @@ export function ExpandedPlayer() {
 					<ActionIcon
 						variant="transparent"
 						size="lg"
+						className="overflow-visible"
 						onClick={() => setShowSpeedMenu(true)}
 					>
 						<Text size="lg" fw={500} style={{ pointerEvents: "none" }}>
@@ -429,15 +436,13 @@ export function ExpandedPlayer() {
 					{/* Main controls */}
 					<Group justify="center" gap="xl" mb="lg" wrap="nowrap">
 						{showNextPreviousButtons && (
-							<>
-								<ActionIcon
-									variant="transparent"
-									size="xl"
-									onClick={handlePreviousChapter}
-								>
-									<Icon icon="lucide:skip-back" width={22} />
-								</ActionIcon>
-							</>
+							<ActionIcon
+								variant="transparent"
+								size="xl"
+								onClick={handlePreviousChapter}
+							>
+								<Icon icon="lucide:skip-back" width={22} />
+							</ActionIcon>
 						)}
 						{skipBackward !== null && (
 							<ActionIcon
@@ -478,15 +483,13 @@ export function ExpandedPlayer() {
 							</ActionIcon>
 						)}
 						{showNextPreviousButtons && (
-							<>
-								<ActionIcon
-									variant="transparent"
-									size="xl"
-									onClick={handleNextChapter}
-								>
-									<Icon icon="lucide:skip-forward" width={22} />
-								</ActionIcon>
-							</>
+							<ActionIcon
+								variant="transparent"
+								size="xl"
+								onClick={handleNextChapter}
+							>
+								<Icon icon="lucide:skip-forward" width={22} />
+							</ActionIcon>
 						)}
 					</Group>
 					<Group justify="space-around" gap="xl" mb="lg" wrap="nowrap">
@@ -665,7 +668,7 @@ export function ExpandedPlayer() {
 					>
 						<ScrollArea h={400}>
 							<Stack gap="xs">
-								{chapters?.map((chapter) => {
+								{effectiveChapters.map((chapter) => {
 									const isCurrentChapter =
 										currentTime >= chapter.start && currentTime < chapter.end;
 									return (

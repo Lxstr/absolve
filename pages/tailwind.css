@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss" important;
 
 /* Override dark:/light: variants to use Mantine's color scheme attribute */
 @custom-variant dark (&:where(:root[data-mantine-color-scheme="dark"], :root[data-mantine-color-scheme="dark"] *));
@@ -111,18 +111,6 @@
     /* height: calc(60px + env(safe-area-inset-top)); */
   }
 
-  @media (min-width: 768px) {
-    main.mantine-AppShell-main {
-      padding-bottom: calc(
-        env(safe-area-inset-bottom) + var(--mini-player-height) +
-          var(--app-shell-padding)
-      ) !important;
-      overflow-y: auto;
-      padding-left: var(--app-shell-navbar-width) !important;
-      padding-right: 0;
-    }
-  }
-
   main.mantine-AppShell-main {
     padding-bottom: calc(
       var(--app-shell-footer-height) + env(safe-area-inset-bottom) +
@@ -135,6 +123,17 @@
     padding-right: 0 !important;
   }
 
+  @media (min-width: 768px) {
+    main.mantine-AppShell-main {
+      padding-bottom: calc(
+        env(safe-area-inset-bottom) + var(--mini-player-height) +
+          var(--app-shell-padding)
+      ) !important;
+      overflow-y: auto;
+      padding-left: var(--app-shell-navbar-width) !important;
+    }
+  }
+
   #mini-player {
     margin-bottom: var(--app-shell-footer-height);
     z-index: 100;
@@ -144,7 +143,7 @@
   @media (min-width: 768px) {
     #mini-player {
       margin-bottom: 0;
-      margin-left: var(--app-shell-navbar-width);
+      margin-left: var(--app-shell-navbar-width) !important;
     }
   }
 }
