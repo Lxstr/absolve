@@ -5,23 +5,17 @@
 @custom-variant light (&:where(:root[data-mantine-color-scheme="light"], :root[data-mantine-color-scheme="light"] *));
 
 @layer base {
-  :root {
+  /* :root {
     --status-bar-bg: var(--color-toolbars-bg);
-  }
+  } */
 
-  :root[data-mantine-color-scheme="light"] body {
+  :root[data-mantine-color-scheme="light"] {
     --color-toolbars-bg: var(--color-gray-100);
-  }
-
-  :root[data-mantine-color-scheme="dark"] body {
-    --color-toolbars-bg: var(--mantine-color-dark-8);
-  }
-
-  :root[data-mantine-color-scheme="light"] body {
     --color-cards-bg: var(--color-gray-50);
   }
 
-  :root[data-mantine-color-scheme="dark"] body {
+  :root[data-mantine-color-scheme="dark"] {
+    --color-toolbars-bg: var(--mantine-color-dark-8);
     --color-cards-bg: var(--mantine-color-dark-9);
   }
 
@@ -99,7 +93,7 @@
 }
 
 @utility bg-card {
-  background-color: var(--color-cards-bg) !important;
+  background-color: var(--mantine-color-cards-bg);
 }
 
 @layer components {
