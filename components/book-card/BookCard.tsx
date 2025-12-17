@@ -299,12 +299,26 @@ export function BookCard({
 		setMenuOpened(false);
 		try {
 			// Always mark finished (one-way). Use duration if available to set currentTime.
-			const progressResp = await api.auth(token).get(`/api/me/progress/${id}`);
-			const currentProgress = progressResp.data as {
+			let currentProgress: {
 				progress?: number;
 				currentTime?: number;
 				duration?: number;
-			};
+			} = {};
+
+			try {
+				const progressResp = await api
+					.auth(token)
+					.get(`/api/me/progress/${id}`);
+				currentProgress = (progressResp?.data as typeof currentProgress) ?? {};
+			} catch (error) {
+				// If no existing progress (404), proceed with defaults instead of failing
+				const message =
+					error instanceof Error ? error.message : getErrorMessage(error);
+				if (!message?.includes("HTTP 404")) {
+					throw error;
+				}
+			}
+
 			const existingTime = currentProgress?.currentTime ?? 0;
 			const duration = currentProgress?.duration ?? undefined;
 

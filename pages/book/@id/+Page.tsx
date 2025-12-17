@@ -6,7 +6,6 @@ import {
 	Stack,
 	Group,
 	Box,
-	Paper,
 	Alert,
 	Skeleton,
 	Button,
@@ -15,15 +14,15 @@ import {
 	Container,
 	Table,
 	Loader,
-	Popover,
 	Card,
+	Menu,
 } from "@mantine/core";
-import { useQuery } from "@tanstack/react-query";
+import { showNotification } from "@mantine/notifications";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePageContext } from "vike-react/usePageContext";
 import DOMPurify from "dompurify";
 import { Icon } from "@iconify/react";
-import { useState, useEffect, useRef, useCallback } from "react";
-import ColorThief from "colorthief";
+import { useState, useEffect, useRef } from "react";
 import { AbsAudioPlayer } from "../../../plugins/capacitor";
 import {
 	useSession,
@@ -114,21 +113,15 @@ async function fetchBookDetails({
 	};
 }
 
-const DEFAULT_BUTTON_COLOR = "var(--mantine-color-gray-6)";
-
 export default function Page() {
 	const pageContext = usePageContext();
 	const bookId = pageContext.routeParams?.id;
+	const queryClient = useQueryClient();
 
 	const [isLoadingPlayback, setIsLoadingPlayback] = useState(false);
-	const [isFinished, setIsFinished] = useState(false);
-	const [isDownloaded, setIsDownloaded] = useState(false);
 	const [showCover, setShowCover] = useState(false);
 	const [moreOptionsOpen, setMoreOptionsOpen] = useState(false);
 	const [isCoverLoading, setIsCoverLoading] = useState(true);
-	const [primaryColor, setPrimaryColor] = useState<string | null>(
-		DEFAULT_BUTTON_COLOR,
-	);
 	const imageRef = useRef<HTMLImageElement>(null);
 	const playbackTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -161,7 +154,6 @@ export default function Page() {
 	const {
 		data: book,
 		isLoading,
-		isFetching,
 		error: bookError,
 	} = useQuery({
 		queryKey: queryKeys.book(bookId || ""),
@@ -174,6 +166,7 @@ export default function Page() {
 		enabled: !!bookId && !!token,
 		retry: 2,
 		refetchOnMount: "always",
+		placeholderData: (prev) => prev,
 	});
 
 	const error =
@@ -183,8 +176,28 @@ export default function Page() {
 				? String(bookError)
 				: null;
 
+	const { data: progressData } = useQuery({
+		queryKey: ["absplayer", "book-progress", bookId],
+		queryFn: async () => {
+			const currentToken = useSession.getState().token;
+			if (!currentToken) throw new Error("No token available");
+			if (!bookId) throw new Error("Book ID is required");
+			const { api } = await import("../../../utils/http");
+			const res = await api.auth(currentToken).get<{
+				progress?: number;
+				isFinished?: boolean;
+			}>(`/api/me/progress/${bookId}`);
+			return res.data;
+		},
+		enabled: !!bookId && !!token,
+		staleTime: 15_000,
+	});
+
+	const isFinished = progressData?.isFinished === true;
+	const progressValue = progressData?.progress ?? 0;
+
 	// Show loading skeleton if we're loading, fetching, or waiting for token
-	const isLoadingState = isLoading || isFetching || !token || !book;
+	const isLoadingState = isLoading || !token || !book;
 
 	// Debug logging - only log errors
 	useEffect(() => {
@@ -314,6 +327,114 @@ export default function Page() {
 		}
 	};
 
+	const handleMenuPlay = () => {
+		setMoreOptionsOpen(false);
+		return handlePlayPause();
+	};
+
+	const handleMenuDownload = async () => {
+		setMoreOptionsOpen(false);
+		showNotification({
+			title: "Download not available yet",
+			message: undefined,
+			color: "yellow",
+		});
+	};
+
+	const handleMenuResetProgress = async () => {
+		if (!bookId || !token) return;
+		setMoreOptionsOpen(false);
+		try {
+			const { api } = await import("../../../utils/http");
+			await api.auth(token).patch(`/api/me/progress/${bookId}`, {
+				currentTime: 0,
+				progress: 0,
+				isFinished: false,
+				finishedAt: null,
+			});
+
+			queryClient.invalidateQueries({
+				queryKey: queryKeys.book(bookId),
+			});
+			queryClient.invalidateQueries({ queryKey: ["absplayer"] });
+
+			showNotification({
+				title: "Progress reset",
+				message: undefined,
+				color: "green",
+			});
+			queryClient.setQueryData(["absplayer", "book-progress", bookId], {
+				progress: 0,
+				isFinished: false,
+			});
+		} catch (error) {
+			console.error("Failed to reset progress:", error);
+			showNotification({
+				title: "Could not reset progress",
+				message: error instanceof Error ? error.message : "Unknown error",
+				color: "red",
+			});
+		}
+	};
+
+	const handleMenuMarkFinished = async () => {
+		if (!bookId || !token) return;
+		setMoreOptionsOpen(false);
+		try {
+			let existingTime = 0;
+			let duration: number | undefined;
+
+			try {
+				const { api } = await import("../../../utils/http");
+				const progressResp = await api
+					.auth(token)
+					.get(`/api/me/progress/${bookId}`);
+				const progressData = progressResp?.data as {
+					currentTime?: number;
+					duration?: number;
+				};
+				existingTime = progressData?.currentTime ?? 0;
+				duration = progressData?.duration ?? undefined;
+			} catch (error) {
+				const message =
+					error instanceof Error ? error.message : String(error ?? "");
+				if (!message.includes("404")) {
+					throw error;
+				}
+			}
+
+			const { api } = await import("../../../utils/http");
+			await api.auth(token).patch(`/api/me/progress/${bookId}`, {
+				isFinished: true,
+				progress: 1,
+				currentTime: duration ?? existingTime,
+				finishedAt: Date.now(),
+			});
+
+			queryClient.invalidateQueries({
+				queryKey: queryKeys.book(bookId),
+			});
+			queryClient.invalidateQueries({ queryKey: ["absplayer"] });
+
+			showNotification({
+				title: "Marked as finished",
+				message: undefined,
+				color: "green",
+			});
+			queryClient.setQueryData(["absplayer", "book-progress", bookId], {
+				progress: 1,
+				isFinished: true,
+			});
+		} catch (error) {
+			console.error("Failed to mark as finished:", error);
+			showNotification({
+				title: "Could not update progress",
+				message: error instanceof Error ? error.message : "Unknown error",
+				color: "red",
+			});
+		}
+	};
+
 	// Only show error if we have an actual error AND we're not in a loading state
 	if (error && !isLoadingState && !book) {
 		return (
@@ -430,17 +551,18 @@ export default function Page() {
 											</span>
 										</Button>
 									</Tooltip>
-									<Popover
+									<Menu
 										opened={moreOptionsOpen}
 										onChange={setMoreOptionsOpen}
 										position="bottom-end"
+										withArrow={false}
 										shadow="md"
-										// withArrow
 									>
-										<Popover.Target>
+										<Menu.Target>
 											<Button
 												variant="transparent"
 												size="md"
+												type="button"
 												onClick={() => setMoreOptionsOpen((open) => !open)}
 												leftSection={
 													<Icon icon="lucide:ellipsis" width={18} height={18} />
@@ -458,28 +580,55 @@ export default function Page() {
 													More
 												</span>
 											</Button>
-										</Popover.Target>
-										<Popover.Dropdown p="xs">
-											<Stack gap={6}>
-												<Button
-													variant="subtle"
-													size="xs"
-													justify="flex-start"
-													onClick={() => {
-														setIsFinished((prev) => !prev);
-														setMoreOptionsOpen(false);
-													}}
+										</Menu.Target>
+										<Menu.Dropdown className="bg-toolbar">
+											<Menu.Item
+												leftSection={
+													<Icon icon="lucide:play" width={18} height={18} />
+												}
+												onClick={handleMenuPlay}
+											>
+												Play
+											</Menu.Item>
+											<Menu.Item
+												leftSection={
+													<Icon icon="lucide:download" width={18} height={18} />
+												}
+												onClick={handleMenuDownload}
+											>
+												Download
+											</Menu.Item>
+											{progressValue > 0 && (
+												<Menu.Item
+													leftSection={
+														<Icon
+															icon="lucide:rotate-ccw"
+															width={18}
+															height={18}
+														/>
+													}
+													onClick={handleMenuResetProgress}
+													color="red"
 												>
-													{isFinished
-														? "Mark as unfinished"
-														: "Mark as finished"}
-												</Button>
-												<Text size="xs" c="dimmed">
-													More options coming soon
-												</Text>
-											</Stack>
-										</Popover.Dropdown>
-									</Popover>
+													Reset progress
+												</Menu.Item>
+											)}
+											{!isFinished && (
+												<Menu.Item
+													leftSection={
+														<Icon
+															icon="lucide:check-circle"
+															width={18}
+															height={18}
+														/>
+													}
+													onClick={handleMenuMarkFinished}
+												>
+													Mark finished
+												</Menu.Item>
+											)}
+										</Menu.Dropdown>
+									</Menu>
 								</Group>
 							)}
 						</Stack>
