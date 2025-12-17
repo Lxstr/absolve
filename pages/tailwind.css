@@ -157,6 +157,7 @@
   @media (min-width: 768px) {
     #mini-player {
       margin-left: var(--app-shell-navbar-width) !important;
+      margin-bottom: env(safe-area-inset-bottom, 0px) !important;
     }
   }
 }
