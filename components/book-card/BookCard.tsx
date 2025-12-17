@@ -2,6 +2,7 @@ import { Card, Image, Text, Skeleton, Menu, ActionIcon } from "@mantine/core";
 import { useState, useRef, useEffect } from "react";
 import type { Book, LibraryItemExpanded } from "../../utils/types";
 import { usePlayerPreferences } from "../../utils/preferences";
+import { usePlayer } from "../../utils/player";
 import { Icon } from "@iconify/react";
 import { useSession } from "../../utils/session";
 import { api } from "../../utils/http";
@@ -123,6 +124,8 @@ export function BookCard({
 	const { id, title, author, coverUrl, updatedAt } = book || {};
 	const { showTitle, showAuthor } = usePlayerPreferences();
 	const { token } = useSession();
+	const setPlayerBook = usePlayer((state) => state.setBook);
+	const expandPlayer = usePlayer((state) => state.expand);
 	const queryClient = useQueryClient();
 	const [internalMenuOpened, setInternalMenuOpened] = useState(false);
 	const [isMouseHovered, setIsMouseHovered] = useState(false);
@@ -147,6 +150,11 @@ export function BookCard({
 	const menuOpened = isControlled ? controlledMenuOpened : internalMenuOpened;
 
 	const setMenuOpened = (opened: boolean) => {
+		// Clear hover state when menu opens to prevent dots showing when menu closes
+		if (opened) {
+			setIsMouseHovered(false);
+			setIsKeyboardFocused(false);
+		}
 		if (isControlled) {
 			onMenuChange?.(opened);
 		} else {
@@ -257,6 +265,14 @@ export function BookCard({
 				playbackRate: 1,
 			});
 			if (!result?.error) {
+				// Set book in player and expand
+				setPlayerBook({
+					id,
+					title: title || "Unknown",
+					author,
+					coverUrl,
+				});
+				expandPlayer();
 				// Navigate to book page
 				navigate(`/book/${id}`);
 			}
@@ -370,13 +386,15 @@ export function BookCard({
 							title={title}
 							height={height}
 						/>
-						{((isMouseHovered || isKeyboardFocused) && !isTouchOnlyDevice) || isLoadingExpanded ? (
+						{!menuOpened &&
+						!isLoadingExpanded &&
+						(isMouseHovered || isKeyboardFocused) &&
+						!isTouchOnlyDevice ? (
 							<ActionIcon
 								variant="filled"
 								className="book-dots-icon dark:bg-black! light:bg-gray-50!"
 								size="sm"
 								radius="xl"
-								loading={isLoadingExpanded}
 								style={{
 									position: "absolute",
 									top: 8,
@@ -394,7 +412,14 @@ export function BookCard({
 							</ActionIcon>
 						) : null}
 					</Card.Section>
-					<Card.Section py="xs" px={0} className="bg-transparent!">
+					<Card.Section
+						px={0}
+						className="bg-transparent!"
+						style={{
+							paddingTop: "calc(var(--mantine-spacing-xs) * 0.5)",
+							paddingBottom: "var(--mantine-spacing-xs)",
+						}}
+					>
 						{title && showTitle && (
 							<Text size="sm" fw={500} lineClamp={2}>
 								{title}

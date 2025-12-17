@@ -139,11 +139,16 @@ export default function Page() {
 	const buildImageUrl = useImageUrl();
 
 	// Global player state - use individual selectors to avoid re-renders on unrelated changes
-	const isPlaying = usePlayer((state) => state.isPlaying);
+	const playerBookId = usePlayer((state) => state.book?.id);
+	const isGlobalPlaying = usePlayer((state) => state.isPlaying);
 	const setPlaying = usePlayer((state) => state.setPlaying);
 	const setBook = usePlayer((state) => state.setBook);
 	const setChapters = usePlayer((state) => state.setChapters);
 	const setPlayerLoading = usePlayer((state) => state.setLoading);
+	const expandPlayer = usePlayer((state) => state.expand);
+
+	// Only show as playing if THIS book is the one playing
+	const isPlaying = isGlobalPlaying && playerBookId === bookId;
 
 	// Open login modal if no token (only after hydration from localStorage)
 	useEffect(() => {
@@ -292,6 +297,8 @@ export default function Page() {
 						setChapters(book.chapters);
 					}
 					setPlayerLoading(true);
+					// Open the expanded player
+					expandPlayer();
 				}
 				// If successful, keep loading until onPlayingUpdate fires
 				// Timeout will be cleared in the listener when playback starts

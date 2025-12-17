@@ -317,7 +317,7 @@ export default function HorizontalBookScroll({
 
 	return (
 		<>
-			<Title order={3} mb="md" pl="md">
+			<Title order={4} mb="sm" pl="md">
 				{title}
 			</Title>
 			{error && (
@@ -340,10 +340,10 @@ export default function HorizontalBookScroll({
 					className="hide-scrollbar"
 					style={{
 						display: "flex",
-						gap: "1rem",
+						gap: "var(--mantine-spacing-md)",
 						overflowX: "auto",
 						overflowY: "hidden",
-						paddingBottom: "1rem",
+						paddingEnd: "var(--mantine-spacing-md)",
 						WebkitOverflowScrolling: "touch",
 					}}
 				>
@@ -368,7 +368,6 @@ export default function HorizontalBookScroll({
 						gap: "1rem",
 						overflowX: "auto",
 						overflowY: "hidden",
-						paddingBottom: "1rem",
 						WebkitOverflowScrolling: "touch",
 					}}
 				>

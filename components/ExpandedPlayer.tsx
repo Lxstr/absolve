@@ -39,6 +39,8 @@ export function ExpandedPlayer() {
 		chapters,
 		isExpanded,
 		collapse,
+		hide,
+		reset,
 		setPlaybackRate,
 	} = usePlayer();
 
@@ -131,6 +133,17 @@ export function ExpandedPlayer() {
 		}
 	};
 
+	const handleClosePlayer = async () => {
+		// Stop playback
+		const { AbsAudioPlayer } = await import("../plugins/capacitor");
+		if (isPlaying) {
+			await AbsAudioPlayer.playPause();
+		}
+		// Hide player and reset state
+		hide();
+		reset();
+	};
+
 	const speeds = [0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3];
 
 	// Calculate chapter progress values
@@ -214,7 +227,7 @@ export function ExpandedPlayer() {
 			}}
 		>
 			<Container size="sm" h="100vh">
-				<Stack className="flex flex-col h-full max-h-full justify-between">
+				<Stack className="flex flex-col h-full max-h-full justify-between!">
 					<Group justify="space-between" w="100%" px="0" py="lg" className="">
 						<ActionIcon variant="transparent" size="lg" onClick={collapse}>
 							<Icon icon="lucide:chevron-down" width={24} />
@@ -285,6 +298,20 @@ export function ExpandedPlayer() {
 								>
 									Player Settings
 								</Menu.Item>
+								<Menu.Divider />
+								{/* <Menu.Item
+									leftSection={<Icon icon="lucide:minimize-2" width={18} />}
+									onClick={collapse}
+								>
+									Minimize
+								</Menu.Item> */}
+								<Menu.Item
+									leftSection={<Icon icon="lucide:x" width={18} />}
+									onClick={handleClosePlayer}
+									color="red"
+								>
+									Close Player
+								</Menu.Item>
 							</Menu.Dropdown>
 						</Menu>
 					</Group>
@@ -298,7 +325,8 @@ export function ExpandedPlayer() {
 							minHeight: 0,
 							maxHeight: "max-content",
 							maxWidth: "500px",
-							margin: "auto",
+							marginLeft: "auto",
+							marginRight: "auto",
 							overflow: "hidden",
 						}}
 					>
@@ -461,7 +489,7 @@ export function ExpandedPlayer() {
 							</>
 						)}
 					</Group>
-					<Group justify="center" gap="xl" mb="lg" wrap="nowrap">
+					<Group justify="space-around" gap="xl" mb="lg" wrap="nowrap">
 						{secondaryControlsPosition === "bottom" && (
 							<>{secondaryControlsContent}</>
 						)}

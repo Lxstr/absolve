@@ -1,5 +1,21 @@
 // Player store for global playback state
 import { create } from "zustand";
+import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
+import { Preferences } from "@capacitor/preferences";
+
+// Capacitor Preferences storage adapter for Zustand
+const capacitorStorage: StateStorage = {
+  getItem: async (name: string): Promise<string | null> => {
+    const { value } = await Preferences.get({ key: name });
+    return value;
+  },
+  setItem: async (name: string, value: string): Promise<void> => {
+    await Preferences.set({ key: name, value });
+  },
+  removeItem: async (name: string): Promise<void> => {
+    await Preferences.remove({ key: name });
+  },
+};
 
 export interface PlayingBook {
   id: string;
@@ -70,29 +86,45 @@ const initialState: PlayerState = {
   isVisible: false,
 };
 
-export const usePlayer = create<PlayerState & PlayerActions>((set) => ({
-  ...initialState,
-  
-  setBook: (book) => set({ book, isVisible: !!book }),
-  
-  setPlaying: (isPlaying) => set({ isPlaying }),
-  setLoading: (isLoading) => set({ isLoading }),
-  setCurrentTime: (currentTime) => set({ currentTime }),
-  setDuration: (duration) => set({ duration }),
-  setPlaybackRate: (playbackRate) => set({ playbackRate }),
-  
-  setCurrentChapter: (currentChapter) => set({ currentChapter }),
-  setChapters: (chapters) => set({ chapters }),
-  setPlaybackSession: (playbackSession) => set({ playbackSession }),
-  
-  expand: () => set({ isExpanded: true }),
-  collapse: () => set({ isExpanded: false }),
-  toggle: () => set((s) => ({ isExpanded: !s.isExpanded })),
-  show: () => set({ isVisible: true }),
-  hide: () => set({ isVisible: false }),
-  
-  reset: () => set(initialState),
-}));
+export const usePlayer = create<PlayerState & PlayerActions>()(
+  persist(
+    (set) => ({
+      ...initialState,
+      
+      setBook: (book) => set({ book, isVisible: !!book }),
+      
+      setPlaying: (isPlaying) => set({ isPlaying }),
+      setLoading: (isLoading) => set({ isLoading }),
+      setCurrentTime: (currentTime) => set({ currentTime }),
+      setDuration: (duration) => set({ duration }),
+      setPlaybackRate: (playbackRate) => set({ playbackRate }),
+      
+      setCurrentChapter: (currentChapter) => set({ currentChapter }),
+      setChapters: (chapters) => set({ chapters }),
+      setPlaybackSession: (playbackSession) => set({ playbackSession }),
+      
+      expand: () => set({ isExpanded: true }),
+      collapse: () => set({ isExpanded: false }),
+      toggle: () => set((s) => ({ isExpanded: !s.isExpanded })),
+      show: () => set({ isVisible: true }),
+      hide: () => set({ isVisible: false }),
+      
+      reset: () => set(initialState),
+    }),
+    {
+      name: "absplayer-player",
+      storage: createJSONStorage(() => capacitorStorage),
+      // Only persist essential display state, not transient playback state
+      partialize: (state) => ({
+        book: state.book,
+        isVisible: state.isVisible,
+        chapters: state.chapters,
+        duration: state.duration,
+        currentTime: state.currentTime,
+      }),
+    }
+  )
+);
 
 // Utility to format time as HH:MM:SS or MM:SS
 export function formatTime(seconds: number): string {
