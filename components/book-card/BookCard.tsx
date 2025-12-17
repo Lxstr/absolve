@@ -10,6 +10,23 @@ import { useQueryClient } from "@tanstack/react-query";
 import { navigate } from "vike/client/router";
 import { useImageUrl } from "../../utils/imageUrl";
 import { useLongPress } from "@mantine/hooks";
+import { showNotification } from "@mantine/notifications";
+
+function getErrorMessage(error: unknown) {
+	if (error && typeof error === "object") {
+		const maybe = error as {
+			message?: string;
+			response?: { data?: { error?: string; message?: string } };
+		};
+		return (
+			maybe.response?.data?.error ||
+			maybe.response?.data?.message ||
+			maybe.message ||
+			"Please try again."
+		);
+	}
+	return "Please try again.";
+}
 
 // Cache touch device detection result (shared across all BookCard instances)
 let cachedIsTouchDevice: boolean | null = null;
@@ -169,12 +186,8 @@ export function BookCard({
 			return;
 		}
 
-		// If we already have data, just open the menu
-		if (expandedBookData) {
-			setMenuOpened(true);
-			return;
-		}
-
+		// Always refetch to avoid stale cached menu data
+		setExpandedBookData(null);
 		setIsLoadingExpanded(true);
 		try {
 			const response = await api
@@ -285,13 +298,21 @@ export function BookCard({
 		if (!id || !token) return;
 		setMenuOpened(false);
 		try {
-			// Get current progress to check if finished
-			const progress = await api.auth(token).get(`/api/me/progress/${id}`);
-			const isFinished =
-				(progress.data as { isFinished?: boolean })?.isFinished || false;
+			// Always mark finished (one-way). Use duration if available to set currentTime.
+			const progressResp = await api.auth(token).get(`/api/me/progress/${id}`);
+			const currentProgress = progressResp.data as {
+				progress?: number;
+				currentTime?: number;
+				duration?: number;
+			};
+			const existingTime = currentProgress?.currentTime ?? 0;
+			const duration = currentProgress?.duration ?? undefined;
 
 			await api.auth(token).patch(`/api/me/progress/${id}`, {
-				isFinished: !isFinished,
+				isFinished: true,
+				progress: 1,
+				currentTime: duration ?? existingTime,
+				finishedAt: Date.now(),
 			});
 
 			// Invalidate queries to refresh UI
@@ -299,8 +320,19 @@ export function BookCard({
 				queryKey: ["absplayer", "book", id],
 			});
 			queryClient.invalidateQueries({ queryKey: ["absplayer"] });
+
+			showNotification({
+				title: "Marked as finished",
+				message: undefined,
+				color: "green",
+			});
 		} catch (error) {
 			console.error("Failed to mark as finished:", error);
+			showNotification({
+				title: "Failed to update progress",
+				message: getErrorMessage(error),
+				color: "red",
+			});
 		}
 	};
 
@@ -311,6 +343,8 @@ export function BookCard({
 			await api.auth(token).patch(`/api/me/progress/${id}`, {
 				currentTime: 0,
 				progress: 0,
+				isFinished: false,
+				finishedAt: null,
 			});
 
 			// Invalidate queries to refresh UI
@@ -318,8 +352,19 @@ export function BookCard({
 				queryKey: ["absplayer", "book", id],
 			});
 			queryClient.invalidateQueries({ queryKey: ["absplayer"] });
+
+			showNotification({
+				title: "Progress reset",
+				message: undefined,
+				color: "green",
+			});
 		} catch (error) {
 			console.error("Failed to reset progress:", error);
+			showNotification({
+				title: "Failed to reset progress",
+				message: getErrorMessage(error),
+				color: "red",
+			});
 		}
 	};
 
@@ -434,7 +479,7 @@ export function BookCard({
 				</Card>
 			</Menu.Target>
 
-			<Menu.Dropdown className="bg-toolbar!">
+			<Menu.Dropdown className="bg-toolbar">
 				<Menu.Item
 					leftSection={<Icon icon="lucide:play" width={18} />}
 					onClick={handlePlay}
@@ -447,16 +492,15 @@ export function BookCard({
 				>
 					Download
 				</Menu.Item>
-				{expandedBookData?.userMediaProgress?.progress &&
-					expandedBookData.userMediaProgress.progress > 0 && (
-						<Menu.Item
-							leftSection={<Icon icon="lucide:rotate-ccw" width={18} />}
-							onClick={handleResetProgress}
-							color="red"
-						>
-							Reset progress
-						</Menu.Item>
-					)}
+				{(expandedBookData?.userMediaProgress?.progress ?? 0) > 0 && (
+					<Menu.Item
+						leftSection={<Icon icon="lucide:rotate-ccw" width={18} />}
+						onClick={handleResetProgress}
+						color="red"
+					>
+						Reset progress
+					</Menu.Item>
+				)}
 				{expandedBookData?.userMediaProgress?.isFinished !== true && (
 					<Menu.Item
 						leftSection={<Icon icon="lucide:check-circle" width={18} />}

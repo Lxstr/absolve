@@ -77,7 +77,13 @@
     font-weight: 600 !important;
   }
 
-  :root:not([data-show-borders="true"]) *:not(.mantine-Divider-root) {
+  :root:not([data-show-borders="true"])
+    *:not(
+      .mantine-Divider-root,
+      .mantine-Input-input,
+      .mantine-Checkbox-input,
+      .mantine-Button-root
+    ) {
     border: none !important;
   }
 
@@ -109,6 +115,10 @@
     padding-top: env(safe-area-inset-top);
     /* margin-top: calc(-1 * env(safe-area-inset-top)); */
     /* height: calc(60px + env(safe-area-inset-top)); */
+  }
+
+  div.mantine-Notification-root {
+    margin-top: var(--app-shell-header-height) !important;
   }
 
   main.mantine-AppShell-main {

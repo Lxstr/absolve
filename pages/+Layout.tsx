@@ -1,6 +1,7 @@
 // https://vike.dev/Layout
 
 import "@mantine/core/styles.css";
+import "@mantine/notifications/styles.css";
 import "./tailwind.css";
 import {
 	AppShell,
@@ -14,6 +15,7 @@ import {
 } from "@mantine/core";
 import { ModalsProvider } from "@mantine/modals";
 import { useDisclosure } from "@mantine/hooks";
+import { Notifications } from "@mantine/notifications";
 import {
 	QueryClient,
 	QueryClientProvider,
@@ -307,6 +309,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 								<AppShell.Main className="w-full dark:bg-black!">
 									{children}
 								</AppShell.Main>
+								<Notifications position="top-right" />
 								<Player />
 							</div>
 						</div>
