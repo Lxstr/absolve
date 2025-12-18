@@ -134,14 +134,22 @@ async function fetchBooks({
 	return { books, total, nextPage, etag: responseEtag };
 }
 
-// Generic personalized shelf fetcher
+// Generic personalized shelf fetcher with ETag support
 async function fetchPersonalizedShelf(
 	libraryId: string,
 	shelfId: string,
 	token: string,
 	limit: number,
-) {
+	etag?: string,
+): Promise<{ books: Book[]; etag?: string } | null> {
 	const { authenticatedHttp } = await import("../../utils/http");
+
+	const headers: Record<string, string> = {};
+	// Add If-None-Match header if we have an ETag (conditional request)
+	if (etag) {
+		headers["If-None-Match"] = etag;
+	}
+
 	const response = await authenticatedHttp.get<
 		Array<{
 			id?: string;
@@ -161,7 +169,16 @@ async function fetchPersonalizedShelf(
 		}>
 	>(`/api/libraries/${libraryId}/personalized`, token, {
 		params: { limit: limit.toString() },
+		headers,
 	});
+
+	// Handle 304 Not Modified - return null to signal "use cached data"
+	if (response.status === 304) {
+		return null;
+	}
+
+	const responseEtag =
+		response.headers?.["etag"] || response.headers?.["ETag"] || undefined;
 
 	const shelves = response.data ?? [];
 	const targetShelf = shelves.find((shelf) => shelf?.id === shelfId);
@@ -181,7 +198,8 @@ async function fetchPersonalizedShelf(
 			updatedAt: item.updatedAt,
 		}));
 
-	return books;
+	// Return books with ETag for caching
+	return { books, etag: responseEtag };
 }
 
 export default function HorizontalBookScroll({
@@ -250,22 +268,47 @@ export default function HorizontalBookScroll({
 		hasRestoredScrollRef.current = false;
 	}, [scrollKey]);
 
-	// Personalized shelf uses single fetch (no infinite scroll)
+	// Personalized shelf uses single fetch (no infinite scroll) with ETag support
 	const {
-		data: personalizedBooks = [],
+		data: personalizedBooksData,
 		isLoading: isPersonalizedLoading,
 		error: personalizedError,
 	} = useQuery({
 		enabled: !!token && isPersonalized && !!libraryId && !!shelfId,
 		queryKey: ["absplayer", "personalized", libraryId, shelfId, pageSize],
-		queryFn: () => {
+		queryFn: async () => {
 			if (!token) throw new Error("No token available");
 			if (!libraryId)
 				throw new Error("libraryId is required for personalized mode");
-			return fetchPersonalizedShelf(libraryId, shelfId, token, pageSize);
+
+			// Get cached data for ETag
+			const cachedData = queryClient.getQueryData<{
+				books: Book[];
+				etag?: string;
+			}>(["absplayer", "personalized", libraryId, shelfId, pageSize]);
+
+			const etag = cachedData?.etag;
+			const result = await fetchPersonalizedShelf(
+				libraryId,
+				shelfId,
+				token,
+				pageSize,
+				etag,
+			);
+
+			// If 304 Not Modified, return cached data
+			if (result === null && cachedData) {
+				return cachedData;
+			}
+
+			// Return new data (which includes books and etag)
+			return result as { books: Book[]; etag?: string };
 		},
 		staleTime: 5 * 60 * 1000,
 	});
+
+	// Extract books array from the result
+	const personalizedBooks = personalizedBooksData?.books ?? [];
 
 	// Infinite query for books with conditional requests (ETag support) for default mode
 	const {

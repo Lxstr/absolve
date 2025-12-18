@@ -12,6 +12,7 @@ import { Icon } from "@iconify/react";
 import { usePlayer, getProgress } from "../utils/player";
 import { usePlayerPreferences } from "../utils/preferences";
 import { useImageUrl } from "../utils/imageUrl";
+import { useMemo } from "react";
 
 export function MiniPlayer() {
 	const {
@@ -27,14 +28,17 @@ export function MiniPlayer() {
 	const { miniSkipBackward, miniSkipForward } = usePlayerPreferences();
 	const buildImageUrl = useImageUrl();
 
+	// Build cover URL - memoized to prevent unnecessary re-renders
+	// Hook must be called unconditionally (before early return checks)
+	const coverSrc = useMemo(() => {
+		if (!book?.coverUrl) return undefined;
+		return `${buildImageUrl(book.coverUrl)}?width=120&format=webp`;
+	}, [book?.coverUrl, buildImageUrl]);
+
+	// Early return AFTER all hooks are called
 	if (!isVisible || !book) return null;
 
 	const progress = getProgress(currentTime, duration);
-
-	// Build cover URL - will update when buildImageUrl (serverUrl) changes
-	const coverSrc = book.coverUrl
-		? `${buildImageUrl(book.coverUrl)}?width=120&format=webp`
-		: undefined;
 
 	const handlePlayPause = async (e: React.MouseEvent) => {
 		e.stopPropagation();
@@ -90,7 +94,6 @@ export function MiniPlayer() {
 				<Group gap="sm" wrap="nowrap">
 					{/* Cover art */}
 					<Image
-						key={coverSrc}
 						src={coverSrc}
 						alt={book.title}
 						w={48}

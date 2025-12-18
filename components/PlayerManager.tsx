@@ -20,6 +20,7 @@ export function PlayerManager() {
 
 	const hasRestoredRef = useRef(false);
 	const loadingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+	const isRestoringRef = useRef(false); // Prevent concurrent restore attempts
 
 	// Helper to clear loading timeout
 	const clearLoadingTimeout = () => {
@@ -48,9 +49,11 @@ export function PlayerManager() {
 
 	// Separate effect to restore playback session on mount (runs once)
 	useEffect(() => {
-		if (hasRestoredRef.current) return;
+		if (hasRestoredRef.current || isRestoringRef.current) return;
 
 		const restoreSession = async () => {
+			isRestoringRef.current = true; // Mark as in progress
+
 			// Wait for Capacitor to be ready
 			if (typeof window !== "undefined" && "Capacitor" in window) {
 				await import("@capacitor/core");
@@ -62,12 +65,6 @@ export function PlayerManager() {
 
 			if (state.book?.id) {
 				hasRestoredRef.current = true;
-				console.log(
-					"[PlayerManager] Restoring playback session for book:",
-					state.book.id,
-					"at time:",
-					state.currentTime,
-				);
 
 				try {
 					const { AbsAudioPlayer } = await import("../plugins/capacitor");
@@ -84,9 +81,6 @@ export function PlayerManager() {
 							result.error,
 						);
 					} else {
-						console.log(
-							"[PlayerManager] Playback session restored successfully",
-						);
 						// Show the player UI since we have a valid session
 						show();
 					}
@@ -96,7 +90,11 @@ export function PlayerManager() {
 						error,
 					);
 				}
+			} else {
+				hasRestoredRef.current = true; // No session to restore
 			}
+
+			isRestoringRef.current = false; // Done
 		};
 
 		restoreSession();
@@ -109,6 +107,7 @@ export function PlayerManager() {
 		let onPlaybackFailedListener: { remove: () => void } | null = null;
 		let onMetadataListener: { remove: () => void } | null = null;
 		let onPlaybackSessionListener: { remove: () => void } | null = null;
+		let lastSessionId: string | null = null; // Track last session to prevent duplicates
 
 		const setup = async () => {
 			// Wait for Capacitor to be ready (especially on first launch)
@@ -152,7 +151,13 @@ export function PlayerManager() {
 
 			onPlaybackSessionListener = await AbsAudioPlayer.addListener(
 				"onPlaybackSession",
-				(session: any) => {
+				async (session: any) => {
+					// Deduplicate - ignore if same session ID
+					if (session?.id && session.id === lastSessionId) {
+						return;
+					}
+
+					lastSessionId = session?.id || null;
 					setPlaybackSession(session);
 					// Best-effort derive book info for mini/expanded players
 					if (session) {
@@ -166,7 +171,7 @@ export function PlayerManager() {
 							session.mediaMetadata?.author ||
 							session.author ||
 							undefined;
-						const coverUrl =
+						let coverUrl =
 							session.cover ||
 							session.mediaMetadata?.coverUrl ||
 							session.mediaMetadata?.cover ||
@@ -176,6 +181,12 @@ export function PlayerManager() {
 							session.mediaId ||
 							session.id ||
 							"unknown";
+
+						// If no coverUrl in session, use the API cover endpoint
+						// Audiobookshelf provides covers at /api/items/{id}/cover
+						if (!coverUrl && id && id !== "unknown") {
+							coverUrl = `/api/items/${id}/cover`;
+						}
 
 						setBook({
 							id,

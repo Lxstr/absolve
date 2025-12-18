@@ -306,28 +306,28 @@ class AbsAudioPlayer : Plugin() {
 
   @PluginMethod
   fun seek(call: PluginCall) {
-    val time:Int = call.getInt("value", 0) ?: 0 // Value in seconds
+    val time:Double = call.getDouble("value", 0.0) ?: 0.0 // Value in seconds
     Log.d(tag, "seek action to $time")
     Handler(Looper.getMainLooper()).post {
-      playerNotificationService.seekPlayer(time * 1000L) // convert to ms
+      playerNotificationService.seekPlayer((time * 1000).toLong()) // convert to ms
       call.resolve()
     }
   }
 
   @PluginMethod
   fun seekForward(call: PluginCall) {
-    val amount:Int = call.getInt("value", 0) ?: 0
+    val amount:Double = call.getDouble("value", 0.0) ?: 0.0
     Handler(Looper.getMainLooper()).post {
-      playerNotificationService.seekForward(amount * 1000L) // convert to ms
+      playerNotificationService.seekForward((amount * 1000).toLong()) // convert to ms
       call.resolve()
     }
   }
 
   @PluginMethod
   fun seekBackward(call: PluginCall) {
-    val amount:Int = call.getInt("value", 0) ?: 0 // Value in seconds
+    val amount:Double = call.getDouble("value", 0.0) ?: 0.0 // Value in seconds
     Handler(Looper.getMainLooper()).post {
-      playerNotificationService.seekBackward(amount * 1000L) // convert to ms
+      playerNotificationService.seekBackward((amount * 1000).toLong()) // convert to ms
       call.resolve()
     }
   }

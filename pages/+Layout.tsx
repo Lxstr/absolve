@@ -220,7 +220,7 @@ function ScrollRestorer({
 	const isBookPage = urlPathname.startsWith("/book/");
 
 	const saveScroll = useCallback(() => {
-		if (typeof window === "undefined" || isBookPage) return;
+		if (typeof window === "undefined") return;
 		const el =
 			scrollElementRef?.current ||
 			document.scrollingElement ||
@@ -228,11 +228,12 @@ function ScrollRestorer({
 			null;
 		const currentY = el ? el.scrollTop : window.scrollY || 0;
 		sessionStorage.setItem(scrollKey, String(currentY));
-	}, [scrollKey, scrollElementRef, isBookPage]);
+	}, [scrollKey, scrollElementRef]);
 
 	// Save on scroll (throttled via rAF), pagehide, and when tab becomes hidden
+	// Skip entirely for book pages
 	useEffect(() => {
-		if (typeof window === "undefined") return;
+		if (typeof window === "undefined" || isBookPage) return;
 
 		const target =
 			scrollElement ||
@@ -269,7 +270,26 @@ function ScrollRestorer({
 		};
 	}, [saveScroll, scrollElement]);
 
-	// Restore after navigation
+	// Clear scroll position for book pages to prevent interference
+	useEffect(() => {
+		if (isBookPage && typeof window !== "undefined") {
+			// Clear any saved scroll position for this book page
+			sessionStorage.removeItem(scrollKey);
+			// Reset scroll to top when navigating to a book page
+			const el =
+				scrollElementRef?.current ||
+				document.scrollingElement ||
+				document.documentElement ||
+				null;
+			if (el) {
+				el.scrollTo({ top: 0, behavior: "auto" });
+			} else {
+				window.scrollTo({ top: 0, behavior: "auto" });
+			}
+		}
+	}, [isBookPage, scrollKey, scrollElementRef]);
+
+	// Restore after navigation (only for non-book pages)
 	useLayoutEffect(() => {
 		if (typeof window === "undefined" || isBookPage) return;
 		if (restoredKeysRef.current.has(scrollKey)) return;

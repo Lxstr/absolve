@@ -23,7 +23,7 @@ import {
 	getNextChapterTime,
 } from "../utils/player";
 import { usePlayerPreferences, SKIP_VALUES } from "../utils/preferences";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { CoverModal } from "./CoverModal";
 import { useImageUrl } from "../utils/imageUrl";
 import PlayerSettings from "./PlayerSettings";
@@ -77,10 +77,20 @@ export function ExpandedPlayer() {
 		end: number;
 	}> = (chapters?.length ? chapters : playbackSession?.chapters) ?? [];
 
-	// Build cover URL - will update when buildImageUrl (serverUrl) changes
-	const coverSrc = book?.coverUrl
-		? `${buildImageUrl(book.coverUrl)}?width=1500&format=webp`
-		: undefined;
+	// Debug: Log chapters on Android
+	useEffect(() => {
+		if (effectiveChapters.length > 0) {
+			console.log(
+				`[ExpandedPlayer] Loaded ${effectiveChapters.length} chapters`,
+			);
+		}
+	}, [effectiveChapters.length]);
+
+	// Build cover URL - memoized to prevent unnecessary re-renders
+	const coverSrc = useMemo(() => {
+		if (!book?.coverUrl) return undefined;
+		return `${buildImageUrl(book.coverUrl)}?width=1500&format=webp`;
+	}, [book?.coverUrl, buildImageUrl]);
 
 	// Memoize current chapter to avoid recalculating on every render
 	const currentChapterData = useMemo(() => {
@@ -128,22 +138,36 @@ export function ExpandedPlayer() {
 	};
 
 	const handleChapterSelect = async (startTime: number) => {
-		const { AbsAudioPlayer } = await import("../plugins/capacitor");
-		await AbsAudioPlayer.seek({ value: startTime });
-		setShowChapters(false);
+		try {
+			const { AbsAudioPlayer } = await import("../plugins/capacitor");
+			await AbsAudioPlayer.seek({ value: startTime });
+			setShowChapters(false);
+		} catch (error) {
+			console.error("[ExpandedPlayer] Chapter select error:", error);
+		}
 	};
 
 	const handlePreviousChapter = async () => {
-		const prevTime = getPreviousChapterTime(currentTime, effectiveChapters);
-		const { AbsAudioPlayer } = await import("../plugins/capacitor");
-		await AbsAudioPlayer.seek({ value: prevTime });
+		try {
+			const prevTime = getPreviousChapterTime(currentTime, effectiveChapters);
+			console.log("[ExpandedPlayer] Previous chapter:", prevTime);
+			const { AbsAudioPlayer } = await import("../plugins/capacitor");
+			await AbsAudioPlayer.seek({ value: prevTime });
+		} catch (error) {
+			console.error("[ExpandedPlayer] Previous chapter error:", error);
+		}
 	};
 
 	const handleNextChapter = async () => {
-		const nextTime = getNextChapterTime(currentTime, effectiveChapters);
-		if (nextTime !== null) {
-			const { AbsAudioPlayer } = await import("../plugins/capacitor");
-			await AbsAudioPlayer.seek({ value: nextTime });
+		try {
+			const nextTime = getNextChapterTime(currentTime, effectiveChapters);
+			console.log("[ExpandedPlayer] Next chapter:", nextTime);
+			if (nextTime !== null) {
+				const { AbsAudioPlayer } = await import("../plugins/capacitor");
+				await AbsAudioPlayer.seek({ value: nextTime });
+			}
+		} catch (error) {
+			console.error("[ExpandedPlayer] Next chapter error:", error);
 		}
 	};
 
@@ -343,7 +367,6 @@ export function ExpandedPlayer() {
 						}}
 					>
 						<Image
-							key={coverSrc}
 							src={coverSrc}
 							alt={book.title}
 							radius="md"
@@ -440,6 +463,10 @@ export function ExpandedPlayer() {
 								variant="transparent"
 								size="xl"
 								onClick={handlePreviousChapter}
+								onTouchEnd={(e) => {
+									e.preventDefault();
+									handlePreviousChapter();
+								}}
 							>
 								<Icon icon="lucide:skip-back" width={20} />
 							</ActionIcon>
@@ -463,6 +490,7 @@ export function ExpandedPlayer() {
 							onClick={handlePlayPause}
 							mx="md"
 							disabled={isLoading}
+							className="bg-transparent!"
 						>
 							{isLoading ? (
 								<Loader size="xs" />
@@ -491,6 +519,10 @@ export function ExpandedPlayer() {
 								variant="transparent"
 								size="xl"
 								onClick={handleNextChapter}
+								onTouchEnd={(e) => {
+									e.preventDefault();
+									handleNextChapter();
+								}}
 							>
 								<Icon icon="lucide:skip-forward" width={20} />
 							</ActionIcon>
@@ -686,6 +718,10 @@ export function ExpandedPlayer() {
 											key={chapter.start}
 											variant={isCurrentChapter ? "light" : "subtle"}
 											onClick={() => handleChapterSelect(chapter.start)}
+											onTouchEnd={(e) => {
+												e.preventDefault();
+												handleChapterSelect(chapter.start);
+											}}
 											fullWidth
 											justify="space-between"
 											rightSection={
