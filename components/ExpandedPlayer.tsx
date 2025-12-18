@@ -94,8 +94,27 @@ export function ExpandedPlayer() {
 	}, [book?.coverUrl, buildImageUrl]);
 
 	// Memoize current chapter to avoid recalculating on every render
+	// If currentTime is within 1s of a chapter start (and >= that start), prefer that chapter
+	// This ensures correct chapter is shown immediately when switching chapters
 	const currentChapterData = useMemo(() => {
 		if (!effectiveChapters.length) return null;
+
+		// First, check if we're at or very close to any chapter start (within 1 second past it)
+		// This handles the case where we just switched chapters but currentTime
+		// might be slightly before the chapter start due to timing
+		const nearChapterStart = effectiveChapters.find((ch) => {
+			const distanceToStart = currentTime - ch.start;
+			// If within 1 second past chapter start, prefer this chapter
+			return (
+				distanceToStart >= 0 && distanceToStart <= 1 && currentTime < ch.end
+			);
+		});
+
+		if (nearChapterStart) {
+			return nearChapterStart;
+		}
+
+		// Otherwise, find chapter using normal range check
 		return (
 			effectiveChapters.find(
 				(ch) => currentTime >= ch.start && currentTime < ch.end,
@@ -175,10 +194,20 @@ export function ExpandedPlayer() {
 	};
 
 	// Calculate chapter progress values
+	// Ensure progress is 0% when at or very close to chapter start (within 1s)
+	// This ensures chapter progress resets to start when switching chapters,
+	// even if currentTime is slightly before the chapter start due to timing
 	const chapterProgress = currentChapterData
-		? ((currentTime - currentChapterData.start) /
-				(currentChapterData.end - currentChapterData.start)) *
-			100
+		? (() => {
+				const timeInChapter = currentTime - currentChapterData.start;
+				const chapterDuration =
+					currentChapterData.end - currentChapterData.start;
+				// If within 1 second of chapter start, show 0% progress
+				if (timeInChapter <= 1) {
+					return 0;
+				}
+				return Math.min(100, (timeInChapter / chapterDuration) * 100);
+			})()
 		: 0;
 	const chapterRemaining = currentChapterData
 		? currentChapterData.end - currentTime

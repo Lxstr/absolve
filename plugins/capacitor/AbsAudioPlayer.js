@@ -17,6 +17,7 @@ class AbsAudioPlayerWeb extends WebPlugin {
     this.audioTracks = [];
     this.startTime = 0;
     this.trackStartTime = 0;
+    this.isLoadingTrack = false; // Track when we're loading a new track
   }
 
   // Use startTime to find current track index
@@ -144,21 +145,59 @@ class AbsAudioPlayerWeb extends WebPlugin {
     // For testing onLog events in web while on the logs page
     AbsLogger.info({ tag: "AbsAudioPlayer", message: "playPause" });
 
-    if (this.player.paused) this.player.play();
-    else this.player.pause();
+    // If we're loading a track, just update playWhenReady and let the load handler play
+    if (this.isLoadingTrack) {
+      this.playWhenReady = this.player.paused;
+      return {
+        playing: this.playWhenReady,
+      };
+    }
+
+    // Only call play/pause if not loading to avoid AbortError
+    try {
+      if (this.player.paused) {
+        await this.player.play();
+      } else {
+        this.player.pause();
+      }
+    } catch (error) {
+      // Ignore AbortError - it happens when play() is interrupted by load()
+      if (error.name !== "AbortError") {
+        console.error("[AbsAudioPlayer] playPause error:", error);
+      }
+    }
     return {
       playing: !this.player.paused,
     };
   }
 
   // PluginMethod
-  playPlayer() {
-    if (this.player) this.player.play();
+  async playPlayer() {
+    if (!this.player) return;
+    // If loading, just set playWhenReady
+    if (this.isLoadingTrack) {
+      this.playWhenReady = true;
+      return;
+    }
+    try {
+      await this.player.play();
+    } catch (error) {
+      // Ignore AbortError - it happens when play() is interrupted by load()
+      if (error.name !== "AbortError") {
+        console.error("[AbsAudioPlayer] playPlayer error:", error);
+      }
+    }
   }
 
   // PluginMethod
   pausePlayer() {
-    if (this.player) this.player.pause();
+    if (!this.player) return;
+    // If loading, just set playWhenReady
+    if (this.isLoadingTrack) {
+      this.playWhenReady = false;
+      return;
+    }
+    this.player.pause();
   }
 
   // PluginMethod
@@ -175,7 +214,32 @@ class AbsAudioPlayerWeb extends WebPlugin {
 
   // PluginMethod
   seek({ value }) {
-    this.startTime = value;
+    const newTime = value;
+
+    // Check if we're staying within the same track
+    const newTrackIndex = this.audioTracks.findIndex(
+      (t) =>
+        Math.floor(t.startOffset) <= newTime &&
+        Math.floor(t.startOffset + t.duration) > newTime
+    );
+
+    // If staying in same track, just seek without reloading
+    if (
+      newTrackIndex === this.currentTrackIndex &&
+      this.player &&
+      this.currentTrack
+    ) {
+      const trackRelativeTime = newTime - (this.currentTrack.startOffset || 0);
+      this.player.currentTime = Math.max(
+        0,
+        Math.min(trackRelativeTime, this.currentTrack.duration)
+      );
+      this.startTime = newTime;
+      return;
+    }
+
+    // Otherwise, reload track (crossing track boundary or initial load)
+    this.startTime = newTime;
     this.playWhenReady = this.playerPlaying;
     this.loadCurrentTrack();
   }
@@ -333,6 +397,8 @@ class AbsAudioPlayerWeb extends WebPlugin {
   }
   evtError(error) {
     console.error("Player error", error);
+    // Reset loading flag on error so play/pause can work again
+    this.isLoadingTrack = false;
   }
   evtLoadedMetadata(data) {
     console.log(`[AbsAudioPlayer] Loaded metadata`, data);
@@ -343,8 +409,16 @@ class AbsAudioPlayerWeb extends WebPlugin {
     this.player.currentTime = this.trackStartTime;
 
     this.sendPlaybackMetadata(PlayerState.READY);
+    this.isLoadingTrack = false; // Mark loading as complete
+
     if (this.playWhenReady) {
-      this.player.play();
+      // Use play().catch() to handle potential AbortError gracefully
+      this.player.play().catch((error) => {
+        // Ignore AbortError - it can happen if another operation interrupts
+        if (error.name !== "AbortError") {
+          console.error("[AbsAudioPlayer] Error playing after load:", error);
+        }
+      });
     }
   }
   evtTimeupdate() {}
@@ -376,6 +450,9 @@ class AbsAudioPlayerWeb extends WebPlugin {
         this.currentTrack.index || 1
       }`;
     }
+
+    // Mark as loading to prevent play/pause operations during load
+    this.isLoadingTrack = true;
 
     this.player.src = `${serverHost}${sessionTrackUrl}`;
     console.log(`[AbsAudioPlayer] Loading track src ${this.player.src}`);

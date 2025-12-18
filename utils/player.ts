@@ -95,12 +95,7 @@ export const usePlayer = create<PlayerState & PlayerActions>()(
       
       setPlaying: (isPlaying) => set({ isPlaying }),
       setLoading: (isLoading) => set({ isLoading }),
-      // Throttle persisting currentTime: only update when it moves >= 1s
-      setCurrentTime: (currentTime) =>
-        set((state) => {
-          if (Math.abs(state.currentTime - currentTime) < 1) return state;
-          return { currentTime };
-        }),
+      setCurrentTime: (currentTime) => set({ currentTime }),
       setDuration: (duration) => set({ duration }),
       setPlaybackRate: (playbackRate) => set({ playbackRate }),
       
@@ -124,8 +119,6 @@ export const usePlayer = create<PlayerState & PlayerActions>()(
         book: state.book,
         isVisible: state.isVisible,
         chapters: state.chapters,
-        duration: state.duration,
-        currentTime: state.currentTime,
       }),
     }
   )
