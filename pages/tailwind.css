@@ -160,4 +160,24 @@
       margin-bottom: env(safe-area-inset-bottom, 0px) !important;
     }
   }
+
+  .secondary-controls {
+    margin-bottom: env(safe-area-inset-bottom, 0px) !important;
+  }
+
+  .mantine-Slider-bar {
+    background-color: var(--mantine-color-dark-2) !important;
+  }
+  .mantine-Slider-thumb {
+    background-color: var(--mantine-color-dark-2) !important;
+  }
+
+  :root[data-mantine-color-scheme="dark"] {
+    .mantine-Slider-bar {
+      background-color: var(--mantine-color-dark-1) !important;
+    }
+    .mantine-Slider-thumb {
+      background-color: var(--mantine-color-dark-1) !important;
+    }
+  }
 }

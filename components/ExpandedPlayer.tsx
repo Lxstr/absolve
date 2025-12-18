@@ -77,6 +77,11 @@ export function ExpandedPlayer() {
 		end: number;
 	}> = (chapters?.length ? chapters : playbackSession?.chapters) ?? [];
 
+	// Build cover URL - will update when buildImageUrl (serverUrl) changes
+	const coverSrc = book?.coverUrl
+		? `${buildImageUrl(book.coverUrl)}?width=1500&format=webp`
+		: undefined;
+
 	// Memoize current chapter to avoid recalculating on every render
 	const currentChapterData = useMemo(() => {
 		if (!effectiveChapters.length) return null;
@@ -172,7 +177,6 @@ export function ExpandedPlayer() {
 						size="lg"
 						className="overflow-visible"
 						onClick={() => setShowSpeedMenu(true)}
-						c="dimmed"
 					>
 						<Text size="lg" fw={500} style={{ pointerEvents: "none" }}>
 							{playbackRate}x
@@ -185,7 +189,6 @@ export function ExpandedPlayer() {
 						variant="transparent"
 						size="lg"
 						onClick={() => setShowTimer(true)}
-						c="dimmed"
 					>
 						<Icon
 							icon="lucide:timer"
@@ -201,7 +204,6 @@ export function ExpandedPlayer() {
 						size="lg"
 						onClick={() => setShowChapters(true)}
 						disabled={!chapters?.length}
-						c="dimmed"
 					>
 						<Icon
 							icon="lucide:list"
@@ -212,7 +214,7 @@ export function ExpandedPlayer() {
 				)}
 
 				{secondaryControlsOnScreen.includes("bookmark") && (
-					<ActionIcon variant="transparent" size="lg" c="dimmed">
+					<ActionIcon variant="transparent" size="lg">
 						<Icon
 							icon="lucide:bookmark"
 							width={22}
@@ -241,21 +243,16 @@ export function ExpandedPlayer() {
 			<Container size="sm" h="100vh">
 				<Stack className="flex flex-col h-full max-h-full justify-between!">
 					<Group justify="space-between" w="100%" px="0" py="lg" className="">
-						<ActionIcon
-							variant="transparent"
-							size="lg"
-							onClick={collapse}
-							c="dimmed"
-						>
+						<ActionIcon variant="transparent" size="lg" onClick={collapse}>
 							<Icon icon="lucide:chevron-down" width={24} />
 						</ActionIcon>
-						{/* <Text size="sm" c="dimmed">
+						{/* <Text size="sm" >
 						Now Playing
 					</Text> */}
 						{secondaryControlsPosition === "top" && secondaryControlsContent}
 						<Menu position="bottom-end" withinPortal>
 							<Menu.Target>
-								<ActionIcon variant="transparent" size="lg" c="dimmed">
+								<ActionIcon variant="transparent" size="lg">
 									<Icon icon="lucide:more-vertical" width={24} />
 								</ActionIcon>
 							</Menu.Target>
@@ -267,9 +264,7 @@ export function ExpandedPlayer() {
 												playbackRate === 1 ? (
 													<Icon icon="lucide:gauge" width={18} />
 												) : (
-													<Text size="sm" c="dimmed">
-														{playbackRate}x
-													</Text>
+													<Text size="sm">{playbackRate}x</Text>
 												)
 											}
 											onClick={() => setShowSpeedMenu(true)}
@@ -348,11 +343,8 @@ export function ExpandedPlayer() {
 						}}
 					>
 						<Image
-							src={
-								book.coverUrl
-									? `${buildImageUrl(book.coverUrl)}?width=1500&format=webp`
-									: undefined
-							}
+							key={coverSrc}
+							src={coverSrc}
 							alt={book.title}
 							radius="md"
 							fallbackSrc="https://placehold.co/280x280?text=♪"
@@ -396,7 +388,7 @@ export function ExpandedPlayer() {
 								</Group>
 							)}
 							{showPlayerAuthor && (
-								<Text size="md" c="dimmed" ta="center">
+								<Text size="md" ta="center">
 									{book.author || "Unknown Author"}
 								</Text>
 							)}
@@ -407,18 +399,17 @@ export function ExpandedPlayer() {
 							<div>
 								<Slider
 									value={chapterProgress}
+									onChangeEnd={handleSeek}
 									size="xs"
 									label={null}
 									mb="xs"
-									color="var(--mantine-color-dark-3)"
+									// color="var(--mantine-color-dark-1)"
 								/>
 								<Group justify="space-between" mb="md">
-									<Text size="xs" c="dimmed">
+									<Text size="xs">
 										{formatTime(currentTime - currentChapterData.start)}
 									</Text>
-									<Text size="xs" c="dimmed">
-										-{formatTime(chapterRemaining)}
-									</Text>
+									<Text size="xs">-{formatTime(chapterRemaining)}</Text>
 								</Group>
 							</div>
 						)}
@@ -430,17 +421,14 @@ export function ExpandedPlayer() {
 									value={progress}
 									onChange={handleSeek}
 									size="xs"
+									// color="var(--mantine-color-dark-1)"
 									label={null}
 									mb="xs"
 									disabled={showChapterProgress}
 								/>
 								<Group justify="space-between">
-									<Text size="xs" c="dimmed">
-										{formatTime(currentTime)}
-									</Text>
-									<Text size="xs" c="dimmed">
-										-{formatTime(remaining)}
-									</Text>
+									<Text size="xs">{formatTime(currentTime)}</Text>
+									<Text size="xs">-{formatTime(remaining)}</Text>
 								</Group>
 							</div>
 						)}
@@ -452,9 +440,8 @@ export function ExpandedPlayer() {
 								variant="transparent"
 								size="xl"
 								onClick={handlePreviousChapter}
-								c="dimmed"
 							>
-								<Icon icon="lucide:skip-back" width={22} />
+								<Icon icon="lucide:skip-back" width={20} />
 							</ActionIcon>
 						)}
 						{skipBackward !== null && (
@@ -462,7 +449,6 @@ export function ExpandedPlayer() {
 								variant="transparent"
 								size="xl"
 								onClick={handleSkipBack}
-								c="dimmed"
 							>
 								<Icon
 									icon={`tabler:rewind-backward-${skipBackward}`}
@@ -475,13 +461,17 @@ export function ExpandedPlayer() {
 							variant="transparent"
 							size={42}
 							onClick={handlePlayPause}
-							loading={isLoading}
 							mx="md"
+							disabled={isLoading}
 						>
-							<Icon
-								icon={isPlaying ? "ph:pause-duotone" : "ph:play-duotone"}
-								width={42}
-							/>
+							{isLoading ? (
+								<Loader size="xs" />
+							) : (
+								<Icon
+									icon={isPlaying ? "ph:pause-duotone" : "ph:play-duotone"}
+									width={42}
+								/>
+							)}
 						</ActionIcon>
 
 						{skipForward !== null && (
@@ -501,13 +491,18 @@ export function ExpandedPlayer() {
 								variant="transparent"
 								size="xl"
 								onClick={handleNextChapter}
-								c="dimmed"
 							>
-								<Icon icon="lucide:skip-forward" width={22} />
+								<Icon icon="lucide:skip-forward" width={20} />
 							</ActionIcon>
 						)}
 					</Group>
-					<Group justify="space-around" gap="lg" mb="lg" wrap="nowrap">
+					<Group
+						className="secondary-controls"
+						justify="space-around"
+						gap="lg"
+						mb="lg"
+						wrap="nowrap"
+					>
 						{secondaryControlsPosition === "bottom" && (
 							<>{secondaryControlsContent}</>
 						)}
@@ -694,9 +689,7 @@ export function ExpandedPlayer() {
 											fullWidth
 											justify="space-between"
 											rightSection={
-												<Text size="xs" c="dimmed">
-													{formatTime(chapter.start)}
-												</Text>
+												<Text size="xs">{formatTime(chapter.start)}</Text>
 											}
 										>
 											<Text size="sm" truncate style={{ textAlign: "left" }}>

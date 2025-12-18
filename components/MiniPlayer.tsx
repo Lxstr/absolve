@@ -31,6 +31,11 @@ export function MiniPlayer() {
 
 	const progress = getProgress(currentTime, duration);
 
+	// Build cover URL - will update when buildImageUrl (serverUrl) changes
+	const coverSrc = book.coverUrl
+		? `${buildImageUrl(book.coverUrl)}?width=120&format=webp`
+		: undefined;
+
 	const handlePlayPause = async (e: React.MouseEvent) => {
 		e.stopPropagation();
 		const { AbsAudioPlayer } = await import("../plugins/capacitor");
@@ -85,11 +90,8 @@ export function MiniPlayer() {
 				<Group gap="sm" wrap="nowrap">
 					{/* Cover art */}
 					<Image
-						src={
-							book.coverUrl
-								? `${buildImageUrl(book.coverUrl)}?width=120&format=webp`
-								: undefined
-						}
+						key={coverSrc}
+						src={coverSrc}
 						alt={book.title}
 						w={48}
 						h={48}

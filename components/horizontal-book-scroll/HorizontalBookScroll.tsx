@@ -16,6 +16,7 @@ import {
 } from "@tanstack/react-query";
 import { navigate } from "vike/client/router";
 import { useSession, useAuthModal, useHasHydrated } from "../../utils/session";
+import { notifications } from "@mantine/notifications";
 
 // Query keys specific to this page
 const queryKeys = {
@@ -352,6 +353,23 @@ export default function HorizontalBookScroll({
 				: null;
 	const loading = isPersonalized ? isPersonalizedLoading : isLoading;
 
+	// Show error notification once when error changes (deduplicated across all instances)
+	useEffect(() => {
+		if (error) {
+			// Create a stable notification ID based on error content
+			// This prevents duplicate notifications from multiple component instances
+			const notificationId = `book-load-error-${error}`;
+
+			notifications.show({
+				id: notificationId,
+				title: "Error loading books",
+				message: error,
+				color: "red",
+				autoClose: 5000,
+			});
+		}
+	}, [error]);
+
 	const saveScrollPosition = useCallback(() => {
 		const container = scrollContainerRef.current;
 		if (!container) return;
@@ -486,15 +504,7 @@ export default function HorizontalBookScroll({
 			<Title order={4} mb="sm" pl="md">
 				{title}
 			</Title>
-			{error && (
-				<Alert color="red" title="Error" mb="md">
-					{error}
-					<br />
-					<Text size="sm" c="dimmed" mt="xs">
-						Check the server console for more details.
-					</Text>
-				</Alert>
-			)}
+
 			{!error && !loading && token && books.length === 0 && (
 				<Text c="dimmed">
 					No books found. Please check your server connection and credentials.
