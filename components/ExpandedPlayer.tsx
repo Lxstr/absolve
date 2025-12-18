@@ -27,6 +27,7 @@ import { useState, useMemo, useEffect } from "react";
 import { CoverModal } from "./CoverModal";
 import { useImageUrl } from "../utils/imageUrl";
 import PlayerSettings from "./PlayerSettings";
+import { AbsAudioPlayer } from "../plugins/capacitor";
 
 export function ExpandedPlayer() {
 	const {
@@ -108,30 +109,25 @@ export function ExpandedPlayer() {
 	const remaining = duration - currentTime;
 
 	const handlePlayPause = async () => {
-		const { AbsAudioPlayer } = await import("../plugins/capacitor");
 		await AbsAudioPlayer.playPause();
 	};
 
 	const handleSeek = async (value: number) => {
-		const { AbsAudioPlayer } = await import("../plugins/capacitor");
 		const newTime = (value / 100) * duration;
 		await AbsAudioPlayer.seek({ value: newTime });
 	};
 
 	const handleSkipBack = async () => {
 		if (skipBackward === null) return;
-		const { AbsAudioPlayer } = await import("../plugins/capacitor");
 		await AbsAudioPlayer.seekBackward({ value: skipBackward });
 	};
 
 	const handleSkipForward = async () => {
 		if (skipForward === null) return;
-		const { AbsAudioPlayer } = await import("../plugins/capacitor");
 		await AbsAudioPlayer.seekForward({ value: skipForward });
 	};
 
 	const handleSpeedChange = async (speed: number, closeMenu = true) => {
-		const { AbsAudioPlayer } = await import("../plugins/capacitor");
 		await AbsAudioPlayer.setPlaybackSpeed({ value: speed });
 		setPlaybackRate(speed);
 		if (closeMenu) setShowSpeedMenu(false);
@@ -139,7 +135,6 @@ export function ExpandedPlayer() {
 
 	const handleChapterSelect = async (startTime: number) => {
 		try {
-			const { AbsAudioPlayer } = await import("../plugins/capacitor");
 			await AbsAudioPlayer.seek({ value: startTime });
 			setShowChapters(false);
 		} catch (error) {
@@ -151,7 +146,6 @@ export function ExpandedPlayer() {
 		try {
 			const prevTime = getPreviousChapterTime(currentTime, effectiveChapters);
 			console.log("[ExpandedPlayer] Previous chapter:", prevTime);
-			const { AbsAudioPlayer } = await import("../plugins/capacitor");
 			await AbsAudioPlayer.seek({ value: prevTime });
 		} catch (error) {
 			console.error("[ExpandedPlayer] Previous chapter error:", error);
@@ -163,7 +157,6 @@ export function ExpandedPlayer() {
 			const nextTime = getNextChapterTime(currentTime, effectiveChapters);
 			console.log("[ExpandedPlayer] Next chapter:", nextTime);
 			if (nextTime !== null) {
-				const { AbsAudioPlayer } = await import("../plugins/capacitor");
 				await AbsAudioPlayer.seek({ value: nextTime });
 			}
 		} catch (error) {
@@ -173,7 +166,6 @@ export function ExpandedPlayer() {
 
 	const handleClosePlayer = async () => {
 		// Stop playback
-		const { AbsAudioPlayer } = await import("../plugins/capacitor");
 		if (isPlaying) {
 			await AbsAudioPlayer.playPause();
 		}

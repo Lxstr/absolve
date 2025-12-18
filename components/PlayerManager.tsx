@@ -139,8 +139,23 @@ export function PlayerManager() {
 					playerState: number;
 				}) => {
 					if (typeof data.duration === "number") setDuration(data.duration);
-					if (typeof data.currentTime === "number")
+					if (typeof data.currentTime === "number") {
+						const currentStoreTime = usePlayer.getState().currentTime;
+						const reportedTime = data.currentTime;
+
+						// Ignore stale metadata: zero or very low times when we're already at a higher position
+						// This prevents the "flash to zero" when audio reloads during skips
+						if (currentStoreTime > 5 && reportedTime < 1) {
+							return;
+						}
+
+						// Ignore large backward jumps (stale metadata during track reload)
+						if (reportedTime < currentStoreTime - 2) {
+							return;
+						}
+
 						setCurrentTime(data.currentTime);
+					}
 					// playerState READY/PLAYING => stop loading
 					if (data.playerState !== undefined && data.playerState !== 0) {
 						clearLoadingTimeout();

@@ -182,17 +182,67 @@ class AbsAudioPlayerWeb extends WebPlugin {
 
   // PluginMethod
   seekForward({ value }) {
-    this.startTime = Math.min(
+    const newTime = Math.min(
       this.overallCurrentTime + value,
       this.totalDuration
     );
+
+    // Check if we're staying within the same track
+    const newTrackIndex = this.audioTracks.findIndex(
+      (t) =>
+        Math.floor(t.startOffset) <= newTime &&
+        Math.floor(t.startOffset + t.duration) > newTime
+    );
+
+    // If staying in same track, just seek without reloading
+    if (
+      newTrackIndex === this.currentTrackIndex &&
+      this.player &&
+      this.currentTrack
+    ) {
+      const trackRelativeTime = newTime - (this.currentTrack.startOffset || 0);
+      this.player.currentTime = Math.max(
+        0,
+        Math.min(trackRelativeTime, this.currentTrack.duration)
+      );
+      this.startTime = newTime;
+      return;
+    }
+
+    // Otherwise, reload track (crossing track boundary)
+    this.startTime = newTime;
     this.playWhenReady = this.playerPlaying;
     this.loadCurrentTrack();
   }
 
   // PluginMethod
   seekBackward({ value }) {
-    this.startTime = Math.max(0, this.overallCurrentTime - value);
+    const newTime = Math.max(0, this.overallCurrentTime - value);
+
+    // Check if we're staying within the same track
+    const newTrackIndex = this.audioTracks.findIndex(
+      (t) =>
+        Math.floor(t.startOffset) <= newTime &&
+        Math.floor(t.startOffset + t.duration) > newTime
+    );
+
+    // If staying in same track, just seek without reloading
+    if (
+      newTrackIndex === this.currentTrackIndex &&
+      this.player &&
+      this.currentTrack
+    ) {
+      const trackRelativeTime = newTime - (this.currentTrack.startOffset || 0);
+      this.player.currentTime = Math.max(
+        0,
+        Math.min(trackRelativeTime, this.currentTrack.duration)
+      );
+      this.startTime = newTime;
+      return;
+    }
+
+    // Otherwise, reload track (crossing track boundary)
+    this.startTime = newTime;
     this.playWhenReady = this.playerPlaying;
     this.loadCurrentTrack();
   }
