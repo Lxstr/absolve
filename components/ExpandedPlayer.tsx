@@ -223,7 +223,11 @@ export function ExpandedPlayer() {
 						className="overflow-visible"
 						onClick={() => setShowSpeedMenu(true)}
 					>
-						<Text size="lg" fw={500} style={{ pointerEvents: "none" }}>
+						<Text
+							size="lg"
+							className="font-semibold!"
+							style={{ pointerEvents: "none" }}
+						>
 							{playbackRate}x
 						</Text>
 					</ActionIcon>
@@ -489,7 +493,7 @@ export function ExpandedPlayer() {
 									handlePreviousChapter();
 								}}
 							>
-								<Icon icon="lucide:skip-back" width={20} />
+								<Icon icon="fluent:arrow-previous-16-filled" width={22} />
 							</ActionIcon>
 						)}
 						{skipBackward !== null && (
@@ -545,7 +549,7 @@ export function ExpandedPlayer() {
 									handleNextChapter();
 								}}
 							>
-								<Icon icon="lucide:skip-forward" width={20} />
+								<Icon icon="fluent:arrow-next-16-filled" width={22} />
 							</ActionIcon>
 						)}
 					</Group>
