@@ -125,7 +125,7 @@ export function MiniPlayer() {
                 >
                   <Icon
                     icon={`tabler:rewind-backward-${miniSkipBackward}`}
-                    width={20}
+                    width={22}
                   />
                 </ActionIcon>
               )}
@@ -140,7 +140,7 @@ export function MiniPlayer() {
               >
                 <Icon
                   icon={isPlaying ? "ph:pause-duotone" : "ph:play-duotone"}
-                  width={24}
+                  width={22}
                 />
               </ActionIcon>
 
@@ -155,7 +155,7 @@ export function MiniPlayer() {
                 >
                   <Icon
                     icon={`tabler:rewind-forward-${miniSkipForward}`}
-                    width={20}
+                    width={22}
                   />
                 </ActionIcon>
               )}

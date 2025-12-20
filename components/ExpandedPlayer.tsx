@@ -226,7 +226,7 @@ export function ExpandedPlayer() {
           >
             <Text
               size="lg"
-              className="font-semibold!"
+              className="font-medium!"
               style={{ pointerEvents: "none" }}
             >
               {playbackRate}x
@@ -294,7 +294,7 @@ export function ExpandedPlayer() {
         <Stack className="flex flex-col h-full max-h-full justify-between!">
           <Group justify="space-between" w="100%" px="0" py="lg" className="">
             <ActionIcon variant="transparent" size="lg" onClick={collapse}>
-              <Icon icon="lucide:chevron-down" width={24} />
+              <Icon icon="lucide:chevron-down" width={22} />
             </ActionIcon>
             {/* <Text size="sm" >
 						Now Playing
@@ -303,7 +303,7 @@ export function ExpandedPlayer() {
             <Menu position="bottom-end" withinPortal>
               <Menu.Target>
                 <ActionIcon variant="transparent" size="lg">
-                  <Icon icon="lucide:more-vertical" width={24} />
+                  <Icon icon="lucide:more-vertical" width={22} />
                 </ActionIcon>
               </Menu.Target>
               <Menu.Dropdown>
@@ -312,9 +312,11 @@ export function ExpandedPlayer() {
                     <Menu.Item
                       leftSection={
                         playbackRate === 1 ? (
-                          <Icon icon="lucide:gauge" width={18} />
+                          <Icon icon="lucide:gauge" width={20} />
                         ) : (
-                          <Text size="sm">{playbackRate}x</Text>
+                          <Text size="sm" className="font-medium!">
+                            {playbackRate}x
+                          </Text>
                         )
                       }
                       onClick={() => setShowSpeedMenu(true)}
@@ -325,7 +327,7 @@ export function ExpandedPlayer() {
                 {showSecondaryControls &&
                   secondaryControlsInMenu.includes("timer") && (
                     <Menu.Item
-                      leftSection={<Icon icon="lucide:timer" width={18} />}
+                      leftSection={<Icon icon="lucide:timer" width={20} />}
                       onClick={() => setShowTimer(true)}
                     >
                       Sleep Timer
@@ -334,7 +336,7 @@ export function ExpandedPlayer() {
                 {showSecondaryControls &&
                   secondaryControlsInMenu.includes("chapters") && (
                     <Menu.Item
-                      leftSection={<Icon icon="lucide:list" width={18} />}
+                      leftSection={<Icon icon="lucide:list" width={20} />}
                       onClick={() => setShowChapters(true)}
                       disabled={!chapters?.length}
                     >
@@ -344,7 +346,7 @@ export function ExpandedPlayer() {
                 {showSecondaryControls &&
                   secondaryControlsInMenu.includes("bookmark") && (
                     <Menu.Item
-                      leftSection={<Icon icon="lucide:bookmark" width={18} />}
+                      leftSection={<Icon icon="lucide:bookmark" width={20} />}
                       onClick={() => {
                         // TODO: Implement bookmark functionality
                       }}
@@ -355,7 +357,7 @@ export function ExpandedPlayer() {
                 {showSecondaryControls &&
                   secondaryControlsInMenu.length > 0 && <Menu.Divider />}
                 <Menu.Item
-                  leftSection={<Icon icon="lucide:settings" width={18} />}
+                  leftSection={<Icon icon="lucide:settings" width={20} />}
                   onClick={() => setShowPlayerSettings(true)}
                 >
                   Player Settings
@@ -368,7 +370,7 @@ export function ExpandedPlayer() {
 									Minimize
 								</Menu.Item> */}
                 <Menu.Item
-                  leftSection={<Icon icon="lucide:x" width={18} />}
+                  leftSection={<Icon icon="lucide:x" width={20} />}
                   onClick={handleClosePlayer}
                   color="red"
                 >
