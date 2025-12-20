@@ -388,6 +388,17 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     }
   }, [fontSize]);
 
+  // Sync navbar visibility to root element class for CSS
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      if (isNavbarVisible) {
+        document.documentElement.classList.add("is-nav-visible");
+      } else {
+        document.documentElement.classList.remove("is-nav-visible");
+      }
+    }
+  }, [isNavbarVisible]);
+
   // Handle navbar hide/show on scroll
   useEffect(() => {
     if (typeof window === "undefined") return;

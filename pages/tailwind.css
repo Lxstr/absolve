@@ -146,21 +146,30 @@
     padding-bottom: env(safe-area-inset-bottom, 0px) !important;
   }
 
+  /* Mini Player */
   #mini-player {
-    margin-bottom: calc(
+    padding-bottom: calc(
       var(--app-shell-footer-height) + env(safe-area-inset-bottom, 0px)
-    ) !important;
+    );
+    bottom: 0 !important;
+    transition: padding-bottom 600ms ease-out, bottom 600ms ease-out;
     z-index: 100;
     cursor: pointer;
+  }
+
+  #mini-player.navbars-hidden {
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
   }
 
   @media (min-width: 768px) {
     #mini-player {
       margin-left: var(--app-shell-navbar-width) !important;
-      margin-bottom: env(safe-area-inset-bottom, 0px) !important;
+      bottom: env(safe-area-inset-bottom, 0px) !important;
     }
   }
+  /* End Mini Player */
 
+  /* Secondary Controls */
   .secondary-controls {
     padding-bottom: env(safe-area-inset-bottom, 0px) !important;
   }

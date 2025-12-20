@@ -67,14 +67,11 @@ export function MiniPlayer() {
       id="mini-player"
       onClick={expand}
       // className="player bg-toolbar!"
-      className={`bg-toolbar! transition-transform duration-600 ease-out will-change-transform ${
-        isNavbarVisible ? "translate-y-0" : "translate-y-full"
-      }`}
+      className={`bg-toolbar ${!isNavbarVisible ? "navbars-hidden" : ""}`}
       withBorder={false}
       radius="0"
       style={{
         position: "fixed",
-        bottom: 0,
         left: 0,
         right: 0,
         // zIndex and cursor are handled by CSS
