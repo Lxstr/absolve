@@ -98,10 +98,6 @@
     align-self: center;
   }
 
-  .mantine-Modal-header {
-    background-color: unset !important;
-  }
-
   .mantine-AppShell-header {
     padding-top: env(safe-area-inset-top, 0px);
     height: unset !important;
