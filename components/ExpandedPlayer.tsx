@@ -286,7 +286,7 @@ export function ExpandedPlayer() {
         // display: "flex",
         // flexDirection: "column",
         // justifyContent: "space-between",
-        height: "100vh",
+        // height: "100vh",
         overflow: "hidden",
       }}
     >
@@ -732,10 +732,14 @@ export function ExpandedPlayer() {
             onClose={() => setShowChapters(false)}
             title="Chapters"
             centered
-            size="md"
+            size="lg"
+            styles={{
+              body: {
+                padding: 0,
+              },
+            }}
           >
             <ScrollArea
-              h={400}
               onScrollPositionChange={() => {
                 isScrollingRef.current = true;
                 // Reset after a short delay to allow click events after scroll stops
@@ -744,7 +748,7 @@ export function ExpandedPlayer() {
                 }, 150);
               }}
             >
-              <Stack gap="xs">
+              <Stack gap="xs" px="md">
                 {effectiveChapters.map((chapter) => {
                   const isCurrentChapter =
                     currentTime >= chapter.start && currentTime < chapter.end;
