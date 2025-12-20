@@ -419,30 +419,39 @@ export default function HorizontalBookScroll({
 		sessionStorage.setItem(scrollKey, String(container.scrollLeft));
 	}, [scrollKey]);
 
-	// Save scroll position to sessionStorage (throttled for performance)
+	// Save scroll position to sessionStorage (throttled via rAF for smoother performance)
 	useEffect(() => {
 		if (typeof window === "undefined") return;
 
 		const container = scrollContainerRef.current;
 		if (!container || books.length === 0) return;
 
-		let timeoutId: ReturnType<typeof setTimeout> | null = null;
+		let rafId: number | null = null;
+		let ticking = false;
+
 		const handleScroll = () => {
-			// Throttle sessionStorage writes to avoid blocking the main thread
-			if (timeoutId === null) {
-				timeoutId = setTimeout(() => {
-					saveScrollPosition();
-					timeoutId = null;
-				}, 100); // Save at most once every 100ms
-			}
+			if (ticking) return;
+			ticking = true;
+			rafId = requestAnimationFrame(() => {
+				saveScrollPosition();
+				ticking = false;
+			});
 		};
 
 		const handlePageHide = () => {
+			// Flush immediately on pagehide
+			if (rafId !== null) {
+				cancelAnimationFrame(rafId);
+			}
 			saveScrollPosition();
 		};
 
 		const handleVisibilityChange = () => {
 			if (document.visibilityState === "hidden") {
+				// Flush immediately when tab becomes hidden
+				if (rafId !== null) {
+					cancelAnimationFrame(rafId);
+				}
 				saveScrollPosition();
 			}
 		};
@@ -456,10 +465,10 @@ export default function HorizontalBookScroll({
 			window.removeEventListener("pagehide", handlePageHide);
 			document.removeEventListener("visibilitychange", handleVisibilityChange);
 			// Flush latest scroll position on unmount so quick navigations persist
-			saveScrollPosition();
-			if (timeoutId !== null) {
-				clearTimeout(timeoutId);
+			if (rafId !== null) {
+				cancelAnimationFrame(rafId);
 			}
+			saveScrollPosition();
 		};
 	}, [books.length, saveScrollPosition]); // Re-attach when books change
 
@@ -481,16 +490,27 @@ export default function HorizontalBookScroll({
 		const target = Number(savedPosition);
 		let frameId: number | null = null;
 		let attempts = 0;
+		const maxAttempts = 10; // Increased for slower image loading
 
 		const applyScroll = () => {
 			const current = scrollContainerRef.current;
-			if (!current) return;
+			if (!current) {
+				hasRestoredScrollRef.current = true;
+				return;
+			}
 
-			current.scrollLeft = target;
+			// Check if container can actually scroll to the target position
+			const maxScroll = current.scrollWidth - current.clientWidth;
+			const clampedTarget = Math.min(target, Math.max(0, maxScroll));
+
+			current.scrollLeft = clampedTarget;
 			attempts += 1;
 
-			// If layout isn't ready yet, retry a few times to avoid losing position
-			if (attempts < 6 && Math.abs(current.scrollLeft - target) > 1) {
+			const currentScroll = current.scrollLeft;
+			const isWithinThreshold = Math.abs(currentScroll - clampedTarget) <= 1;
+
+			// If layout isn't ready yet or content is still loading, retry
+			if (attempts < maxAttempts && !isWithinThreshold) {
 				frameId = requestAnimationFrame(applyScroll);
 				return;
 			}
@@ -498,7 +518,8 @@ export default function HorizontalBookScroll({
 			hasRestoredScrollRef.current = true;
 		};
 
-		applyScroll();
+		// Start restoration on next frame to ensure DOM is ready
+		frameId = requestAnimationFrame(applyScroll);
 
 		return () => {
 			if (frameId !== null) {
