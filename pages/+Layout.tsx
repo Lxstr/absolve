@@ -572,13 +572,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <Player />
               </div>
             </div>
-            <AppShell.Footer
-              hiddenFrom="sm"
-              p={0}
-              withBorder
-              className="bg-toolbar!"
-            >
-              <Group justify="space-around" h="100%" gap={0}>
+            <AppShell.Footer hiddenFrom="sm" withBorder className="bg-toolbar!">
+              <Group justify="space-around" h="100%" gap={0} p="xs">
                 {navLinks.map((link) => (
                   <Tab
                     key={link.href}
