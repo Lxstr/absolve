@@ -68,13 +68,13 @@ export function PlayerManager() {
 
 				try {
 					const { AbsAudioPlayer } = await import("../plugins/capacitor");
-					// Use playback session's currentTime if available, otherwise let native player handle it
-					// The native player will load the session from the database with the correct currentTime
-					const startTime = state.playbackSession?.currentTime ?? 0;
+					// Don't pass startTime on restore - let the native player use the session's
+					// currentTime from the database. The session is loaded from the database
+					// with the correct playback position.
 					const result = await AbsAudioPlayer.prepareLibraryItem({
 						libraryItemId: state.book.id,
 						playWhenReady: false, // Don't auto-play on restore
-						startTime,
+						// startTime: undefined - let native player use session's currentTime
 						playbackRate: state.playbackRate || 1,
 					});
 

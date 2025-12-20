@@ -448,16 +448,16 @@ export function ExpandedPlayer() {
 								<Slider
 									value={chapterProgress}
 									onChangeEnd={handleSeek}
-									size="xs"
+									size="sm"
 									label={null}
 									mb="xs"
 									// color="var(--mantine-color-dark-1)"
 								/>
 								<Group justify="space-between" mb="md">
-									<Text size="xs">
+									<Text size="sm">
 										{formatTime(currentTime - currentChapterData.start)}
 									</Text>
-									<Text size="xs">-{formatTime(chapterRemaining)}</Text>
+									<Text size="sm">-{formatTime(chapterRemaining)}</Text>
 								</Group>
 							</div>
 						)}
@@ -468,15 +468,15 @@ export function ExpandedPlayer() {
 								<Slider
 									value={progress}
 									onChange={handleSeek}
-									size="xs"
+									size="sm"
 									// color="var(--mantine-color-dark-1)"
 									label={null}
 									mb="xs"
 									disabled={showChapterProgress}
 								/>
 								<Group justify="space-between">
-									<Text size="xs">{formatTime(currentTime)}</Text>
-									<Text size="xs">-{formatTime(remaining)}</Text>
+									<Text size="sm">{formatTime(currentTime)}</Text>
+									<Text size="sm">-{formatTime(remaining)}</Text>
 								</Group>
 							</div>
 						)}
@@ -511,7 +511,7 @@ export function ExpandedPlayer() {
 
 						<ActionIcon
 							variant="transparent"
-							size={42}
+							size={46}
 							onClick={handlePlayPause}
 							mx="md"
 							disabled={isLoading}
@@ -522,7 +522,7 @@ export function ExpandedPlayer() {
 							) : (
 								<Icon
 									icon={isPlaying ? "ph:pause-duotone" : "ph:play-duotone"}
-									width={42}
+									width={46}
 								/>
 							)}
 						</ActionIcon>
