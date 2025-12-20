@@ -12,7 +12,6 @@ import { Icon } from "@iconify/react";
 import { usePlayer, getProgress } from "../utils/player";
 import { usePlayerPreferences } from "../utils/preferences";
 import { useImageUrl } from "../utils/imageUrl";
-import { useUI } from "../utils/ui";
 import { useMemo } from "react";
 
 export function MiniPlayer() {
@@ -27,7 +26,6 @@ export function MiniPlayer() {
   } = usePlayer();
 
   const { miniSkipBackward, miniSkipForward } = usePlayerPreferences();
-  const { isNavbarVisible } = useUI();
   const buildImageUrl = useImageUrl();
 
   // Build cover URL - memoized to prevent unnecessary re-renders
@@ -66,15 +64,13 @@ export function MiniPlayer() {
     <Paper
       id="mini-player"
       onClick={expand}
-      // className="player bg-toolbar!"
-      className={`bg-toolbar ${!isNavbarVisible ? "navbars-hidden" : ""}`}
+      className="bg-toolbar"
       withBorder={false}
       radius="0"
       style={{
         position: "fixed",
         left: 0,
         right: 0,
-        // zIndex and cursor are handled by CSS
       }}
     >
       {/* Progress bar at top */}

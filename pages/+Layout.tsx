@@ -35,7 +35,6 @@ import { PlayerManager } from "../components/PlayerManager";
 import { BackButtonHandler } from "../components/BackButtonHandler";
 import { usePageContext } from "vike-react/usePageContext";
 import { usePlayerPreferences } from "../utils/preferences";
-import { useUI } from "../utils/ui";
 
 // Query keys for Layout-specific queries
 const queryKeys = {
@@ -340,7 +339,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const { showBorders, showCards, fontFamily, fontSize } =
     usePlayerPreferences();
   const mainRef = useRef<HTMLElement | null>(null);
-  const { isNavbarVisible, setIsNavbarVisible } = useUI();
   const lastScrollY = useRef(0);
   const headerScrollOffset = useRef(0);
 
@@ -389,17 +387,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     }
   }, [fontSize]);
 
-  // Sync navbar visibility to root element class for CSS
-  useEffect(() => {
-    if (typeof document !== "undefined") {
-      if (isNavbarVisible) {
-        document.documentElement.classList.add("is-nav-visible");
-      } else {
-        document.documentElement.classList.remove("is-nav-visible");
-      }
-    }
-  }, [isNavbarVisible]);
-
   // Handle navbar hide/show on scroll
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -435,34 +422,42 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           const headerElement = document.querySelector(
             ".mantine-AppShell-header",
           ) as HTMLElement;
-
-          if (headerElement && scrollDelta !== 0) {
-            const headerHeight = 60;
+          const headerHeight = 60;
+          let maxOffset = headerHeight;
+          if (headerElement) {
             const computedStyle = getComputedStyle(headerElement);
             const paddingTop = parseFloat(computedStyle.paddingTop) || 0;
-            const maxOffset = headerHeight + paddingTop;
+            maxOffset = headerHeight + paddingTop;
+          }
 
+          if (scrollDelta !== 0) {
             headerScrollOffset.current -= scrollDelta;
+          }
 
-            if (currentScrollY < 5) {
-              headerScrollOffset.current = 0;
-            } else {
-              headerScrollOffset.current = Math.max(
-                -maxOffset,
-                Math.min(0, headerScrollOffset.current),
-              );
-            }
-
-            headerElement.style.setProperty(
-              "--header-scroll-offset",
-              `${headerScrollOffset.current}px`,
+          if (currentScrollY < 5) {
+            headerScrollOffset.current = 0;
+          } else {
+            headerScrollOffset.current = Math.max(
+              -maxOffset,
+              Math.min(0, headerScrollOffset.current),
             );
           }
+
+          // Apply scroll offset to document element (used by all elements)
+          document.documentElement.style.setProperty(
+            "--scroll-offset",
+            `${headerScrollOffset.current}px`,
+          );
 
           lastScrollY.current = currentScrollY;
           ticking = false;
         });
       };
+
+      // Initialize the variable
+      if (typeof document !== "undefined") {
+        document.documentElement.style.setProperty("--scroll-offset", "0px");
+      }
 
       mainElement.addEventListener("scroll", handleScroll, { passive: true });
 
@@ -482,7 +477,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       }
       cleanup?.();
     };
-  }, [setIsNavbarVisible]);
+  }, []);
 
   const navLinks = [
     { href: "/", label: "Home", icon: "lucide:home" },
@@ -513,11 +508,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             footer={{ height: 60, offset: false }}
             padding="md"
           >
-            <AppShell.Header
-              className={`bg-toolbar ${
-                isNavbarVisible ? "navbars-visible" : "navbars-hidden"
-              }`}
-            >
+            <AppShell.Header className="bg-toolbar">
               <Group h="50px" px="md">
                 <HeaderTitle />
               </Group>
@@ -553,9 +544,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               hiddenFrom="sm"
               p={0}
               withBorder
-              className={`bg-toolbar! transition-transform duration-600 ease-out will-change-transform ${
-                isNavbarVisible ? "translate-y-0" : "translate-y-full"
-              }`}
+              className="bg-toolbar!"
             >
               <Group justify="space-around" h="100%" gap={0}>
                 {navLinks.map((link) => (

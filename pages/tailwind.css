@@ -105,12 +105,14 @@
     padding-top: env(safe-area-inset-top, 0px);
     height: unset !important;
     z-index: 100;
-    transform: translateY(var(--header-scroll-offset, 0px)) !important;
+    transform: translateY(var(--scroll-offset, 0px)) !important;
     will-change: transform;
   }
 
   .mantine-AppShell-footer {
     padding-bottom: env(safe-area-inset-bottom, 0px);
+    transform: translateY(calc(var(--scroll-offset, 0px) * -1));
+    will-change: transform;
   }
 
   div.mantine-Notification-root {
@@ -155,13 +157,10 @@
       var(--app-shell-footer-height) + env(safe-area-inset-bottom, 0px)
     );
     bottom: 0 !important;
-    transition: padding-bottom 600ms ease-out, bottom 600ms ease-out;
     z-index: 100;
     cursor: pointer;
-  }
-
-  #mini-player.navbars-hidden {
-    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+    transform: translateY(calc(var(--scroll-offset, 0px) * -1));
+    will-change: transform;
   }
 
   @media (min-width: 768px) {
