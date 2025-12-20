@@ -342,6 +342,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const mainRef = useRef<HTMLElement | null>(null);
   const { isNavbarVisible, setIsNavbarVisible } = useUI();
   const lastScrollY = useRef(0);
+  const headerScrollOffset = useRef(0);
 
   // Sync showBorders preference to root element for CSS (updates when preference changes)
   useEffect(() => {
@@ -431,20 +432,69 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           const currentScrollY = mainElement.scrollTop;
           const scrollDelta = currentScrollY - lastScrollY.current;
 
-          // Threshold to prevent rapid toggling (reduces jitter)
-          const threshold = 5;
+          console.log("=== Scroll Event ===");
+          console.log("currentScrollY:", currentScrollY);
+          console.log("lastScrollY:", lastScrollY.current);
+          console.log("scrollDelta:", scrollDelta);
+          console.log("headerScrollOffset before:", headerScrollOffset.current);
 
-          // Only update state if scroll delta exceeds threshold
-          if (scrollDelta > threshold && currentScrollY > 10) {
-            // Scrolling down - hide navbar
-            setIsNavbarVisible(false);
-            lastScrollY.current = currentScrollY;
-          } else if (scrollDelta < -threshold) {
-            // Scrolling up - show navbar
-            setIsNavbarVisible(true);
-            lastScrollY.current = currentScrollY;
+          const headerElement = document.querySelector(
+            ".mantine-AppShell-header",
+          ) as HTMLElement;
+
+          if (headerElement && scrollDelta !== 0) {
+            const headerHeight = 60;
+            const computedStyle = getComputedStyle(headerElement);
+            const paddingTop = parseFloat(computedStyle.paddingTop) || 0;
+            const maxOffset = headerHeight + paddingTop;
+
+            console.log("headerHeight:", headerHeight);
+            console.log("paddingTop:", paddingTop);
+            console.log("maxOffset:", maxOffset);
+
+            // Adjust scroll offset based on scroll direction
+            // Scrolling down (positive delta) -> offset becomes more negative (hides)
+            // Scrolling up (negative delta) -> offset becomes less negative (shows)
+            console.log(
+              "Offset before adjustment:",
+              headerScrollOffset.current,
+            );
+            headerScrollOffset.current -= scrollDelta;
+            console.log(
+              "Offset after delta adjustment:",
+              headerScrollOffset.current,
+            );
+
+            // Reset to 0 if at top (within 5px), otherwise clamp
+            if (currentScrollY < 5) {
+              console.log("At top, resetting to 0");
+              headerScrollOffset.current = 0;
+            } else {
+              // Clamp between -maxOffset (fully hidden) and 0 (fully visible)
+              const beforeClamp = headerScrollOffset.current;
+              headerScrollOffset.current = Math.max(
+                -maxOffset,
+                Math.min(0, headerScrollOffset.current),
+              );
+              if (beforeClamp !== headerScrollOffset.current) {
+                console.log(
+                  "Clamped from",
+                  beforeClamp,
+                  "to",
+                  headerScrollOffset.current,
+                );
+              }
+            }
+
+            console.log("Final offset:", headerScrollOffset.current);
+            headerElement.style.setProperty(
+              "--header-scroll-offset",
+              `${headerScrollOffset.current}px`,
+            );
           }
 
+          lastScrollY.current = currentScrollY;
+          console.log("Updated lastScrollY to:", lastScrollY.current);
           ticking = false;
         });
       };
@@ -499,11 +549,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             padding="md"
           >
             <AppShell.Header
-              className={`bg-toolbar! transition-transform duration-600 ease-out will-change-transform ${
-                isNavbarVisible ? "translate-y-0" : "-translate-y-full"
+              className={`bg-toolbar ${
+                isNavbarVisible ? "navbars-visible" : "navbars-hidden"
               }`}
             >
-              <Group h="60px" px="md">
+              <Group h="50px" px="md">
                 <HeaderTitle />
               </Group>
             </AppShell.Header>

@@ -104,6 +104,9 @@
   .mantine-AppShell-header {
     padding-top: env(safe-area-inset-top, 0px);
     height: unset !important;
+    z-index: 100;
+    transform: translateY(var(--header-scroll-offset, 0px)) !important;
+    will-change: transform;
   }
 
   .mantine-AppShell-footer {
@@ -164,10 +167,20 @@
   @media (min-width: 768px) {
     #mini-player {
       margin-left: var(--app-shell-navbar-width) !important;
-      bottom: env(safe-area-inset-bottom, 0px) !important;
+      padding-bottom: env(safe-area-inset-bottom, 0px) !important;
     }
   }
   /* End Mini Player */
+
+  /* Navbar */
+  .mantine-AppShell-navbar {
+    top: 0 !important;
+    padding-top: calc(
+      var(--app-shell-header-height) + env(safe-area-inset-top, 0px)
+    ) !important;
+    z-index: 1;
+  }
+  /* End Navbar */
 
   /* Secondary Controls */
   .secondary-controls {
