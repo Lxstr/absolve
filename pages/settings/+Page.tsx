@@ -28,10 +28,8 @@ import {
   formatSkipValue,
 } from "../../utils/preferences";
 import ThemeChanger from "../../components/ThemeChanger";
-import { useMantineColorScheme } from "@mantine/core";
 
 function VisualSettings() {
-  const { colorScheme } = useMantineColorScheme();
   const {
     miniSkipBackward,
     miniSkipForward,
@@ -101,7 +99,6 @@ function VisualSettings() {
       <Switch
         withThumbIndicator={false}
         label="Show borders"
-        description="Display borders on UI elements"
         checked={showBorders}
         onChange={(e) => setShowBorders(e.currentTarget.checked)}
         labelPosition="left"
@@ -112,7 +109,6 @@ function VisualSettings() {
       <Switch
         withThumbIndicator={false}
         label="Show cards"
-        description="Display card backgrounds, borders, and shadows"
         checked={showCards}
         onChange={(e) => setShowCards(e.currentTarget.checked)}
         labelPosition="left"
@@ -123,7 +119,6 @@ function VisualSettings() {
       <Switch
         withThumbIndicator={false}
         label="Show tab bar text"
-        description="Display text labels in bottom navigation bar"
         checked={showTabBarText}
         onChange={(e) => setShowTabBarText(e.currentTarget.checked)}
         labelPosition="left"
@@ -155,7 +150,6 @@ function VisualSettings() {
       <Switch
         withThumbIndicator={false}
         label="Show title"
-        description="Display book title in browsing cards"
         checked={showTitle}
         size="md"
         onChange={(e) => setShowTitle(e.currentTarget.checked)}
@@ -166,7 +160,6 @@ function VisualSettings() {
       <Switch
         withThumbIndicator={false}
         label="Show author"
-        description="Display author name in browsing cards"
         checked={showAuthor}
         size="md"
         onChange={(e) => setShowAuthor(e.currentTarget.checked)}
