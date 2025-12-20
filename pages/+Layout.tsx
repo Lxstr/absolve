@@ -432,12 +432,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           const currentScrollY = mainElement.scrollTop;
           const scrollDelta = currentScrollY - lastScrollY.current;
 
-          console.log("=== Scroll Event ===");
-          console.log("currentScrollY:", currentScrollY);
-          console.log("lastScrollY:", lastScrollY.current);
-          console.log("scrollDelta:", scrollDelta);
-          console.log("headerScrollOffset before:", headerScrollOffset.current);
-
           const headerElement = document.querySelector(
             ".mantine-AppShell-header",
           ) as HTMLElement;
@@ -448,45 +442,17 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             const paddingTop = parseFloat(computedStyle.paddingTop) || 0;
             const maxOffset = headerHeight + paddingTop;
 
-            console.log("headerHeight:", headerHeight);
-            console.log("paddingTop:", paddingTop);
-            console.log("maxOffset:", maxOffset);
-
-            // Adjust scroll offset based on scroll direction
-            // Scrolling down (positive delta) -> offset becomes more negative (hides)
-            // Scrolling up (negative delta) -> offset becomes less negative (shows)
-            console.log(
-              "Offset before adjustment:",
-              headerScrollOffset.current,
-            );
             headerScrollOffset.current -= scrollDelta;
-            console.log(
-              "Offset after delta adjustment:",
-              headerScrollOffset.current,
-            );
 
-            // Reset to 0 if at top (within 5px), otherwise clamp
             if (currentScrollY < 5) {
-              console.log("At top, resetting to 0");
               headerScrollOffset.current = 0;
             } else {
-              // Clamp between -maxOffset (fully hidden) and 0 (fully visible)
-              const beforeClamp = headerScrollOffset.current;
               headerScrollOffset.current = Math.max(
                 -maxOffset,
                 Math.min(0, headerScrollOffset.current),
               );
-              if (beforeClamp !== headerScrollOffset.current) {
-                console.log(
-                  "Clamped from",
-                  beforeClamp,
-                  "to",
-                  headerScrollOffset.current,
-                );
-              }
             }
 
-            console.log("Final offset:", headerScrollOffset.current);
             headerElement.style.setProperty(
               "--header-scroll-offset",
               `${headerScrollOffset.current}px`,
@@ -494,7 +460,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           }
 
           lastScrollY.current = currentScrollY;
-          console.log("Updated lastScrollY to:", lastScrollY.current);
           ticking = false;
         });
       };
