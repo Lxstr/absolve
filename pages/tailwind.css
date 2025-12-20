@@ -175,6 +175,8 @@
     #mini-player {
       margin-left: var(--app-shell-navbar-width) !important;
       padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+      transform: none !important;
+      will-change: none !important;
     }
   }
   /* End Mini Player */
@@ -188,6 +190,14 @@
     z-index: 1;
   }
   /* End Navbar */
+
+  /* Modals */
+  div.mantine-Modal-inner {
+    padding-bottom: calc(
+      env(safe-area-inset-bottom, 0px) +
+        var(--modal-inner-y-offset, var(--modal-y-offset))
+    ) !important;
+  }
 
   /* Secondary Controls */
   .secondary-controls {
