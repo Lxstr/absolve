@@ -105,13 +105,15 @@
     padding-top: env(safe-area-inset-top, 0px);
     height: unset !important;
     z-index: 100;
-    transform: translateY(var(--scroll-offset, 0px)) !important;
+    transform: translateY(var(--header-scroll-offset, 0px)) !important;
     will-change: transform;
   }
 
   .mantine-AppShell-footer {
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    transform: translateY(calc(var(--scroll-offset, 0px) * -1));
+    transform: translateY(
+      calc(var(--footer-scroll-offset, 0px) * -1)
+    ) !important;
     will-change: transform;
   }
 
@@ -159,7 +161,7 @@
     bottom: 0 !important;
     z-index: 100;
     cursor: pointer;
-    transform: translateY(calc(var(--scroll-offset, 0px) * -1));
+    transform: translateY(calc(var(--header-scroll-offset, 0px) * -1));
     will-change: transform;
   }
 

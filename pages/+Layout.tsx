@@ -341,6 +341,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const mainRef = useRef<HTMLElement | null>(null);
   const lastScrollY = useRef(0);
   const headerScrollOffset = useRef(0);
+  const footerScrollOffset = useRef(0);
 
   // Sync showBorders preference to root element for CSS (updates when preference changes)
   useEffect(() => {
@@ -422,31 +423,55 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           const headerElement = document.querySelector(
             ".mantine-AppShell-header",
           ) as HTMLElement;
+          const footerElement = document.querySelector(
+            ".mantine-AppShell-footer",
+          ) as HTMLElement;
+
+          // Calculate header height
           const headerHeight = 60;
-          let maxOffset = headerHeight;
+          let headerMaxOffset = headerHeight;
           if (headerElement) {
             const computedStyle = getComputedStyle(headerElement);
             const paddingTop = parseFloat(computedStyle.paddingTop) || 0;
-            maxOffset = headerHeight + paddingTop;
+            headerMaxOffset = headerHeight + paddingTop;
+          }
+
+          // Calculate footer height
+          const footerHeight = 60;
+          let footerMaxOffset = footerHeight;
+          if (footerElement) {
+            const computedStyle = getComputedStyle(footerElement);
+            const paddingBottom = parseFloat(computedStyle.paddingBottom) || 0;
+            footerMaxOffset = footerHeight + paddingBottom;
           }
 
           if (scrollDelta !== 0) {
             headerScrollOffset.current -= scrollDelta;
+            footerScrollOffset.current -= scrollDelta;
           }
 
           if (currentScrollY < 5) {
             headerScrollOffset.current = 0;
+            footerScrollOffset.current = 0;
           } else {
             headerScrollOffset.current = Math.max(
-              -maxOffset,
+              -headerMaxOffset,
               Math.min(0, headerScrollOffset.current),
+            );
+            footerScrollOffset.current = Math.max(
+              -footerMaxOffset,
+              Math.min(0, footerScrollOffset.current),
             );
           }
 
-          // Apply scroll offset to document element (used by all elements)
+          // Apply scroll offsets to document element
           document.documentElement.style.setProperty(
-            "--scroll-offset",
+            "--header-scroll-offset",
             `${headerScrollOffset.current}px`,
+          );
+          document.documentElement.style.setProperty(
+            "--footer-scroll-offset",
+            `${footerScrollOffset.current}px`,
           );
 
           lastScrollY.current = currentScrollY;
@@ -454,9 +479,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         });
       };
 
-      // Initialize the variable
+      // Initialize the variables
       if (typeof document !== "undefined") {
-        document.documentElement.style.setProperty("--scroll-offset", "0px");
+        document.documentElement.style.setProperty(
+          "--header-scroll-offset",
+          "0px",
+        );
+        document.documentElement.style.setProperty(
+          "--footer-scroll-offset",
+          "0px",
+        );
       }
 
       mainElement.addEventListener("scroll", handleScroll, { passive: true });
