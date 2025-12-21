@@ -50,7 +50,7 @@ export function Tab({
         borderRadius: "8px",
         transition: "all 0.2s ease",
         minWidth: 0,
-        gap: vertical ? "4px" : "8px",
+        gap: vertical ? "0" : "8px",
         border: "none",
         background: "transparent",
         cursor: "pointer",

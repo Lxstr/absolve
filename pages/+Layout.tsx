@@ -557,7 +557,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               breakpoint: "sm",
               collapsed: { mobile: !opened },
             }}
-            footer={{ height: 60, offset: false }}
+            footer={{ height: 50, offset: false }}
             padding="md"
           >
             <AppShell.Header className="bg-toolbar">
@@ -594,7 +594,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </div>
             </div>
             <AppShell.Footer hiddenFrom="sm" withBorder className="bg-toolbar!">
-              <Group justify="space-around" h="100%" gap={0} p="xs">
+              <Group
+                justify="space-around"
+                h="100%"
+                gap={0}
+                p="xs"
+                className="content-center"
+              >
                 {navLinks.map((link) => (
                   <Tab
                     key={link.href}

@@ -17,7 +17,6 @@
 
   :root {
     --mini-player-height: 60px;
-    --app-shell-footer-height: 45px !important;
     font-size: var(--app-font-size, 16px);
   }
 
