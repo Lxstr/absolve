@@ -654,7 +654,7 @@ export default function Page() {
                   <Table
                     styles={{
                       td: {
-                        "&:first-of-type": { maxWidth: "120px", width: "10px" },
+                        "&:firstOfType": { maxWidth: "120px", width: "10px" },
                       },
                     }}
                   >
