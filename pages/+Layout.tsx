@@ -78,19 +78,45 @@ const queryClient = new QueryClient({
   },
 });
 
+// Navigation links shared across components
+const navLinks = [
+  {
+    href: "/",
+    label: "Home",
+    icon: "heroicons:home",
+    selectedIcon: "heroicons:home-solid",
+  },
+  {
+    href: "/library",
+    label: "Library",
+    icon: "heroicons:building-library",
+    selectedIcon: "heroicons:building-library-20-solid",
+  },
+  {
+    href: "/series",
+    label: "Series",
+    icon: "heroicons:squares-2x2",
+    selectedIcon: "heroicons:squares-2x2-16-solid",
+  },
+  {
+    href: "/authors",
+    label: "Authors",
+    icon: "heroicons:user-group",
+    selectedIcon: "heroicons:user-group-solid",
+  },
+  {
+    href: "/settings",
+    label: "Settings",
+    icon: "heroicons:cog-6-tooth",
+    selectedIcon: "heroicons:cog-6-tooth-solid",
+  },
+];
+
 function HeaderTitle() {
   const pageContext = usePageContext();
   const { urlPathname, routeParams } = pageContext;
   const bookId = routeParams?.id;
   const isBookPage = urlPathname.startsWith("/book/");
-
-  const navLinks = [
-    { href: "/", label: "Home", icon: "lucide:home" },
-    { href: "/library", label: "Library", icon: "lucide:library" },
-    { href: "/series", label: "Series", icon: "lucide:layers" },
-    { href: "/authors", label: "Authors", icon: "lucide:users" },
-    { href: "/settings", label: "Settings", icon: "lucide:settings" },
-  ];
 
   const queryClient = useQueryClient();
 
@@ -511,39 +537,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const navLinks = [
-    {
-      href: "/",
-      label: "Home",
-      icon: "heroicons:home",
-      selectedIcon: "heroicons:home-solid",
-    },
-    {
-      href: "/library",
-      label: "Library",
-      icon: "heroicons:library",
-      selectedIcon: "heroicons:library-20-solid",
-    },
-    {
-      href: "/series",
-      label: "Series",
-      icon: "heroicons:squares-2x2",
-      selectedIcon: "heroicons:squares-2x2-16-solid",
-    },
-    {
-      href: "/authors",
-      label: "Authors",
-      icon: "heroicons:user-group-solid",
-      selectedIcon: "heroicons:user-group-outline",
-    },
-    {
-      href: "/settings",
-      label: "Settings",
-      icon: "heroicons:cog-6-tooth",
-      selectedIcon: "heroicons:cog-6-tooth-solid",
-    },
-  ];
-
   return (
     <QueryClientProvider client={queryClient}>
       <ColorSchemeScript defaultColorScheme="auto" />
@@ -578,7 +571,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   visibleFrom="sm"
                   className="bg-toolbar!"
                 >
-                  <Stack gap="xs">
+                  <Stack gap="md" pt="md">
                     {navLinks.map((link) => (
                       <Tab
                         key={link.href}
