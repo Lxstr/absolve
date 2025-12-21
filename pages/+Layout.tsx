@@ -33,6 +33,7 @@ import { LoginModal } from "../components/LoginModal";
 import { Player } from "../components/Player";
 import { PlayerManager } from "../components/PlayerManager";
 import { BackButtonHandler } from "../components/BackButtonHandler";
+import { PullToRefresh } from "../components/PullToRefresh";
 import { usePageContext } from "vike-react/usePageContext";
 import { usePlayerPreferences } from "../utils/preferences";
 
@@ -544,6 +545,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <ModalsProvider>
           <StatusBarConfig />
           <ScrollRestorer scrollElementRef={mainRef} />
+          <PullToRefresh scrollElementRef={mainRef} />
           <BackButtonHandler />
           <LoginModal />
           <PlayerManager />
