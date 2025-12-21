@@ -181,8 +181,32 @@ async function fetchPersonalizedShelf(
 		response.headers?.["etag"] || response.headers?.["ETag"] || undefined;
 
 	const shelves = response.data ?? [];
+	
+	// Log discover section data specifically
+	if (shelfId === "discover") {
+		console.log(`[Discover Section] Full API Response:`, {
+			libraryId,
+			shelfId,
+			responseStatus: response.status,
+			responseHeaders: response.headers,
+			allShelves: shelves,
+			discoverShelf: shelves.find((shelf) => shelf?.id === shelfId),
+		});
+	}
+	
 	const targetShelf = shelves.find((shelf) => shelf?.id === shelfId);
 	const entities = (targetShelf?.entities ?? []).slice(0, limit);
+	
+	// Log the entities/books data for discover section
+	if (shelfId === "discover") {
+		console.log(`[Discover Section] Entities/Books Data:`, {
+			totalEntities: targetShelf?.entities?.length ?? 0,
+			entitiesAfterLimit: entities.length,
+			limit: limit,
+			entities: entities,
+			rawEntities: targetShelf?.entities,
+		});
+	}
 
 	const books: Book[] = entities
 		.filter((item) => item.id)

@@ -451,7 +451,7 @@ export function ExpandedPlayer() {
                 <Slider
                   value={chapterProgress}
                   onChangeEnd={handleSeek}
-                  size="sm"
+                  size="xs"
                   label={null}
                   mb="xs"
                   // color="var(--mantine-color-dark-1)"
@@ -471,7 +471,7 @@ export function ExpandedPlayer() {
                 <Slider
                   value={progress}
                   onChange={handleSeek}
-                  size="sm"
+                  size="xs"
                   // color="var(--mantine-color-dark-1)"
                   label={null}
                   mb="xs"

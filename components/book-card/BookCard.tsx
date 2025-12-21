@@ -114,7 +114,7 @@ function BookCoverImage({
         <Skeleton height={height} style={{ position: "absolute", inset: 0 }} />
       )}
       <Image
-        radius="md"
+        radius="sm"
         src={`${coverUrl}?width=${height ? height * 2 : 120}&format=webp`}
         alt={`Cover for ${title}`}
         height={height}

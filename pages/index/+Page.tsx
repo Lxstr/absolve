@@ -37,12 +37,12 @@ export default function Page() {
 			<HorizontalBookScroll
 				mode="personalized"
 				libraryId={LIBRARY_ID}
-				shelfId="recommended"
+				shelfId="discover"
 				pageSize={15}
 				endpoint=""
 				sortField=""
 				sortDesc={0}
-				title="Recommended"
+				title="Discover"
 			/>
 			<HorizontalBookScroll
 				endpoint={`libraries/${LIBRARY_ID}/items`}
