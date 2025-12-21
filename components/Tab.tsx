@@ -8,11 +8,13 @@ export function Tab({
   href,
   label,
   icon,
+  selectedIcon,
   vertical = true,
 }: {
   href: string;
   label: string;
   icon: string;
+  selectedIcon: string;
   vertical?: boolean;
 }) {
   const { showTabBarText } = usePlayerPreferences();
@@ -55,7 +57,7 @@ export function Tab({
       }}
     >
       <Icon
-        icon={icon}
+        icon={isActive ? selectedIcon : icon}
         width={20}
         height={20}
         mode="svg"

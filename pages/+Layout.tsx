@@ -512,11 +512,36 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   }, []);
 
   const navLinks = [
-    { href: "/", label: "Home", icon: "lucide:home" },
-    { href: "/library", label: "Library", icon: "lucide:library" },
-    { href: "/series", label: "Series", icon: "lucide:layers" },
-    { href: "/authors", label: "Authors", icon: "lucide:users" },
-    { href: "/settings", label: "Settings", icon: "lucide:settings" },
+    {
+      href: "/",
+      label: "Home",
+      icon: "heroicons:home",
+      selectedIcon: "heroicons:home-solid",
+    },
+    {
+      href: "/library",
+      label: "Library",
+      icon: "heroicons:library",
+      selectedIcon: "heroicons:library-20-solid",
+    },
+    {
+      href: "/series",
+      label: "Series",
+      icon: "heroicons:squares-2x2",
+      selectedIcon: "heroicons:squares-2x2-16-solid",
+    },
+    {
+      href: "/authors",
+      label: "Authors",
+      icon: "heroicons:user-group-solid",
+      selectedIcon: "heroicons:user-group-outline",
+    },
+    {
+      href: "/settings",
+      label: "Settings",
+      icon: "heroicons:cog-6-tooth",
+      selectedIcon: "heroicons:cog-6-tooth-solid",
+    },
   ];
 
   return (
@@ -560,6 +585,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                         href={link.href}
                         label={link.label}
                         icon={link.icon}
+                        selectedIcon={link.selectedIcon}
                         vertical={false}
                       />
                     ))}
@@ -580,6 +606,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     href={link.href}
                     label={link.label}
                     icon={link.icon}
+                    selectedIcon={link.selectedIcon}
                     vertical={true}
                   />
                 ))}
