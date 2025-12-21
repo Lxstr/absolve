@@ -90,7 +90,7 @@ export function MiniPlayer() {
               alt={book.title}
               w={48}
               h={48}
-              radius="xs"
+              radius="sm"
               fallbackSrc="https://placehold.co/48x48?text=♪"
             />
             <Box>
@@ -118,7 +118,7 @@ export function MiniPlayer() {
                 >
                   <Icon
                     icon={`tabler:rewind-backward-${miniSkipBackward}`}
-                    width={22}
+                    width={20}
                   />
                 </ActionIcon>
               )}
@@ -132,7 +132,10 @@ export function MiniPlayer() {
                 c="dimmed"
               >
                 <Icon
-                  icon={isPlaying ? "ph:pause-duotone" : "ph:play-duotone"}
+                  icon={
+                    isPlaying ? "tabler:player-pause" : "tabler:player-play"
+                  }
+                  // icon={isPlaying ? "ph:pause-duotone" : "ph:play-duotone"}
                   width={22}
                 />
               </ActionIcon>

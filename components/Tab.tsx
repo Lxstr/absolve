@@ -58,8 +58,8 @@ export function Tab({
     >
       <Icon
         icon={isActive ? selectedIcon : icon}
-        width={20}
-        height={20}
+        width={22}
+        height={22}
         mode="svg"
         // style={{
         //   color: isActive

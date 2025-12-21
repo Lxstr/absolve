@@ -241,7 +241,7 @@ export function ExpandedPlayer() {
             onClick={() => setShowTimer(true)}
           >
             <Icon
-              icon="lucide:timer"
+              icon="fluent:timer-16-regular"
               width={22}
               style={{ pointerEvents: "none" }}
             />
@@ -256,7 +256,7 @@ export function ExpandedPlayer() {
             disabled={!chapters?.length}
           >
             <Icon
-              icon="lucide:list"
+              icon="fluent:list-16-regular"
               width={22}
               style={{ pointerEvents: "none" }}
             />
@@ -266,7 +266,7 @@ export function ExpandedPlayer() {
         {secondaryControlsOnScreen.includes("bookmark") && (
           <ActionIcon variant="transparent" size="lg">
             <Icon
-              icon="lucide:bookmark"
+              icon="fluent:bookmark-16-regular"
               width={22}
               style={{ pointerEvents: "none" }}
             />
@@ -294,7 +294,7 @@ export function ExpandedPlayer() {
         <Stack className="flex flex-col h-full max-h-full justify-between!">
           <Group justify="space-between" w="100%" px="0" py="lg" className="">
             <ActionIcon variant="transparent" size="lg" onClick={collapse}>
-              <Icon icon="lucide:chevron-down" width={22} />
+              <Icon icon="fluent:chevron-down-16-regular" width={22} />
             </ActionIcon>
             {/* <Text size="sm" >
 						Now Playing
@@ -303,7 +303,7 @@ export function ExpandedPlayer() {
             <Menu position="bottom-end" withinPortal>
               <Menu.Target>
                 <ActionIcon variant="transparent" size="lg">
-                  <Icon icon="lucide:more-vertical" width={22} />
+                  <Icon icon="fluent:more-vertical-16-regular" width={22} />
                 </ActionIcon>
               </Menu.Target>
               <Menu.Dropdown>
@@ -312,7 +312,7 @@ export function ExpandedPlayer() {
                     <Menu.Item
                       leftSection={
                         playbackRate === 1 ? (
-                          <Icon icon="lucide:gauge" width={20} />
+                          <Icon icon="fluent:top-speed-16-regular" width={20} />
                         ) : (
                           <Text size="sm" className="font-medium!">
                             {playbackRate}x
@@ -327,7 +327,9 @@ export function ExpandedPlayer() {
                 {showSecondaryControls &&
                   secondaryControlsInMenu.includes("timer") && (
                     <Menu.Item
-                      leftSection={<Icon icon="lucide:timer" width={20} />}
+                      leftSection={
+                        <Icon icon="fluent:timer-16-regular" width={20} />
+                      }
                       onClick={() => setShowTimer(true)}
                     >
                       Sleep Timer
@@ -336,7 +338,9 @@ export function ExpandedPlayer() {
                 {showSecondaryControls &&
                   secondaryControlsInMenu.includes("chapters") && (
                     <Menu.Item
-                      leftSection={<Icon icon="lucide:list" width={20} />}
+                      leftSection={
+                        <Icon icon="fluent:list-16-regular" width={20} />
+                      }
                       onClick={() => setShowChapters(true)}
                       disabled={!chapters?.length}
                     >
@@ -346,7 +350,9 @@ export function ExpandedPlayer() {
                 {showSecondaryControls &&
                   secondaryControlsInMenu.includes("bookmark") && (
                     <Menu.Item
-                      leftSection={<Icon icon="lucide:bookmark" width={20} />}
+                      leftSection={
+                        <Icon icon="fluent:bookmark-16-regular" width={20} />
+                      }
                       onClick={() => {
                         // TODO: Implement bookmark functionality
                       }}
@@ -357,7 +363,9 @@ export function ExpandedPlayer() {
                 {showSecondaryControls &&
                   secondaryControlsInMenu.length > 0 && <Menu.Divider />}
                 <Menu.Item
-                  leftSection={<Icon icon="lucide:settings" width={20} />}
+                  leftSection={
+                    <Icon icon="fluent:settings-16-regular" width={20} />
+                  }
                   onClick={() => setShowPlayerSettings(true)}
                 >
                   Player Settings
@@ -524,6 +532,11 @@ export function ExpandedPlayer() {
                 <Loader size="xs" />
               ) : (
                 <Icon
+                  // icon={
+                  //   isPlaying
+                  //     ? "fluent:pause-16-regular"
+                  //     : "fluent:play-16-regular"
+                  // }
                   icon={isPlaying ? "ph:pause-duotone" : "ph:play-duotone"}
                   width={46}
                 />

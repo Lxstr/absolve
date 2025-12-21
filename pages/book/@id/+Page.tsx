@@ -530,7 +530,7 @@ export default function Page() {
                           />
                         ) : (
                           <Icon
-                            icon={isPlaying ? "lucide:pause" : "lucide:play"}
+                            icon={isPlaying ? "lucide:pause" : "heroicons:play"}
                             width={18}
                             height={18}
                           />
@@ -585,7 +585,7 @@ export default function Page() {
                     <Menu.Dropdown className="bg-toolbar">
                       <Menu.Item
                         leftSection={
-                          <Icon icon="lucide:play" width={18} height={18} />
+                          <Icon icon="heroicons:play" width={18} height={18} />
                         }
                         onClick={handleMenuPlay}
                       >
@@ -593,7 +593,11 @@ export default function Page() {
                       </Menu.Item>
                       <Menu.Item
                         leftSection={
-                          <Icon icon="lucide:download" width={18} height={18} />
+                          <Icon
+                            icon="heroicons:cloud-arrow-down"
+                            width={18}
+                            height={18}
+                          />
                         }
                         onClick={handleMenuDownload}
                       >
@@ -603,13 +607,12 @@ export default function Page() {
                         <Menu.Item
                           leftSection={
                             <Icon
-                              icon="lucide:rotate-ccw"
+                              icon="heroicons:backspace"
                               width={18}
                               height={18}
                             />
                           }
                           onClick={handleMenuResetProgress}
-                          color="red"
                         >
                           Reset progress
                         </Menu.Item>
@@ -618,7 +621,7 @@ export default function Page() {
                         <Menu.Item
                           leftSection={
                             <Icon
-                              icon="lucide:check-circle"
+                              icon="heroicons:check-solid"
                               width={18}
                               height={18}
                             />

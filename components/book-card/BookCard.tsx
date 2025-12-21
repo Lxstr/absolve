@@ -11,6 +11,7 @@ import { navigate } from "vike/client/router";
 import { useImageUrl } from "../../utils/imageUrl";
 import { useLongPress } from "@mantine/hooks";
 import { showNotification } from "@mantine/notifications";
+import { modals } from "@mantine/modals";
 
 function getErrorMessage(error: unknown) {
   if (error && typeof error === "object") {
@@ -352,34 +353,51 @@ export function BookCard({
 
   const handleResetProgress = async () => {
     if (!id || !token) return;
+
     setMenuOpened(false);
-    try {
-      await api.auth(token).patch(`/api/me/progress/${id}`, {
-        currentTime: 0,
-        progress: 0,
-        isFinished: false,
-        finishedAt: null,
-      });
 
-      // Invalidate queries to refresh UI
-      queryClient.invalidateQueries({
-        queryKey: ["absplayer", "book", id],
-      });
-      queryClient.invalidateQueries({ queryKey: ["absplayer"] });
+    // Open confirmation modal
+    modals.openConfirmModal({
+      title: "Reset progress",
+      centered: true,
+      children: (
+        <Text size="sm">
+          Are you sure you want to reset your progress for this book? This
+          action cannot be undone.
+        </Text>
+      ),
+      labels: { confirm: "Reset", cancel: "Cancel" },
+      confirmProps: { color: "red" },
+      onConfirm: async () => {
+        try {
+          await api.auth(token).patch(`/api/me/progress/${id}`, {
+            currentTime: 0,
+            progress: 0,
+            isFinished: false,
+            finishedAt: null,
+          });
 
-      showNotification({
-        title: "Progress reset",
-        message: undefined,
-        color: "green",
-      });
-    } catch (error) {
-      console.error("Failed to reset progress:", error);
-      showNotification({
-        title: "Failed to reset progress",
-        message: getErrorMessage(error),
-        color: "red",
-      });
-    }
+          // Invalidate queries to refresh UI
+          queryClient.invalidateQueries({
+            queryKey: ["absplayer", "book", id],
+          });
+          queryClient.invalidateQueries({ queryKey: ["absplayer"] });
+
+          showNotification({
+            title: "Progress reset",
+            message: undefined,
+            color: "green",
+          });
+        } catch (error) {
+          console.error("Failed to reset progress:", error);
+          showNotification({
+            title: "Failed to reset progress",
+            message: getErrorMessage(error),
+            color: "red",
+          });
+        }
+      },
+    });
   };
 
   const handleDownload = async () => {
@@ -495,29 +513,28 @@ export function BookCard({
 
       <Menu.Dropdown className="bg-toolbar">
         <Menu.Item
-          leftSection={<Icon icon="lucide:play" width={20} />}
+          leftSection={<Icon icon="heroicons:play" width={20} />}
           onClick={handlePlay}
         >
           Play
         </Menu.Item>
         <Menu.Item
-          leftSection={<Icon icon="lucide:download" width={20} />}
+          leftSection={<Icon icon="heroicons:cloud-arrow-down" width={20} />}
           onClick={handleDownload}
         >
           Download
         </Menu.Item>
         {(expandedBookData?.userMediaProgress?.progress ?? 0) > 0 && (
           <Menu.Item
-            leftSection={<Icon icon="lucide:rotate-ccw" width={20} />}
+            leftSection={<Icon icon="heroicons:backspace" width={20} />}
             onClick={handleResetProgress}
-            color="red"
           >
             Reset progress
           </Menu.Item>
         )}
         {expandedBookData?.userMediaProgress?.isFinished !== true && (
           <Menu.Item
-            leftSection={<Icon icon="lucide:check-circle" width={20} />}
+            leftSection={<Icon icon="heroicons:check-solid" width={20} />}
             onClick={handleMarkFinished}
           >
             Mark finished
