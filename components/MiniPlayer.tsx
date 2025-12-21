@@ -79,11 +79,11 @@ export function MiniPlayer() {
         size={3}
         radius={0}
         color="var(--mantine-color-dark-3)"
-        style={{ position: "absolute", top: 0, left: 0, right: 0 }}
+        style={{ position: "absolute", top: -3, left: 0, right: 0 }}
       />
 
       <Box
-        p="xs"
+        m="6px"
         // style={{
         //   backgroundColor: "var(--mantine-color-light-8)",
         //   borderTop: "1px solid var(--mantine-color-light-5)",
@@ -91,17 +91,19 @@ export function MiniPlayer() {
       >
         <Group gap="sm" wrap="nowrap">
           {/* Cover art */}
-          <Image
-            src={coverSrc}
-            alt={book.title}
-            w={48}
-            h={48}
-            radius="sm"
-            fallbackSrc="https://placehold.co/48x48?text=♪"
-          />
+          <Box>
+            <Image
+              src={coverSrc}
+              alt={book.title}
+              w={48}
+              h={48}
+              radius="xs"
+              fallbackSrc="https://placehold.co/48x48?text=♪"
+            />
+          </Box>
 
           {/* Book info */}
-          <Box style={{ flex: 1, minWidth: 0 }}>
+          <Box>
             <Text size="sm" fw={500} lineClamp={1}>
               {book.title}
             </Text>
