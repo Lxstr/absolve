@@ -82,16 +82,9 @@ export function MiniPlayer() {
         style={{ position: "absolute", top: -3, left: 0, right: 0 }}
       />
 
-      <Box
-        m="6px"
-        // style={{
-        //   backgroundColor: "var(--mantine-color-light-8)",
-        //   borderTop: "1px solid var(--mantine-color-light-5)",
-        // }}
-      >
-        <Group gap="sm" wrap="nowrap">
-          {/* Cover art */}
-          <Box>
+      <Box m="6px">
+        <Group gap="sm" wrap="nowrap" justify="space-between">
+          <Group align="center" gap="xs" wrap="nowrap">
             <Image
               src={coverSrc}
               alt={book.title}
@@ -100,22 +93,20 @@ export function MiniPlayer() {
               radius="xs"
               fallbackSrc="https://placehold.co/48x48?text=♪"
             />
-          </Box>
-
-          {/* Book info */}
-          <Box>
-            <Text size="sm" fw={500} lineClamp={1}>
-              {book.title}
-            </Text>
-            <Text size="xs" c="dimmed" lineClamp={1}>
-              {book.author || "Unknown Author"}
-            </Text>
-          </Box>
+            <Box>
+              <Text size="sm" fw={500} lineClamp={1}>
+                {book.title}
+              </Text>
+              <Text size="xs" c="dimmed" lineClamp={1}>
+                {book.author || "Unknown Author"}
+              </Text>
+            </Box>
+          </Group>
 
           {isLoading ? (
             <Loader size="sm" />
           ) : (
-            <Group gap="sm" wrap="nowrap">
+            <Group gap="sm" wrap="nowrap" px="xs">
               {/* Skip Backward (if enabled) */}
               {miniSkipBackward !== null && (
                 <ActionIcon

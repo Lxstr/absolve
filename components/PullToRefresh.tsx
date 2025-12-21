@@ -1,6 +1,7 @@
 import { Icon } from "@iconify/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { usePullToRefreshStore } from "../utils/pullToRefresh";
 
 interface PullToRefreshProps {
   scrollElementRef?: React.RefObject<HTMLElement | null>;
@@ -24,6 +25,7 @@ export function PullToRefresh({
   const currentY = useRef<number | null>(null);
   const isPulling = useRef(false);
   const queryClient = useQueryClient();
+  const triggerRefresh = usePullToRefreshStore((state) => state.triggerRefresh);
 
   // Find the scrollable container
   const getScrollContainer = useCallback(() => {
@@ -48,9 +50,12 @@ export function PullToRefresh({
   }, [getScrollContainer]);
 
   const handleRefresh = useCallback(async () => {
-    // Invalidate all queries to trigger refetch
+    // Trigger Zustand store update - pages can subscribe to this
+    triggerRefresh();
+
+    // Also invalidate all queries as fallback (in case pages don't use the hook)
     await queryClient.invalidateQueries();
-  }, [queryClient]);
+  }, [queryClient, triggerRefresh]);
 
   const startX = useRef<number | null>(null);
 
