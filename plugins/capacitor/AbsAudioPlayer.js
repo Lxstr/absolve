@@ -89,40 +89,11 @@ class AbsAudioPlayerWeb extends WebPlugin {
         forceDirectPlay: true,
       };
 
-      // Get auth token from Zustand store's localStorage (fallback to absToken for compatibility)
-      const getToken = () => {
-        try {
-          const sessionData = localStorage.getItem("absolve-session");
-          if (sessionData) {
-            const parsed = JSON.parse(sessionData);
-            if (parsed?.state?.token) {
-              return parsed.state.token;
-            }
-          }
-        } catch (e) {
-          console.warn("[AbsAudioPlayer] Failed to parse session data:", e);
-        }
-        // Fallback to legacy absToken key
-        return localStorage.getItem("absToken") || "";
-      };
-      const token = getToken();
+      // Use the HTTP utility which handles token retrieval, refresh, and platform-specific logic
+      const { api } = await import("../../utils/http");
+      const response = await api.post(route, reqBody);
 
-      const response = await fetch(route, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(reqBody),
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          `Failed to create playback session: ${response.status}`
-        );
-      }
-
-      const playbackSession = await response.json();
+      const playbackSession = response.data;
       if (playbackSession) {
         if (startTime !== undefined && startTime !== null)
           playbackSession.currentTime = startTime;

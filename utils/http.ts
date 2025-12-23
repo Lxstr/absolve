@@ -35,7 +35,7 @@ type RefreshResponse = {
  * Decode JWT token to check expiration
  * Returns expiration timestamp in seconds, or null if token is invalid
  */
-function getTokenExpiration(token: string): number | null {
+export function getTokenExpiration(token: string): number | null {
   try {
     const parts = token.split(".");
     if (parts.length !== 3) return null;
@@ -50,7 +50,7 @@ function getTokenExpiration(token: string): number | null {
 /**
  * Check if token is expired or about to expire (within 5 minutes)
  */
-function isTokenExpiredOrExpiringSoon(token: string): boolean {
+export function isTokenExpiredOrExpiringSoon(token: string): boolean {
   const exp = getTokenExpiration(token);
   if (!exp) return true; // If we can't parse it, assume expired
   
@@ -59,7 +59,13 @@ function isTokenExpiredOrExpiringSoon(token: string): boolean {
   return exp <= (now + buffer);
 }
 
-async function tryRefreshAccessToken(): Promise<string | null> {
+/**
+ * Attempt to refresh the access token
+ * - Web: Uses HTTP-only cookie (automatically sent)
+ * - Native: Uses refresh token from secure storage in x-refresh-token header
+ * Returns new access token or null if refresh failed
+ */
+export async function tryRefreshAccessToken(): Promise<string | null> {
   // According to Audiobookshelf JWT spec:
   // - Web: Refresh token is in HTTP-only cookie (automatically sent)
   // - Mobile/Native: Refresh token must be sent in x-refresh-token header

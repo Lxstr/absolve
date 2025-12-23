@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useState, useEffect } from "react";
-import { setSecure, getSecure, removeSecure } from "./secureStorage";
+import { setSecure, getSecure, removeSecure, isNativePlatform } from "./secureStorage";
 import { Preferences } from "@capacitor/preferences";
+import { tryRefreshAccessToken, isTokenExpiredOrExpiringSoon } from "./http";
 
 // ============================================================================
 // Session Store (persisted)
@@ -238,9 +239,10 @@ function logTokenExpiry(tokenType: "access_token" | "refresh_token", token: stri
   }
 }
 
-// Hook to track when Zustand has rehydrated from localStorage
+// Hook to track when Zustand has rehydrated from localStorage AND initial auth check is complete
 export const useHasHydrated = () => {
   const [hydrated, setHydrated] = useState(useSession.persist.hasHydrated());
+  const [authCheckComplete, setAuthCheckComplete] = useState(false);
 
   useEffect(() => {
     const unsub = useSession.persist.onFinishHydration(async () => {
@@ -266,6 +268,8 @@ export const useHasHydrated = () => {
       
       // Load tokens from secure storage after hydration
       const token = await getSecure("absolve_access_token");
+      const serverUrl = useSession.getState().serverUrl;
+      
       if (token) {
         // Only load refresh token on native (web uses HTTP-only cookie)
         let refreshToken = null;
@@ -283,11 +287,42 @@ export const useHasHydrated = () => {
           refreshToken: refreshToken,
         });
       }
+      
+      // On web: If we have a serverUrl (or are in dev mode with proxy) but no valid access token (or it's expired),
+      // attempt to refresh using the HTTP-only cookie
+      // This handles the case where user closes browser and reopens - cookie persists
+      const isDev = import.meta.env.DEV;
+      const shouldAttemptRefresh = serverUrl || isDev; // In dev mode, proxy handles routing
+      
+      if (shouldAttemptRefresh) {
+        const currentToken = token || useSession.getState().token;
+        const needsRefresh = !currentToken || (currentToken && isTokenExpiredOrExpiringSoon(currentToken));
+        
+        if (needsRefresh) {
+          console.log("[session] No valid access token on startup, attempting silent refresh...");
+          try {
+            const newToken = await tryRefreshAccessToken();
+            if (newToken) {
+              console.log("[session] Silent refresh successful");
+              // Token is already set by tryRefreshAccessToken
+            } else {
+              console.log("[session] Silent refresh failed - refresh token cookie may have expired");
+              // Don't clear session here - let the app show login modal if needed
+            }
+          } catch (error) {
+            console.warn("[session] Error during silent refresh:", error);
+            // Don't clear session here - let the app show login modal if needed
+          }
+        }
+      }
+      
+      // Mark auth check as complete - now it's safe to check if we need to show login modal
+      setAuthCheckComplete(true);
     });
     return unsub;
   }, []);
 
-  return hydrated;
+  return hydrated && authCheckComplete;
 };
 
 // ============================================================================
