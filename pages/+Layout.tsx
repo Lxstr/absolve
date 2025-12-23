@@ -78,22 +78,30 @@ const queryClient = new QueryClient({
       onError: (error, query) => {
         // Only show notification if all retries have been exhausted
         // React Query calls onError after the final retry fails
+        // Don't show notification for 304 errors (they're handled gracefully - means cached data is still valid)
+        // Check multiple ways the 304 status might be encoded in the error
+        const has304Status =
+          (error &&
+            typeof error === "object" &&
+            "status" in error &&
+            (error as { status?: number }).status === 304) ||
+          (error instanceof Error &&
+            (error as Error & { status?: number }).status === 304);
+
+        // Also check error message for 304_NOT_MODIFIED pattern (used in HorizontalBookScroll)
+        const is304Message =
+          error instanceof Error && error.message === "304_NOT_MODIFIED";
+
+        if (has304Status || is304Message) {
+          return; // 304 is not an error - it means data hasn't changed, use cached version
+        }
+
         const errorMessage =
           error instanceof Error
             ? error.message
             : typeof error === "string"
               ? error
               : "Failed to load data. Please check your connection and try again.";
-
-        // Don't show notification for 304 errors (they're handled gracefully)
-        if (
-          error &&
-          typeof error === "object" &&
-          "status" in error &&
-          error.status === 304
-        ) {
-          return;
-        }
 
         showNotification({
           id: "query-error", // Use same key so notifications don't stack
