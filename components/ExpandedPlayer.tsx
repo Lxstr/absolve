@@ -226,7 +226,7 @@ export function ExpandedPlayer() {
           >
             <Text
               size="lg"
-              className="font-medium!"
+              className="font-semibold!"
               style={{ pointerEvents: "none" }}
             >
               {playbackRate}x
@@ -241,7 +241,7 @@ export function ExpandedPlayer() {
             onClick={() => setShowTimer(true)}
           >
             <Icon
-              icon="fluent:timer-16-regular"
+              icon="lucide:timer"
               width={22}
               style={{ pointerEvents: "none" }}
             />
@@ -256,7 +256,7 @@ export function ExpandedPlayer() {
             disabled={!chapters?.length}
           >
             <Icon
-              icon="fluent:list-16-regular"
+              icon="lucide:list"
               width={22}
               style={{ pointerEvents: "none" }}
             />
@@ -266,7 +266,7 @@ export function ExpandedPlayer() {
         {secondaryControlsOnScreen.includes("bookmark") && (
           <ActionIcon variant="transparent" size="lg">
             <Icon
-              icon="fluent:bookmark-16-regular"
+              icon="lucide:bookmark"
               width={22}
               style={{ pointerEvents: "none" }}
             />
@@ -294,7 +294,7 @@ export function ExpandedPlayer() {
         <Stack className="flex flex-col h-full max-h-full justify-between!">
           <Group justify="space-between" w="100%" px="0" py="lg" className="">
             <ActionIcon variant="transparent" size="lg" onClick={collapse}>
-              <Icon icon="fluent:chevron-down-16-regular" width={22} />
+              <Icon icon="lucide:chevron-down" width={22} />
             </ActionIcon>
             {/* <Text size="sm" >
 						Now Playing
@@ -303,7 +303,7 @@ export function ExpandedPlayer() {
             <Menu position="bottom-end" withinPortal>
               <Menu.Target>
                 <ActionIcon variant="transparent" size="lg">
-                  <Icon icon="fluent:more-vertical-16-regular" width={22} />
+                  <Icon icon="lucide:more-vertical" width={22} />
                 </ActionIcon>
               </Menu.Target>
               <Menu.Dropdown>
@@ -433,27 +433,26 @@ export function ExpandedPlayer() {
               // maw={320}
             >
               {showPlayerTitle && (
-                <Text size="xl" fw={600} ta="center" lineClamp={2}>
+                <Text size="lg" fw={550} ta="center" lineClamp={2}>
                   {book.title}
                 </Text>
-              )}
-
-              {showCurrentChapter && currentChapterData && (
-                <Group justify="center" gap="xs">
-                  {/* <Icon icon="lucide:list" width={14} color="gray" /> */}
-                  <Text size="lg" fw={500} ta="center">
-                    {currentChapterData.title}
-                  </Text>
-                </Group>
               )}
               {showPlayerAuthor && (
                 <Text size="md" ta="center">
                   {book.author || "Unknown Author"}
                 </Text>
               )}
+              {showCurrentChapter && currentChapterData && (
+                <Group justify="center" gap="xs">
+                  {/* <Icon icon="lucide:list" width={14} color="gray" /> */}
+                  <Text size="md" ta="center">
+                    {currentChapterData.title}
+                  </Text>
+                </Group>
+              )}
             </Stack>
           </Stack>
-          <div>
+          <div className="w-full">
             {showChapterProgress && currentChapterData && (
               <div>
                 <Slider
