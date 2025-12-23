@@ -15,7 +15,7 @@ import {
 } from "@mantine/core";
 import { ModalsProvider } from "@mantine/modals";
 import { useDisclosure } from "@mantine/hooks";
-import { Notifications } from "@mantine/notifications";
+import { Notifications, showNotification } from "@mantine/notifications";
 import {
   QueryClient,
   QueryClientProvider,
@@ -72,9 +72,36 @@ const queryClient = new QueryClient({
       staleTime: 1000 * 60 * 5, // 5 minutes
       gcTime: 1000 * 60 * 10, // 10 minutes (formerly cacheTime)
       refetchOnWindowFocus: false,
-      retry: 1,
+      retry: 2,
       // Handle 304 Not Modified responses gracefully
       retryOnMount: false, // Don't retry if we get 304
+      onError: (error, query) => {
+        // Only show notification if all retries have been exhausted
+        // React Query calls onError after the final retry fails
+        const errorMessage =
+          error instanceof Error
+            ? error.message
+            : typeof error === "string"
+              ? error
+              : "Failed to load data. Please check your connection and try again.";
+
+        // Don't show notification for 304 errors (they're handled gracefully)
+        if (
+          error &&
+          typeof error === "object" &&
+          "status" in error &&
+          error.status === 304
+        ) {
+          return;
+        }
+
+        showNotification({
+          id: "query-error", // Use same key so notifications don't stack
+          title: "Error loading data",
+          message: errorMessage,
+          color: "red",
+        });
+      },
     },
   },
 });
