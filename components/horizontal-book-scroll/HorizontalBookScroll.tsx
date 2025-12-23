@@ -19,9 +19,20 @@ import { useSession, useAuthModal, useHasHydrated } from "../../utils/session";
 import { notifications } from "@mantine/notifications";
 
 // Query keys specific to this page
+// Note: username is added at component level since it's reactive
 const queryKeys = {
-  books: (endpoint: string, sort: string, desc: number, limit: number) =>
-    ["absplayer", "books", endpoint, sort, desc, limit] as const,
+  books: (
+    username: string | null,
+    endpoint: string,
+    sort: string,
+    desc: number,
+    limit: number,
+  ) => ["absplayer", "books", username, endpoint, sort, desc, limit] as const,
+  personalized: (
+    username: string | null,
+    libraryId: string,
+    pageSize: number,
+  ) => ["absplayer", "personalized", username, libraryId, pageSize] as const,
 };
 
 // Books query function with ETag support
@@ -302,8 +313,9 @@ export default function HorizontalBookScroll({
   // Track which book card menu is currently open (by book ID)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
-  // Get token from Zustand store (reactive)
+  // Get token and username from Zustand store (reactive)
   const token = useSession((s) => s.token);
+  const username = useSession((s) => s.username);
   const hasHydrated = useHasHydrated();
   const { openLogin } = useAuthModal();
 
@@ -347,7 +359,14 @@ export default function HorizontalBookScroll({
     error: personalizedError,
   } = useQuery({
     enabled: !!token && isPersonalized && !!libraryId && !!shelfId,
-    queryKey: ["absplayer", "personalized", libraryId, shelfId, pageSize],
+    queryKey: [
+      "absplayer",
+      "personalized",
+      username,
+      libraryId,
+      shelfId,
+      pageSize,
+    ],
     queryFn: async () => {
       if (!token) throw new Error("No token available");
       if (!libraryId)
@@ -359,7 +378,7 @@ export default function HorizontalBookScroll({
       const cachedData = queryClient.getQueryData<{
         books: Book[];
         etag?: string;
-      }>(["absplayer", "personalized", libraryId, shelfId, pageSize]);
+      }>(["absplayer", "personalized", username, libraryId, shelfId, pageSize]);
 
       const etag = cachedData?.etag;
       const result = await fetchPersonalizedShelf(
@@ -373,6 +392,14 @@ export default function HorizontalBookScroll({
       // If 304 Not Modified, return cached data
       if (result === null && cachedData) {
         return cachedData;
+      }
+
+      // Data actually changed - reset scroll to beginning
+      if (result && cachedData) {
+        // Reset scroll position when data changes
+        if (scrollContainerRef.current) {
+          scrollContainerRef.current.scrollLeft = 0;
+        }
       }
 
       // Return new data (which includes books and etag)
@@ -393,7 +420,13 @@ export default function HorizontalBookScroll({
     isLoading,
     error: booksError,
   } = useInfiniteQuery({
-    queryKey: queryKeys.books(endpoint, sortField, sortDesc, pageSize),
+    queryKey: queryKeys.books(
+      username,
+      endpoint,
+      sortField,
+      sortDesc,
+      pageSize,
+    ),
     enabled: !!token && !isPersonalized, // Only fetch when we have a token and default mode
     initialPageParam: 0,
     getNextPageParam: (lastPage) => lastPage.nextPage,
@@ -408,7 +441,7 @@ export default function HorizontalBookScroll({
           nextPage: number | null;
           etag?: string;
         }>;
-      }>(queryKeys.books(endpoint, sortField, sortDesc, pageSize));
+      }>(queryKeys.books(username, endpoint, sortField, sortDesc, pageSize));
 
       // Get the ETag for THIS specific page (if it exists in cache)
       const etag = queryData?.pages?.[pageParam as number]?.etag;
@@ -445,6 +478,14 @@ export default function HorizontalBookScroll({
           nextPage: number | null;
           etag?: string;
         };
+      }
+
+      // Data actually changed - reset scroll to beginning (only for first page)
+      if (result && cachedPage && pageParam === 0) {
+        // Reset scroll position when first page data changes
+        if (scrollContainerRef.current) {
+          scrollContainerRef.current.scrollLeft = 0;
+        }
       }
 
       return result;
