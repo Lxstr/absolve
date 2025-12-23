@@ -79,6 +79,7 @@ export const useSession = create<SessionStore>()(
       setUsername: async (username) => {
         set({ username });
         // Store in Capacitor Preferences on native for better persistence
+        // On web, Zustand persist middleware will automatically save to localStorage
         try {
           const { Capacitor } = await import("@capacitor/core");
           if (Capacitor.isNativePlatform()) {
@@ -89,12 +90,13 @@ export const useSession = create<SessionStore>()(
             }
           }
         } catch (error) {
-          console.warn("[session] Failed to store username in Preferences:", error);
+          console.warn("[session] Failed to store username:", error);
         }
       },
       setServerUrl: async (serverUrl) => {
         set({ serverUrl });
         // Store in Capacitor Preferences on native for better persistence
+        // On web, Zustand persist middleware will automatically save to localStorage
         try {
           const { Capacitor } = await import("@capacitor/core");
           if (Capacitor.isNativePlatform()) {
@@ -105,7 +107,7 @@ export const useSession = create<SessionStore>()(
             }
           }
         } catch (error) {
-          console.warn("[session] Failed to store serverUrl in Preferences:", error);
+          console.warn("[session] Failed to store serverUrl:", error);
         }
       },
       setUserId: (userId) => set({ userId }),
@@ -137,6 +139,7 @@ export const useSession = create<SessionStore>()(
           await removeSecure("absolve_access_token");
         }
         // Store username/serverUrl in Preferences on native
+        // On web, Zustand persist middleware will automatically save to localStorage
         if (session.username !== undefined) {
           try {
             const { Capacitor } = await import("@capacitor/core");
@@ -148,7 +151,7 @@ export const useSession = create<SessionStore>()(
               }
             }
           } catch (error) {
-            console.warn("[session] Failed to store username in Preferences:", error);
+            console.warn("[session] Failed to store username:", error);
           }
         }
         if (session.serverUrl !== undefined) {
@@ -162,7 +165,7 @@ export const useSession = create<SessionStore>()(
               }
             }
           } catch (error) {
-            console.warn("[session] Failed to store serverUrl in Preferences:", error);
+            console.warn("[session] Failed to store serverUrl:", error);
           }
         }
       },
@@ -201,6 +204,8 @@ export const useSession = create<SessionStore>()(
         token: null,
         refreshToken: null,
       }),
+      // Ensure immediate persistence on web (no debounce)
+      skipHydration: false,
     },
   ),
 );
