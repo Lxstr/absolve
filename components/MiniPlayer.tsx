@@ -132,10 +132,10 @@ export function MiniPlayer() {
                 c="dimmed"
               >
                 <Icon
-                  // icon={
-                  //   isPlaying ? "tabler:player-pause" : "tabler:player-play"
-                  // }
-                  icon={isPlaying ? "ph:pause-duotone" : "ph:play-duotone"}
+                  icon={
+                    isPlaying ? "tabler:player-pause" : "tabler:player-play"
+                  }
+                  // icon={isPlaying ? "ph:pause-duotone" : "ph:play-duotone"}
                   width={22}
                 />
               </ActionIcon>
