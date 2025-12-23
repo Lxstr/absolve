@@ -103,60 +103,62 @@ export function MiniPlayer() {
             </Box>
           </Group>
 
-          {isLoading ? (
-            <Loader size="sm" />
-          ) : (
-            <Group gap="sm" wrap="nowrap" px="xs">
-              {/* Skip Backward (if enabled) */}
-              {miniSkipBackward !== null && (
+          <Group gap="sm" wrap="nowrap" px="xs">
+            {isLoading ? (
+              <Loader size="sm" px="xs" />
+            ) : (
+              <>
+                {/* Skip Backward (if enabled) */}
+                {miniSkipBackward !== null && (
+                  <ActionIcon
+                    variant="transparent"
+                    size="lg"
+                    radius="xl"
+                    onClick={handleSkipBackward}
+                    c="dimmed"
+                  >
+                    <Icon
+                      icon={`tabler:rewind-backward-${miniSkipBackward}`}
+                      width={20}
+                    />
+                  </ActionIcon>
+                )}
+
+                {/* Play/Pause */}
                 <ActionIcon
                   variant="transparent"
                   size="lg"
                   radius="xl"
-                  onClick={handleSkipBackward}
+                  onClick={handlePlayPause}
                   c="dimmed"
                 >
                   <Icon
-                    icon={`tabler:rewind-backward-${miniSkipBackward}`}
-                    width={20}
-                  />
-                </ActionIcon>
-              )}
-
-              {/* Play/Pause */}
-              <ActionIcon
-                variant="transparent"
-                size="lg"
-                radius="xl"
-                onClick={handlePlayPause}
-                c="dimmed"
-              >
-                <Icon
-                  icon={
-                    isPlaying ? "tabler:player-pause" : "tabler:player-play"
-                  }
-                  // icon={isPlaying ? "ph:pause-duotone" : "ph:play-duotone"}
-                  width={22}
-                />
-              </ActionIcon>
-
-              {/* Skip Forward (if enabled) */}
-              {miniSkipForward !== null && (
-                <ActionIcon
-                  variant="transparent"
-                  size="lg"
-                  radius="xl"
-                  onClick={handleSkipForward}
-                  c="dimmed"
-                >
-                  <Icon
-                    icon={`tabler:rewind-forward-${miniSkipForward}`}
+                    icon={
+                      isPlaying ? "tabler:player-pause" : "tabler:player-play"
+                    }
+                    // icon={isPlaying ? "ph:pause-duotone" : "ph:play-duotone"}
                     width={22}
                   />
                 </ActionIcon>
-              )}
-            </Group>
-          )}
+
+                {/* Skip Forward (if enabled) */}
+                {miniSkipForward !== null && (
+                  <ActionIcon
+                    variant="transparent"
+                    size="lg"
+                    radius="xl"
+                    onClick={handleSkipForward}
+                    c="dimmed"
+                  >
+                    <Icon
+                      icon={`tabler:rewind-forward-${miniSkipForward}`}
+                      width={22}
+                    />
+                  </ActionIcon>
+                )}
+              </>
+            )}
+          </Group>
         </Group>
       </Box>
     </Paper>
