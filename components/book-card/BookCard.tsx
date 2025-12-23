@@ -143,7 +143,6 @@ export function BookCard({
   const { showTitle, showAuthor } = usePlayerPreferences();
   const { token } = useSession();
   const setPlayerBook = usePlayer((state) => state.setBook);
-  const expandPlayer = usePlayer((state) => state.expand);
   const queryClient = useQueryClient();
   const [internalMenuOpened, setInternalMenuOpened] = useState(false);
   const [isMouseHovered, setIsMouseHovered] = useState(false);
@@ -279,14 +278,13 @@ export function BookCard({
         playbackRate: 1,
       });
       if (!result?.error) {
-        // Set book in player and expand
+        // Set book in player - miniplayer will show automatically
         setPlayerBook({
           id,
           title: title || "Unknown",
           author,
           coverUrl,
         });
-        expandPlayer();
         // Navigate to book page
         navigate(`/book/${id}`);
       }

@@ -138,7 +138,6 @@ export default function Page() {
   const setBook = usePlayer((state) => state.setBook);
   const setChapters = usePlayer((state) => state.setChapters);
   const setPlayerLoading = usePlayer((state) => state.setLoading);
-  const expandPlayer = usePlayer((state) => state.expand);
 
   // Only show as playing if THIS book is the one playing
   const isPlaying = isGlobalPlaying && playerBookId === bookId;
@@ -311,8 +310,7 @@ export default function Page() {
             setChapters(book.chapters);
           }
           setPlayerLoading(true);
-          // Open the expanded player
-          expandPlayer();
+          // Miniplayer will show automatically via PlayerManager event listeners
         }
         // If successful, keep loading until onPlayingUpdate fires
         // Timeout will be cleared in the listener when playback starts
