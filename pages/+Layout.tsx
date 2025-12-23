@@ -617,7 +617,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             padding="md"
           >
             <AppShell.Header className="bg-toolbar content-center">
-              <Group wrap="nowrap" my="auto" gap="sm" px="sm">
+              <Group wrap="nowrap" my="xs" gap="sm" px="sm">
                 {isBookPage && (
                   <ActionIcon
                     variant="transparent"

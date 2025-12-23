@@ -99,7 +99,7 @@
 
   .mantine-AppShell-header {
     padding-top: env(safe-area-inset-top, 0px);
-    /* height: unset !important; */
+    height: unset !important;
     z-index: 100;
     transform: translateY(var(--header-scroll-offset, 0px)) !important;
     will-change: transform;
