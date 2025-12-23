@@ -34,6 +34,7 @@ import { Player } from "../components/Player";
 import { PlayerManager } from "../components/PlayerManager";
 import { BackButtonHandler } from "../components/BackButtonHandler";
 import { PullToRefresh } from "../components/PullToRefresh";
+import { TabCache } from "../components/TabCache";
 import { usePageContext } from "vike-react/usePageContext";
 import { usePlayerPreferences } from "../utils/preferences";
 
@@ -614,7 +615,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   </Stack>
                 </AppShell.Navbar>
                 <AppShell.Main ref={mainRef} className="w-full dark:bg-black!">
-                  {children}
+                  <TabCache>{children}</TabCache>
                 </AppShell.Main>
                 <Notifications position="top-right" />
                 <Player />
