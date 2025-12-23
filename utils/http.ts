@@ -31,10 +31,40 @@ type RefreshResponse = {
   };
 };
 
-async function tryRefreshAccessToken(): Promise<string | null> {
-  const refreshToken = useSession.getState().refreshToken;
-  if (!refreshToken) return null;
+/**
+ * Decode JWT token to check expiration
+ * Returns expiration timestamp in seconds, or null if token is invalid
+ */
+function getTokenExpiration(token: string): number | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    
+    const payload = JSON.parse(atob(parts[1]));
+    return payload.exp || null;
+  } catch {
+    return null;
+  }
+}
 
+/**
+ * Check if token is expired or about to expire (within 5 minutes)
+ */
+function isTokenExpiredOrExpiringSoon(token: string): boolean {
+  const exp = getTokenExpiration(token);
+  if (!exp) return true; // If we can't parse it, assume expired
+  
+  const now = Math.floor(Date.now() / 1000);
+  const buffer = 300; // 5 minutes buffer
+  return exp <= (now + buffer);
+}
+
+async function tryRefreshAccessToken(): Promise<string | null> {
+  // According to Audiobookshelf JWT spec:
+  // - Web: Refresh token is in HTTP-only cookie (automatically sent)
+  // - Mobile/Native: Refresh token must be sent in x-refresh-token header
+  // We need to handle both cases differently
+  
   const refreshPath = "/auth/refresh";
   const url = buildUrl(refreshPath);
 
@@ -42,13 +72,18 @@ async function tryRefreshAccessToken(): Promise<string | null> {
     const isNative = await isNativePlatform();
 
     if (isNative) {
+      // Native/Mobile: Refresh token must be sent in header
+      const { getSecure } = await import("./secureStorage");
+      const refreshToken = await getSecure("absolve_refresh_token");
+      if (!refreshToken) return null;
+
       const { CapacitorHttp } = await import("@capacitor/core");
       const res = await CapacitorHttp.request({
         method: "POST",
         url,
         headers: {
           "Content-Type": "application/json",
-          "x-refresh-token": refreshToken,
+          "x-refresh-token": refreshToken, // Mobile: send in header
         },
         data: "{}",
       });
@@ -60,29 +95,32 @@ async function tryRefreshAccessToken(): Promise<string | null> {
 
       useSession.getState().setSession({
         token: newAccessToken,
-        refreshToken: newRefreshToken || refreshToken,
+        refreshToken: newRefreshToken || refreshToken, // Update if rotated
       });
       return newAccessToken;
     }
 
+    // Web: Refresh token is in HTTP-only cookie (automatically sent)
+    // No need to manually send it - browser handles cookies automatically
     const res = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-refresh-token": refreshToken,
       },
       body: "{}",
+      credentials: "include", // Important: Include cookies (HTTP-only refresh token)
     });
 
     if (!res.ok) return null;
     const payload = (await res.json()) as RefreshResponse;
     const newAccessToken = payload?.user?.accessToken;
-    const newRefreshToken = payload?.user?.refreshToken;
+    // New refresh token cookie is set automatically by server
     if (!newAccessToken) return null;
 
     useSession.getState().setSession({
       token: newAccessToken,
-      refreshToken: newRefreshToken || refreshToken,
+      // Refresh token is in cookie, but we may get it in response for compatibility
+      refreshToken: payload?.user?.refreshToken || null,
     });
     return newAccessToken;
   } catch {
@@ -265,6 +303,7 @@ async function requestWeb<T>(
     method,
     headers: reqHeaders,
     body: data ? JSON.stringify(data) : undefined,
+    credentials: "include", // Include cookies (for HTTP-only refresh token on web)
   });
 
   const responseHeaders: Record<string, string> = {};
@@ -327,15 +366,37 @@ async function request<T>(
   path: string,
   options: InternalHttpOptions = {},
 ): Promise<HttpResponse<T>> {
+  // Automatically get token from secure storage if not provided and not skipping token check
+  let token = options.token;
+  if (!token && !options._skipTokenCheck) {
+    // Get token from secure storage (async)
+    const { getToken } = await import("./session");
+    token = (await getToken()) || undefined;
+  }
+
+  // Proactively refresh token if it's expired or about to expire
+  if (token && !options._retryAuth && !options._skipTokenCheck) {
+    if (isTokenExpiredOrExpiringSoon(token)) {
+      const newToken = await tryRefreshAccessToken();
+      if (newToken) {
+        token = newToken;
+      }
+      // If refresh failed, continue with expired token - 401 handler will deal with it
+    }
+  }
+
+  // Update options with the token
+  const optionsWithToken = { ...options, token };
+
   const isNative = await isNativePlatform();
   
   if (isNative) {
     // For native, build URL first, then use CapacitorHttp
     const url = buildUrl(path);
-    return requestNative<T>(method, url, options);
+    return requestNative<T>(method, url, optionsWithToken);
   } else {
     // For web, use fetch
-    return requestWeb<T>(method, path, options);
+    return requestWeb<T>(method, path, optionsWithToken);
   }
 }
 

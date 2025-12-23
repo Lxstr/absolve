@@ -32,13 +32,29 @@ export async function authenticate(
     ? `${serverUrl}/login`
     : "/login";
 
+  // According to Audiobookshelf JWT spec:
+  // - Web: Refresh token is in HTTP-only cookie (automatic)
+  // - Mobile: Use x-return-tokens header to get refresh token in response body
+  let isNative = false;
+  try {
+    const { Capacitor } = await import("@capacitor/core");
+    isNative = Capacitor.isNativePlatform();
+  } catch {
+    // Not native
+  }
+
+  const loginHeaders: Record<string, string> = {};
+  if (isNative) {
+    // Mobile: Request tokens in response body for secure storage
+    loginHeaders["x-return-tokens"] = "true";
+  }
+  // Web: No header needed, refresh token comes in cookie automatically
+
   const response = await http.post<LoginResponse>(loginUrl, {
     username,
     password,
   }, {
-    headers: {
-      "x-return-tokens": "true",
-    },
+    headers: loginHeaders,
   });
 
   console.log("[auth] Response status:", response.status);
@@ -115,10 +131,68 @@ export function useAuthToken() {
 export { getToken };
 
 /**
- * Logout - clears session
+ * Logout - calls server logout endpoint and clears session
+ * According to Audiobookshelf spec:
+ * - Web: Refresh token in cookie is cleared by server
+ * - Mobile: Send refresh token in x-refresh-token header to invalidate on server
  */
-export function logout() {
-  useSession.getState().reset();
+export async function logout(): Promise<void> {
+  try {
+    const { getSecure } = await import("./secureStorage");
+    const { getServerUrl } = await import("./session");
+    
+    // Check if native platform
+    let isNative = false;
+    try {
+      const { Capacitor } = await import("@capacitor/core");
+      isNative = Capacitor.isNativePlatform();
+    } catch {
+      // Not native
+    }
+    
+    const serverUrl = await getServerUrl();
+    if (serverUrl) {
+      
+      if (isNative) {
+        // Mobile: Send refresh token in header to invalidate on server
+        const refreshToken = await getSecure("absolve_refresh_token");
+        if (refreshToken) {
+          try {
+            const { CapacitorHttp } = await import("@capacitor/core");
+            await CapacitorHttp.request({
+              method: "POST",
+              url: `${serverUrl}/logout`,
+              headers: {
+                "Content-Type": "application/json",
+                "x-refresh-token": refreshToken,
+              },
+              data: "{}",
+            });
+          } catch (error) {
+            console.warn("[auth] Logout request failed (non-critical):", error);
+          }
+        }
+      } else {
+        // Web: Cookie is automatically sent and cleared by server
+        try {
+          await fetch(`${serverUrl}/logout`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            credentials: "include", // Include refresh token cookie
+          });
+        } catch (error) {
+          console.warn("[auth] Logout request failed (non-critical):", error);
+        }
+      }
+    }
+  } catch (error) {
+    console.warn("[auth] Logout error (non-critical):", error);
+  } finally {
+    // Always clear local session regardless of server response
+    useSession.getState().reset();
+  }
 }
 
 /**

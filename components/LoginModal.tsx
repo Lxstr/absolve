@@ -7,6 +7,7 @@ import {
   Stack,
   Text,
   Alert,
+  Checkbox,
 } from "@mantine/core";
 import { Icon } from "@iconify/react";
 import {
@@ -18,6 +19,11 @@ import {
 import { http } from "../utils/http";
 import { AbsDatabase } from "../plugins/capacitor/AbsDatabase";
 import { useMediaQuery } from "@mantine/hooks";
+import {
+  storePassword,
+  getStoredPassword,
+  removeStoredPassword,
+} from "../utils/secureStorage";
 
 interface LoginResponse {
   user?: {
@@ -36,37 +42,33 @@ export function LoginModal() {
     useAuthModal();
   const { setSession } = useSession();
 
-  const [username, setUsername] = useState(getUsername() || "");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [server, setServer] = useState(getServerUrl() || "");
+  const [server, setServer] = useState("");
+  const [rememberPassword, setRememberPassword] = useState(false);
 
-  // When modal opens or session updates (post-hydration), refresh the form fields
+  // When modal opens, load stored password if available
   useEffect(() => {
     if (!isOpen) return;
-    const fallbackUsername = getUsername() || "";
-    const fallbackServer = getServerUrl() || "";
-    if (fallbackUsername) setUsername(fallbackUsername);
-    if (fallbackServer) setServer(fallbackServer);
+    
+    // Load username and serverUrl (async from Preferences/localStorage)
+    (async () => {
+      const fallbackUsername = (await getUsername()) || "";
+      const fallbackServer = (await getServerUrl()) || "";
+      if (fallbackUsername) setUsername(fallbackUsername);
+      if (fallbackServer) setServer(fallbackServer);
+      
+      // Load stored password if credentials match
+      if (fallbackUsername && fallbackServer) {
+        const stored = await getStoredPassword(fallbackServer, fallbackUsername);
+        if (stored) {
+          setPassword(stored);
+          setRememberPassword(true);
+        }
+      }
+    })();
     // Intentionally depends only on `isOpen` to avoid re-sync loops while editing fields
   }, [isOpen]);
-
-  // Persist username and server URL as user types (debounced to avoid too many writes)
-  useEffect(() => {
-    if (!username && !server) return;
-
-    const timeoutId = setTimeout(() => {
-      // Save to session store which persists to localStorage
-      // Only update username/serverUrl, don't clear other session data
-      const currentSession = useSession.getState();
-      setSession({
-        ...currentSession,
-        username: username || currentSession.username,
-        serverUrl: server || currentSession.serverUrl,
-      });
-    }, 500); // Debounce: save 500ms after user stops typing
-
-    return () => clearTimeout(timeoutId);
-  }, [username, server, setSession]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -130,6 +132,16 @@ export function LoginModal() {
 
       let responseData: LoginResponse;
       try {
+        // According to Audiobookshelf JWT spec:
+        // - Web: Refresh token is in HTTP-only cookie (automatic)
+        // - Mobile: Use x-return-tokens header to get refresh token in response body
+        const loginHeaders: Record<string, string> = {};
+        if (isNative) {
+          // Mobile: Request tokens in response body for secure storage
+          loginHeaders["x-return-tokens"] = "true";
+        }
+        // Web: No header needed, refresh token comes in cookie automatically
+
         const response = await http.post<LoginResponse>(
           loginUrl,
           {
@@ -137,9 +149,7 @@ export function LoginModal() {
             password,
           },
           {
-            headers: {
-              "x-return-tokens": "true",
-            },
+            headers: loginHeaders,
           },
         );
         responseData = response.data;
@@ -188,13 +198,20 @@ export function LoginModal() {
       }
 
       // Update session store (save normalized server URL)
-      setSession({
+      await setSession({
         token,
         refreshToken: refreshToken || null,
         username: returnedUsername || username,
         userId: userId || null,
         serverUrl: serverUrl || null,
       });
+
+      // Save or remove password based on "Remember password" checkbox
+      if (rememberPassword && serverUrl) {
+        await storePassword(serverUrl, returnedUsername || username, password);
+      } else if (serverUrl) {
+        await removeStoredPassword(serverUrl, returnedUsername || username);
+      }
 
       // Save server connection config to native storage (for Android plugin)
       try {
@@ -305,6 +322,12 @@ export function LoginModal() {
             onChange={(e) => setPassword(e.target.value)}
             required
             leftSection={<Icon icon="lucide:lock" width={16} />}
+          />
+
+          <Checkbox
+            label="Remember password"
+            checked={rememberPassword}
+            onChange={(e) => setRememberPassword(e.currentTarget.checked)}
           />
 
           <Button

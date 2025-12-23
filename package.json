@@ -8,6 +8,7 @@
     "input": "node_modules/hls.js/dist/hls.min.js"
   },
   "dependencies": {
+    "@aparajita/capacitor-secure-storage": "^7.1.6",
     "@capacitor-community/keep-awake": "^7.1.0",
     "@capacitor-community/safe-area": "^7.0.0-beta.8",
     "@capacitor-community/volume-buttons": "^7.0.0",

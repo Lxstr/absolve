@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useState, useEffect } from "react";
+import { setSecure, getSecure, removeSecure } from "./secureStorage";
+import { Preferences } from "@capacitor/preferences";
 
 // ============================================================================
 // Session Store (persisted)
@@ -39,31 +41,249 @@ export const defaultSessionState: SessionState = {
 };
 
 // Store creation with persistence to localStorage
-// TODO: Use secure storage for native (Keychain/Keystore)
+// Tokens are stored in secure storage, non-sensitive data in localStorage
 export const useSession = create<SessionStore>()(
   persist(
     (set) => ({
       ...defaultSessionState,
-      setToken: (token) => set({ token }),
-      setRefreshToken: (refreshToken) => set({ refreshToken }),
-      setUsername: (username) => set({ username }),
-      setServerUrl: (serverUrl) => set({ serverUrl }),
+      setToken: async (token) => {
+        set({ token });
+        if (token) {
+          await setSecure("absolve_access_token", token);
+          // Log token expiry
+          logTokenExpiry("access_token", token);
+        } else {
+          await removeSecure("absolve_access_token");
+        }
+      },
+      setRefreshToken: async (refreshToken) => {
+        set({ refreshToken });
+        // Only store refresh token on native (mobile apps need it for x-refresh-token header)
+        // On web, refresh token is in HTTP-only cookie, so we don't need to store it
+        try {
+          const { Capacitor } = await import("@capacitor/core");
+          if (Capacitor.isNativePlatform()) {
+            if (refreshToken) {
+              await setSecure("absolve_refresh_token", refreshToken);
+              logTokenExpiry("refresh_token", refreshToken);
+            } else {
+              await removeSecure("absolve_refresh_token");
+            }
+          }
+          // On web, refresh token is in cookie - no need to store
+        } catch {
+          // Ignore platform check errors
+        }
+      },
+      setUsername: async (username) => {
+        set({ username });
+        // Store in Capacitor Preferences on native for better persistence
+        try {
+          const { Capacitor } = await import("@capacitor/core");
+          if (Capacitor.isNativePlatform()) {
+            if (username) {
+              await Preferences.set({ key: "absolve_username", value: username });
+            } else {
+              await Preferences.remove({ key: "absolve_username" });
+            }
+          }
+        } catch (error) {
+          console.warn("[session] Failed to store username in Preferences:", error);
+        }
+      },
+      setServerUrl: async (serverUrl) => {
+        set({ serverUrl });
+        // Store in Capacitor Preferences on native for better persistence
+        try {
+          const { Capacitor } = await import("@capacitor/core");
+          if (Capacitor.isNativePlatform()) {
+            if (serverUrl) {
+              await Preferences.set({ key: "absolve_server_url", value: serverUrl });
+            } else {
+              await Preferences.remove({ key: "absolve_server_url" });
+            }
+          }
+        } catch (error) {
+          console.warn("[session] Failed to store serverUrl in Preferences:", error);
+        }
+      },
       setUserId: (userId) => set({ userId }),
-      setSession: (session) => set(session),
-      reset: () => set(defaultSessionState),
+      setSession: async (session) => {
+        set(session);
+        // Store tokens in secure storage
+        if (session.token) {
+          await setSecure("absolve_access_token", session.token);
+          logTokenExpiry("access_token", session.token);
+        }
+        // Only store refresh token on native (web uses HTTP-only cookie)
+        if (session.refreshToken !== undefined) {
+          try {
+            const { Capacitor } = await import("@capacitor/core");
+            if (Capacitor.isNativePlatform()) {
+              if (session.refreshToken) {
+                await setSecure("absolve_refresh_token", session.refreshToken);
+                logTokenExpiry("refresh_token", session.refreshToken);
+              } else {
+                await removeSecure("absolve_refresh_token");
+              }
+            }
+            // On web, refresh token is in cookie - no need to store
+          } catch {
+            // Ignore platform check errors
+          }
+        }
+        if (session.token === null) {
+          await removeSecure("absolve_access_token");
+        }
+        // Store username/serverUrl in Preferences on native
+        if (session.username !== undefined) {
+          try {
+            const { Capacitor } = await import("@capacitor/core");
+            if (Capacitor.isNativePlatform()) {
+              if (session.username) {
+                await Preferences.set({ key: "absolve_username", value: session.username });
+              } else {
+                await Preferences.remove({ key: "absolve_username" });
+              }
+            }
+          } catch (error) {
+            console.warn("[session] Failed to store username in Preferences:", error);
+          }
+        }
+        if (session.serverUrl !== undefined) {
+          try {
+            const { Capacitor } = await import("@capacitor/core");
+            if (Capacitor.isNativePlatform()) {
+              if (session.serverUrl) {
+                await Preferences.set({ key: "absolve_server_url", value: session.serverUrl });
+              } else {
+                await Preferences.remove({ key: "absolve_server_url" });
+              }
+            }
+          } catch (error) {
+            console.warn("[session] Failed to store serverUrl in Preferences:", error);
+          }
+        }
+      },
+      reset: async () => {
+        set(defaultSessionState);
+        await removeSecure("absolve_access_token");
+        // Only clear refresh token on native (web uses cookie which is cleared by server)
+        try {
+          const { Capacitor } = await import("@capacitor/core");
+          if (Capacitor.isNativePlatform()) {
+            await removeSecure("absolve_refresh_token");
+          }
+        } catch {
+          // Ignore
+        }
+        // Clear Preferences on native
+        try {
+          const { Capacitor } = await import("@capacitor/core");
+          if (Capacitor.isNativePlatform()) {
+            await Preferences.remove({ key: "absolve_username" });
+            await Preferences.remove({ key: "absolve_server_url" });
+          }
+        } catch (error) {
+          console.warn("[session] Failed to clear Preferences:", error);
+        }
+      },
     }),
     {
       name: "absolve-session",
+      // Only persist non-sensitive data to localStorage
+      partialize: (state) => ({
+        username: state.username,
+        serverUrl: state.serverUrl,
+        userId: state.userId,
+        // Don't persist tokens - they go to secure storage
+        token: null,
+        refreshToken: null,
+      }),
     },
   ),
 );
+
+// Helper function to log token expiry
+function logTokenExpiry(tokenType: "access_token" | "refresh_token", token: string) {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return;
+    
+    const payload = JSON.parse(atob(parts[1]));
+    const exp = payload.exp;
+    if (!exp) return;
+    
+    const expiryDate = new Date(exp * 1000);
+    const now = new Date();
+    const timeUntilExpiry = expiryDate.getTime() - now.getTime();
+    const minutesUntilExpiry = Math.floor(timeUntilExpiry / 1000 / 60);
+    const hoursUntilExpiry = Math.floor(minutesUntilExpiry / 60);
+    const daysUntilExpiry = Math.floor(hoursUntilExpiry / 24);
+    
+    let timeString: string;
+    if (daysUntilExpiry > 0) {
+      timeString = `${daysUntilExpiry} day${daysUntilExpiry !== 1 ? "s" : ""}`;
+    } else if (hoursUntilExpiry > 0) {
+      timeString = `${hoursUntilExpiry} hour${hoursUntilExpiry !== 1 ? "s" : ""}`;
+    } else if (minutesUntilExpiry > 0) {
+      timeString = `${minutesUntilExpiry} minute${minutesUntilExpiry !== 1 ? "s" : ""}`;
+    } else {
+      timeString = "EXPIRED";
+    }
+    
+    console.log(`[token] ${tokenType} expires: ${expiryDate.toLocaleString()} (${timeString} from now)`);
+  } catch {
+    // Silently fail if token parsing fails
+  }
+}
 
 // Hook to track when Zustand has rehydrated from localStorage
 export const useHasHydrated = () => {
   const [hydrated, setHydrated] = useState(useSession.persist.hasHydrated());
 
   useEffect(() => {
-    const unsub = useSession.persist.onFinishHydration(() => setHydrated(true));
+    const unsub = useSession.persist.onFinishHydration(async () => {
+      setHydrated(true);
+      
+      // Load username/serverUrl from Capacitor Preferences on native
+      try {
+        const { Capacitor } = await import("@capacitor/core");
+        if (Capacitor.isNativePlatform()) {
+          const usernameResult = await Preferences.get({ key: "absolve_username" });
+          const serverUrlResult = await Preferences.get({ key: "absolve_server_url" });
+          
+          if (usernameResult.value || serverUrlResult.value) {
+            useSession.setState({
+              username: usernameResult.value || null,
+              serverUrl: serverUrlResult.value || null,
+            });
+          }
+        }
+      } catch (error) {
+        console.warn("[session] Failed to load from Preferences:", error);
+      }
+      
+      // Load tokens from secure storage after hydration
+      const token = await getSecure("absolve_access_token");
+      if (token) {
+        // Only load refresh token on native (web uses HTTP-only cookie)
+        let refreshToken = null;
+        try {
+          const { Capacitor } = await import("@capacitor/core");
+          if (Capacitor.isNativePlatform()) {
+            refreshToken = await getSecure("absolve_refresh_token");
+          }
+        } catch {
+          // Ignore
+        }
+        
+        useSession.getState().setSession({
+          token: token,
+          refreshToken: refreshToken,
+        });
+      }
+    });
     return unsub;
   }, []);
 
@@ -109,19 +329,45 @@ export const useAuthModal = create<AuthModalStore>((set) => ({
 
 export const useToken = () => useSession((state) => state.token);
 export const useUsername = () => useSession((state) => state.username);
-export const useIsAuthenticated = () => useSession((state) => !!state.token);
+export const useIsAuthenticated = () => {
+  const token = useSession((state) => state.token);
+  return !!token;
+};
 
 // ============================================================================
 // Auth Utilities
 // ============================================================================
 
 /** Check if authenticated */
-export const checkAuth = (): boolean => {
-  return !!useSession.getState().token;
+export const checkAuth = async (): Promise<boolean> => {
+  const token = await getToken();
+  return !!token;
 };
 
-/** Get the auth token */
-export const getToken = (): string | null => {
+/** Get the auth token (from secure storage) */
+export const getToken = async (): Promise<string | null> => {
+  // Try secure storage first
+  const secureToken = await getSecure("absolve_access_token");
+  if (secureToken) {
+    // Sync to store for reactive updates
+    const currentToken = useSession.getState().token;
+    if (currentToken !== secureToken) {
+      useSession.setState({ token: secureToken });
+      // Log expiry when token is loaded
+      logTokenExpiry("access_token", secureToken);
+    }
+    return secureToken;
+  }
+  // Fallback to store (for backwards compatibility during migration)
+  const fallbackToken = useSession.getState().token;
+  if (fallbackToken) {
+    logTokenExpiry("access_token", fallbackToken);
+  }
+  return fallbackToken;
+};
+
+/** Get token synchronously (for backwards compatibility) */
+export const getTokenSync = (): string | null => {
   return useSession.getState().token;
 };
 
@@ -138,17 +384,43 @@ const getPersistedSession = (): SessionState | null => {
   }
 };
 
-/** Get persisted username (store first, fallback to localStorage) */
-export const getUsername = (): string | null => {
+/** Get persisted username (store first, fallback to Preferences/localStorage) */
+export const getUsername = async (): Promise<string | null> => {
   const fromStore = useSession.getState().username;
   if (fromStore) return fromStore;
+  
+  // Try Capacitor Preferences on native
+  try {
+    const { Capacitor } = await import("@capacitor/core");
+    if (Capacitor.isNativePlatform()) {
+      const result = await Preferences.get({ key: "absolve_username" });
+      if (result.value) return result.value;
+    }
+  } catch (error) {
+    console.warn("[session] Failed to get username from Preferences:", error);
+  }
+  
+  // Fallback to localStorage
   return getPersistedSession()?.username ?? null;
 };
 
-/** Get persisted serverUrl (store first, fallback to localStorage) */
-export const getServerUrl = (): string | null => {
+/** Get persisted serverUrl (store first, fallback to Preferences/localStorage) */
+export const getServerUrl = async (): Promise<string | null> => {
   const fromStore = useSession.getState().serverUrl;
   if (fromStore) return fromStore;
+  
+  // Try Capacitor Preferences on native
+  try {
+    const { Capacitor } = await import("@capacitor/core");
+    if (Capacitor.isNativePlatform()) {
+      const result = await Preferences.get({ key: "absolve_server_url" });
+      if (result.value) return result.value;
+    }
+  } catch (error) {
+    console.warn("[session] Failed to get serverUrl from Preferences:", error);
+  }
+  
+  // Fallback to localStorage
   return getPersistedSession()?.serverUrl ?? null;
 };
 
@@ -170,6 +442,7 @@ export const clearAuth = () => {
 export const authStatus = {
   isAuthenticated: checkAuth,
   getToken,
+  getTokenSync,
   clearAuth,
   getUser: getUsername,
   getUserId: () => useSession.getState().userId,
