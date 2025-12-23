@@ -9,9 +9,11 @@ import {
   ColorSchemeScript,
   MantineProvider,
   Group,
+  ActionIcon,
   Stack,
   Title,
   useMantineColorScheme,
+  Tooltip,
 } from "@mantine/core";
 import { ModalsProvider } from "@mantine/modals";
 import { useDisclosure } from "@mantine/hooks";
@@ -37,6 +39,7 @@ import { PullToRefresh } from "../components/PullToRefresh";
 import { TabCache } from "../components/TabCache";
 import { usePageContext } from "vike-react/usePageContext";
 import { usePlayerPreferences } from "../utils/preferences";
+import { Icon } from "@iconify/react";
 
 // Query keys for Layout-specific queries
 const queryKeys = {
@@ -222,15 +225,14 @@ function HeaderTitle() {
   const currentPageName = getPageName();
 
   return (
-    <a href="/">
+    <Tooltip label={currentPageName}>
       <Title
         order={3}
         className="overflow-hidden text-ellipsis whitespace-nowrap max-w-full line-clamp-1"
       >
         {currentPageName}
       </Title>
-      {/* <Image h={50} fit="contain" src={logoUrl} />{" "} */}
-    </a>
+    </Tooltip>
   );
 }
 
@@ -409,10 +411,20 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [opened] = useDisclosure();
   const { showBorders, showCards, fontFamily, fontSize } =
     usePlayerPreferences();
+  const { urlPathname } = usePageContext();
+  const isBookPage = urlPathname.startsWith("/book/");
   const mainRef = useRef<HTMLElement | null>(null);
   const lastScrollY = useRef(0);
   const headerScrollOffset = useRef(0);
   const footerScrollOffset = useRef(0);
+  const handleBack = useCallback(() => {
+    if (typeof window === "undefined") return;
+    if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      window.location.href = "/";
+    }
+  }, []);
 
   // Sync showBorders preference to root element for CSS (updates when preference changes)
   useEffect(() => {
@@ -604,8 +616,19 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             footer={{ height: 50, offset: false }}
             padding="md"
           >
-            <AppShell.Header className="bg-toolbar">
-              <Group h="50px" px="md">
+            <AppShell.Header className="bg-toolbar content-center">
+              <Group wrap="nowrap" my="auto" gap="sm" px="sm">
+                {isBookPage && (
+                  <ActionIcon
+                    variant="transparent"
+                    color="gray"
+                    size="lg"
+                    aria-label="Go back"
+                    onClick={handleBack}
+                  >
+                    <Icon icon="heroicons:arrow-left" width={20} height={20} />
+                  </ActionIcon>
+                )}
                 <HeaderTitle />
               </Group>
             </AppShell.Header>
