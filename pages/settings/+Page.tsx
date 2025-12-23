@@ -29,7 +29,13 @@ import {
 } from "../../utils/preferences";
 import ThemeChanger from "../../components/theme-changer/ThemeChanger";
 
-function VisualSettings() {
+export default function SettingsPage() {
+  const { token, username, serverUrl, reset } = useSession();
+  const { openLogin } = useAuthModal();
+  const queryClient = useQueryClient();
+
+  const isAuthenticated = !!token;
+
   const {
     miniSkipBackward,
     miniSkipForward,
@@ -54,271 +60,6 @@ function VisualSettings() {
   const [showMiniBackwardModal, setShowMiniBackwardModal] = useState(false);
   const [showMiniForwardModal, setShowMiniForwardModal] = useState(false);
   const [showFontSizeModal, setShowFontSizeModal] = useState(false);
-
-  return (
-    <Stack gap="md">
-      <Group gap="sm" mb="0" c="dimmed" mt="md">
-        <Icon icon="heroicons:swatch" width={20} />
-        <Text size="md" fw={500}>
-          {"Theme"}
-        </Text>
-      </Group>
-      <SettingsListItem label="Color scheme" rightSection={<ThemeChanger />} />
-
-      <SettingsListItem
-        label="Font"
-        rightSection={
-          <Select
-            variant="filled"
-            size="sm"
-            maw={150}
-            h={22}
-            value={fontFamily}
-            styles={{
-              input: {
-                height: "30px",
-                minHeight: "unset !important",
-              },
-            }}
-            onChange={(value) => setFontFamily(value as FontType)}
-            data={[
-              { value: "system", label: "System" },
-              { value: "hyperlegible", label: "Hyperlegible" },
-              { value: "source-sans", label: "Source Sans" },
-            ]}
-          />
-        }
-      />
-
-      <SettingsListItem
-        label="Font size"
-        value={`${fontSize}px`}
-        onClick={() => setShowFontSizeModal(true)}
-      />
-
-      {/* <Switch
-				withThumbIndicator={false}
-				label="Enable e-ink mode"
-				description="Enable high contrast colors for the app"
-				checked={einkMode}
-				onChange={(e) => setEinkMode(e.currentTarget.checked)}
-				labelPosition="left"
-				size="md"
-				styles={{ body: { justifyContent: "space-between" } }}
-			/> */}
-
-      <Switch
-        withThumbIndicator={false}
-        label="Show borders"
-        checked={showBorders}
-        onChange={(e) => setShowBorders(e.currentTarget.checked)}
-        labelPosition="left"
-        size="md"
-        styles={{ body: { justifyContent: "space-between" } }}
-      />
-
-      <Switch
-        withThumbIndicator={false}
-        label="Show cards"
-        checked={showCards}
-        onChange={(e) => setShowCards(e.currentTarget.checked)}
-        labelPosition="left"
-        size="md"
-        styles={{ body: { justifyContent: "space-between" } }}
-      />
-
-      <Switch
-        withThumbIndicator={false}
-        label="Show tab bar text"
-        checked={showTabBarText}
-        onChange={(e) => setShowTabBarText(e.currentTarget.checked)}
-        labelPosition="left"
-        size="md"
-        styles={{ body: { justifyContent: "space-between" } }}
-      />
-
-      {/* Mini Player Skip Times */}
-      <Group gap="sm" c="dimmed" mb="0" mt="md">
-        <Icon icon="heroicons:play" width={20} />
-        <Text size="md" fw={500}>
-          {"Mini player"}
-        </Text>
-      </Group>
-
-      <SettingsListItem
-        label="Skip backward"
-        value={formatSkipValue(miniSkipBackward)}
-        onClick={() => setShowMiniBackwardModal(true)}
-      />
-
-      <SettingsListItem
-        label="Skip forward"
-        value={formatSkipValue(miniSkipForward)}
-        onClick={() => setShowMiniForwardModal(true)}
-      />
-
-      <Group gap="sm" c="dimmed" mb="0" mt="md">
-        <Icon icon="heroicons:square-2-stack" width={20} />
-        <Text size="md" fw={500}>
-          {"Browsing"}
-        </Text>
-      </Group>
-
-      <Switch
-        withThumbIndicator={false}
-        label="Show title"
-        checked={showTitle}
-        size="md"
-        onChange={(e) => setShowTitle(e.currentTarget.checked)}
-        labelPosition="left"
-        styles={{ body: { justifyContent: "space-between" } }}
-      />
-
-      <Switch
-        withThumbIndicator={false}
-        label="Show author"
-        checked={showAuthor}
-        size="md"
-        onChange={(e) => setShowAuthor(e.currentTarget.checked)}
-        labelPosition="left"
-        styles={{ body: { justifyContent: "space-between" } }}
-      />
-
-      {/* Mini Skip Backward Modal */}
-      <Modal
-        opened={showMiniBackwardModal}
-        onClose={() => setShowMiniBackwardModal(false)}
-        title="Mini Player - Skip Backward"
-        centered
-        size="md"
-      >
-        <Stack gap="xs">
-          <Button
-            variant={miniSkipBackward === null ? "filled" : "subtle"}
-            onClick={() => {
-              setMiniSkipBackward(null);
-              setShowMiniBackwardModal(false);
-            }}
-            fullWidth
-            justify="start"
-          >
-            None
-          </Button>
-          {SKIP_VALUES.map((value) => (
-            <Button
-              key={value}
-              variant={miniSkipBackward === value ? "filled" : "subtle"}
-              onClick={() => {
-                setMiniSkipBackward(value);
-                setShowMiniBackwardModal(false);
-              }}
-              fullWidth
-              justify="start"
-            >
-              {value} seconds
-            </Button>
-          ))}
-        </Stack>
-      </Modal>
-
-      {/* Mini Skip Forward Modal */}
-      <Modal
-        opened={showMiniForwardModal}
-        onClose={() => setShowMiniForwardModal(false)}
-        title="Mini Player - Skip Forward"
-        centered
-        size="md"
-      >
-        <Stack gap="xs">
-          <Button
-            variant={miniSkipForward === null ? "filled" : "subtle"}
-            onClick={() => {
-              setMiniSkipForward(null);
-              setShowMiniForwardModal(false);
-            }}
-            fullWidth
-            justify="start"
-          >
-            None
-          </Button>
-          {SKIP_VALUES.map((value) => (
-            <Button
-              key={value}
-              variant={miniSkipForward === value ? "filled" : "subtle"}
-              onClick={() => {
-                setMiniSkipForward(value);
-                setShowMiniForwardModal(false);
-              }}
-              fullWidth
-              justify="start"
-            >
-              {value} seconds
-            </Button>
-          ))}
-        </Stack>
-      </Modal>
-
-      {/* Font Size Modal */}
-      <Modal
-        opened={showFontSizeModal}
-        onClose={() => setShowFontSizeModal(false)}
-        title="Font Size"
-        centered
-        size="md"
-      >
-        <Stack gap="md" p="md">
-          <Group justify="center" align="center" gap="xs" py="md">
-            <ActionIcon
-              variant="outline"
-              size="md"
-              className="flex-1 overflow-visible"
-              onClick={() => {
-                const newSize = Math.max(12, fontSize - 1);
-                setFontSize(newSize);
-              }}
-            >
-              <Icon icon="lucide:minus" width={16} />
-            </ActionIcon>
-            <Text
-              size="sm"
-              fw={600}
-              ta="center"
-              className="flex-1 overflow-visible"
-            >
-              {fontSize}px
-            </Text>
-            <ActionIcon
-              variant="outline"
-              size="md"
-              className="flex-1"
-              onClick={() => {
-                const newSize = Math.min(24, fontSize + 1);
-                setFontSize(newSize);
-              }}
-            >
-              <Icon icon="lucide:plus" width={16} />
-            </ActionIcon>
-          </Group>
-          <Button
-            variant="subtle"
-            fullWidth
-            onClick={() => setFontSize(16)}
-            disabled={fontSize === 16}
-          >
-            Reset to default (16px)
-          </Button>
-        </Stack>
-      </Modal>
-    </Stack>
-  );
-}
-
-export default function SettingsPage() {
-  const { token, username, serverUrl, reset } = useSession();
-  const { openLogin } = useAuthModal();
-  const queryClient = useQueryClient();
-
-  const isAuthenticated = !!token;
 
   // Clear stale ping result when logged out so UI doesn't show "online"
   useEffect(() => {
@@ -451,9 +192,258 @@ export default function SettingsPage() {
 
         {/* Player Settings Section */}
         <Card withBorder padding="lg" className="bg-card">
-          {/* <Divider mb="md" /> */}
-          <VisualSettings />
+          <Stack gap="md">
+            <Group gap="sm" my="0" c="dimmed">
+              <Icon icon="heroicons:swatch" width={20} />
+              <Text size="md" fw={500}>
+                {"Theme"}
+              </Text>
+            </Group>
+            <SettingsListItem
+              label="Color scheme"
+              rightSection={<ThemeChanger />}
+            />
+
+            <SettingsListItem
+              label="Font"
+              rightSection={
+                <Select
+                  variant="filled"
+                  size="sm"
+                  maw={150}
+                  h={22}
+                  value={fontFamily}
+                  styles={{
+                    input: {
+                      height: "30px",
+                      minHeight: "unset !important",
+                    },
+                  }}
+                  onChange={(value) => setFontFamily(value as FontType)}
+                  data={[
+                    { value: "system", label: "System" },
+                    { value: "hyperlegible", label: "Hyperlegible" },
+                    { value: "source-sans", label: "Source Sans" },
+                  ]}
+                />
+              }
+            />
+
+            <SettingsListItem
+              label="Font size"
+              value={`${fontSize}px`}
+              onClick={() => setShowFontSizeModal(true)}
+            />
+
+            <Switch
+              withThumbIndicator={false}
+              label="Show borders"
+              checked={showBorders}
+              onChange={(e) => setShowBorders(e.currentTarget.checked)}
+              labelPosition="left"
+              size="md"
+              styles={{ body: { justifyContent: "space-between" } }}
+            />
+
+            <Switch
+              withThumbIndicator={false}
+              label="Show cards"
+              checked={showCards}
+              onChange={(e) => setShowCards(e.currentTarget.checked)}
+              labelPosition="left"
+              size="md"
+              styles={{ body: { justifyContent: "space-between" } }}
+            />
+
+            <Switch
+              withThumbIndicator={false}
+              label="Show tab bar text"
+              checked={showTabBarText}
+              onChange={(e) => setShowTabBarText(e.currentTarget.checked)}
+              labelPosition="left"
+              size="md"
+              styles={{ body: { justifyContent: "space-between" } }}
+            />
+          </Stack>
         </Card>
+
+        <Card withBorder padding="lg" className="bg-card">
+          <Stack gap="md">
+            <Group gap="sm" c="dimmed" my="0">
+              <Icon icon="heroicons:play" width={20} />
+              <Text size="md" fw={500}>
+                {"Mini player"}
+              </Text>
+            </Group>
+
+            <SettingsListItem
+              label="Skip backward"
+              value={formatSkipValue(miniSkipBackward)}
+              onClick={() => setShowMiniBackwardModal(true)}
+            />
+
+            <SettingsListItem
+              label="Skip forward"
+              value={formatSkipValue(miniSkipForward)}
+              onClick={() => setShowMiniForwardModal(true)}
+            />
+          </Stack>
+        </Card>
+        <Card withBorder padding="lg" className="bg-card">
+          <Stack gap="md">
+            <Group gap="sm" c="dimmed" my="0">
+              <Icon icon="heroicons:square-2-stack" width={20} />
+              <Text size="md" fw={500}>
+                {"Browsing"}
+              </Text>
+            </Group>
+
+            <Switch
+              withThumbIndicator={false}
+              label="Show title"
+              checked={showTitle}
+              size="md"
+              onChange={(e) => setShowTitle(e.currentTarget.checked)}
+              labelPosition="left"
+              styles={{ body: { justifyContent: "space-between" } }}
+            />
+
+            <Switch
+              withThumbIndicator={false}
+              label="Show author"
+              checked={showAuthor}
+              size="md"
+              onChange={(e) => setShowAuthor(e.currentTarget.checked)}
+              labelPosition="left"
+              styles={{ body: { justifyContent: "space-between" } }}
+            />
+          </Stack>
+        </Card>
+        {/* Mini Skip Backward Modal */}
+        <Modal
+          opened={showMiniBackwardModal}
+          onClose={() => setShowMiniBackwardModal(false)}
+          title="Mini Player - Skip Backward"
+          centered
+          size="md"
+        >
+          <Stack gap="xs">
+            <Button
+              variant={miniSkipBackward === null ? "filled" : "subtle"}
+              onClick={() => {
+                setMiniSkipBackward(null);
+                setShowMiniBackwardModal(false);
+              }}
+              fullWidth
+              justify="start"
+            >
+              None
+            </Button>
+            {SKIP_VALUES.map((value) => (
+              <Button
+                key={value}
+                variant={miniSkipBackward === value ? "filled" : "subtle"}
+                onClick={() => {
+                  setMiniSkipBackward(value);
+                  setShowMiniBackwardModal(false);
+                }}
+                fullWidth
+                justify="start"
+              >
+                {value} seconds
+              </Button>
+            ))}
+          </Stack>
+        </Modal>
+
+        {/* Mini Skip Forward Modal */}
+        <Modal
+          opened={showMiniForwardModal}
+          onClose={() => setShowMiniForwardModal(false)}
+          title="Mini Player - Skip Forward"
+          centered
+          size="md"
+        >
+          <Stack gap="xs">
+            <Button
+              variant={miniSkipForward === null ? "filled" : "subtle"}
+              onClick={() => {
+                setMiniSkipForward(null);
+                setShowMiniForwardModal(false);
+              }}
+              fullWidth
+              justify="start"
+            >
+              None
+            </Button>
+            {SKIP_VALUES.map((value) => (
+              <Button
+                key={value}
+                variant={miniSkipForward === value ? "filled" : "subtle"}
+                onClick={() => {
+                  setMiniSkipForward(value);
+                  setShowMiniForwardModal(false);
+                }}
+                fullWidth
+                justify="start"
+              >
+                {value} seconds
+              </Button>
+            ))}
+          </Stack>
+        </Modal>
+
+        {/* Font Size Modal */}
+        <Modal
+          opened={showFontSizeModal}
+          onClose={() => setShowFontSizeModal(false)}
+          title="Font Size"
+          centered
+          size="md"
+        >
+          <Stack gap="md" p="md">
+            <Group justify="center" align="center" gap="xs" py="md">
+              <ActionIcon
+                variant="outline"
+                size="md"
+                className="flex-1 overflow-visible"
+                onClick={() => {
+                  const newSize = Math.max(12, fontSize - 1);
+                  setFontSize(newSize);
+                }}
+              >
+                <Icon icon="lucide:minus" width={16} />
+              </ActionIcon>
+              <Text
+                size="sm"
+                fw={600}
+                ta="center"
+                className="flex-1 overflow-visible"
+              >
+                {fontSize}px
+              </Text>
+              <ActionIcon
+                variant="outline"
+                size="md"
+                className="flex-1"
+                onClick={() => {
+                  const newSize = Math.min(24, fontSize + 1);
+                  setFontSize(newSize);
+                }}
+              >
+                <Icon icon="lucide:plus" width={16} />
+              </ActionIcon>
+            </Group>
+            <Button
+              variant="subtle"
+              fullWidth
+              onClick={() => setFontSize(16)}
+              disabled={fontSize === 16}
+            >
+              Reset to default (16px)
+            </Button>
+          </Stack>
+        </Modal>
 
         {/* About Section */}
         <Card withBorder padding="lg" className="bg-card">
