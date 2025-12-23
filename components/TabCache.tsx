@@ -27,15 +27,7 @@ const CachedView = memo(
         ref={containerRef}
         data-cache-id={cacheId}
         style={{
-          position: isActive ? "relative" : "absolute",
-          top: 0,
-          left: 0,
-          width: "100%",
-          height: "100%",
-          display: isActive ? "block" : "none",
           visibility: isActive ? "visible" : "hidden",
-          pointerEvents: isActive ? "auto" : "none",
-          contain: "layout style paint",
         }}
         aria-hidden={!isActive}
       >
@@ -98,7 +90,7 @@ export function TabCache({ children }: TabCacheProps) {
   }
 
   return (
-    <div style={{ position: "relative", width: "100%", height: "100%" }}>
+    <>
       {routesToRender.map((route) => {
         const isActive = route === currentRoute;
         // For active route, always use current children (latest from Vike)
@@ -115,6 +107,6 @@ export function TabCache({ children }: TabCacheProps) {
           </CachedView>
         );
       })}
-    </div>
+    </>
   );
 }
