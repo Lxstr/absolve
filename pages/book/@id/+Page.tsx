@@ -357,7 +357,33 @@ export default function Page() {
       queryClient.invalidateQueries({
         queryKey: queryKeys.book(bookId),
       });
-      queryClient.invalidateQueries({ queryKey: ["absplayer"] });
+      // Invalidate books queries (progress-based lists like "Continue listening")
+      queryClient.invalidateQueries({ queryKey: ["absplayer", "books"] });
+      // Invalidate specific personalized shelves that depend on progress
+      const { username } = useSession.getState();
+      const shelvesToInvalidate = [
+        "recent-series", // Continue series
+        "listen-again", // Play again / Listen again
+      ];
+      // Invalidate each shelf (matching any libraryId)
+      queryClient.invalidateQueries({
+        queryKey: ["absplayer", "personalized", username],
+        predicate: (query) => {
+          const key = query.queryKey;
+          // Query key structure: ["absplayer", "personalized", username, libraryId, shelfId, pageSize]
+          if (
+            Array.isArray(key) &&
+            key.length >= 5 &&
+            key[0] === "absplayer" &&
+            key[1] === "personalized" &&
+            key[2] === username
+          ) {
+            const shelfId = key[4]; // shelfId is at index 4
+            return shelvesToInvalidate.includes(shelfId);
+          }
+          return false;
+        },
+      });
 
       showNotification({
         title: "Progress reset",
@@ -415,7 +441,33 @@ export default function Page() {
       queryClient.invalidateQueries({
         queryKey: queryKeys.book(bookId),
       });
-      queryClient.invalidateQueries({ queryKey: ["absplayer"] });
+      // Invalidate books queries (progress-based lists like "Continue listening")
+      queryClient.invalidateQueries({ queryKey: ["absplayer", "books"] });
+      // Invalidate specific personalized shelves that depend on progress
+      const { username } = useSession.getState();
+      const shelvesToInvalidate = [
+        "recent-series", // Continue series
+        "listen-again", // Play again / Listen again
+      ];
+      // Invalidate each shelf (matching any libraryId)
+      queryClient.invalidateQueries({
+        queryKey: ["absplayer", "personalized", username],
+        predicate: (query) => {
+          const key = query.queryKey;
+          // Query key structure: ["absplayer", "personalized", username, libraryId, shelfId, pageSize]
+          if (
+            Array.isArray(key) &&
+            key.length >= 5 &&
+            key[0] === "absplayer" &&
+            key[1] === "personalized" &&
+            key[2] === username
+          ) {
+            const shelfId = key[4]; // shelfId is at index 4
+            return shelvesToInvalidate.includes(shelfId);
+          }
+          return false;
+        },
+      });
 
       showNotification({
         title: "Marked as finished",
