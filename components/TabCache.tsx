@@ -27,7 +27,8 @@ const CachedView = memo(
         ref={containerRef}
         data-cache-id={cacheId}
         style={{
-          visibility: isActive ? "visible" : "hidden",
+          // Hide inactive routes from layout while keeping them mounted
+          display: isActive ? "block" : "none",
         }}
         aria-hidden={!isActive}
       >

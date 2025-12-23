@@ -495,20 +495,38 @@ export default function HorizontalBookScroll({
   });
 
   // Flatten all pages into a single array (or use personalized list)
+  const normalizeError = (err: unknown) => {
+    if (!err) return null;
+    const status =
+      typeof err === "object" && err && "status" in err
+        ? (err as { status?: number }).status
+        : undefined;
+    const message =
+      err instanceof Error
+        ? err.message
+        : typeof err === "string"
+          ? err
+          : String(err);
+
+    // Treat 304/etag not-modified responses as non-errors
+    if (
+      status === 304 ||
+      message === "304_NOT_MODIFIED" ||
+      message === "ERROR_304" ||
+      message.includes("304")
+    ) {
+      return null;
+    }
+
+    return message;
+  };
+
   const books = isPersonalized
     ? personalizedBooks
     : (data?.pages.flatMap((page) => page.books) ?? []);
   const error = isPersonalized
-    ? personalizedError instanceof Error
-      ? personalizedError.message
-      : personalizedError
-        ? String(personalizedError)
-        : null
-    : booksError instanceof Error
-      ? booksError.message
-      : booksError
-        ? String(booksError)
-        : null;
+    ? normalizeError(personalizedError)
+    : normalizeError(booksError);
   const loading = isPersonalized ? isPersonalizedLoading : isLoading;
 
   // Show error notification once when error changes (deduplicated across all instances)

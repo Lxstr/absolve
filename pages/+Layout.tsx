@@ -91,8 +91,15 @@ const queryClient = new QueryClient({
             (error as Error & { status?: number }).status === 304);
 
         // Also check error message for 304_NOT_MODIFIED pattern (used in HorizontalBookScroll)
+        const errorMessageText =
+          (error instanceof Error && error.message) ||
+          (typeof error === "string" ? error : "");
+
+        // Consider any message containing "304" to be a not-modified signal
         const is304Message =
-          error instanceof Error && error.message === "304_NOT_MODIFIED";
+          errorMessageText.includes("304") ||
+          error === "304_NOT_MODIFIED" ||
+          error === "ERROR_304";
 
         if (has304Status || is304Message) {
           return; // 304 is not an error - it means data hasn't changed, use cached version
@@ -623,7 +630,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     ))}
                   </Stack>
                 </AppShell.Navbar>
-                <AppShell.Main ref={mainRef} className="w-full dark:bg-black!">
+                <AppShell.Main
+                  ref={mainRef}
+                  className="w-full dark:bg-black! relative"
+                >
                   <TabCache>{children}</TabCache>
                 </AppShell.Main>
                 <Notifications position="top-right" />
