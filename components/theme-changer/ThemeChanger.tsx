@@ -1,59 +1,15 @@
-import {
-  ActionIcon,
-  Center,
-  SegmentedControl,
-  useMantineColorScheme,
-} from "@mantine/core";
+import { Center, SegmentedControl, useMantineColorScheme } from "@mantine/core";
 import { useMounted } from "@mantine/hooks";
 import { Icon } from "@iconify/react";
+import classes from "./ThemeChanger.module.css";
+
 export default function ThemeChanger({
   showText = false,
-  className,
-  variant = "segmented",
 }: {
   showText?: boolean;
-  className?: string;
-  variant?: "segmented" | "icon";
 }) {
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   const mounted = useMounted();
-
-  const toggleColorScheme = () => {
-    const nextColorScheme = {
-      light: "dark",
-      dark: "auto",
-      auto: "light",
-    }[colorScheme] as "light" | "dark" | "auto";
-
-    setColorScheme(nextColorScheme);
-  };
-
-  if (variant === "icon") {
-    return mounted ? (
-      <ActionIcon
-        variant="transparent"
-        aria-label="Theme changer"
-        onClick={toggleColorScheme}
-        className={className}
-      >
-        {colorScheme === "dark" ? (
-          <Icon icon="ion:moon-sharp" height={26} />
-        ) : colorScheme === "light" ? (
-          <Icon icon="ph:sun-fill" height={26} />
-        ) : (
-          <Icon icon="gg:dark-mode" height={26} />
-        )}
-      </ActionIcon>
-    ) : (
-      <ActionIcon
-        variant="transparent"
-        aria-label="Theme changer"
-        className={className}
-      >
-        <Icon icon="gg:dark-mode" height={26} />
-      </ActionIcon>
-    );
-  }
 
   const data = [
     {
@@ -96,8 +52,14 @@ export default function ThemeChanger({
       <SegmentedControl
         value="auto"
         disabled
+        size="sm"
+        w={150}
         data={data}
-        className={className}
+        // className={className}
+        classNames={{
+          label: classes.label,
+          innerLabel: classes.innerLabel,
+        }}
       />
     );
   }
@@ -107,8 +69,13 @@ export default function ThemeChanger({
       value={colorScheme}
       onChange={(value) => setColorScheme(value as "light" | "dark" | "auto")}
       data={data}
-      size="md"
-      className={className}
+      size="sm"
+      w={150}
+      // className={className}
+      classNames={{
+        label: classes.label,
+        innerLabel: classes.innerLabel,
+      }}
     />
   );
 }

@@ -27,7 +27,7 @@ import {
   type FontType,
   formatSkipValue,
 } from "../../utils/preferences";
-import ThemeChanger from "../../components/ThemeChanger";
+import ThemeChanger from "../../components/theme-changer/ThemeChanger";
 
 function VisualSettings() {
   const {
@@ -57,9 +57,12 @@ function VisualSettings() {
 
   return (
     <Stack gap="md">
-      <Text size="md" fw={500} c="dimmed" mt="0">
-        Theme
-      </Text>
+      <Group gap="sm" mb="0" c="dimmed" mt="md">
+        <Icon icon="heroicons:swatch" width={20} />
+        <Text size="md" fw={500}>
+          {"Theme"}
+        </Text>
+      </Group>
       <SettingsListItem label="Color scheme" rightSection={<ThemeChanger />} />
 
       <SettingsListItem
@@ -67,14 +70,22 @@ function VisualSettings() {
         rightSection={
           <Select
             variant="filled"
+            size="sm"
+            maw={150}
+            h={22}
             value={fontFamily}
+            styles={{
+              input: {
+                height: "30px",
+                minHeight: "unset !important",
+              },
+            }}
             onChange={(value) => setFontFamily(value as FontType)}
             data={[
               { value: "system", label: "System" },
               { value: "hyperlegible", label: "Hyperlegible" },
               { value: "source-sans", label: "Source Sans" },
             ]}
-            w={200}
           />
         }
       />
@@ -127,9 +138,12 @@ function VisualSettings() {
       />
 
       {/* Mini Player Skip Times */}
-      <Text size="md" fw={500} c="dimmed" mt="md">
-        Mini Player
-      </Text>
+      <Group gap="sm" c="dimmed" mb="0" mt="md">
+        <Icon icon="heroicons:play" width={20} />
+        <Text size="md" fw={500}>
+          {"Mini player"}
+        </Text>
+      </Group>
 
       <SettingsListItem
         label="Skip backward"
@@ -143,9 +157,12 @@ function VisualSettings() {
         onClick={() => setShowMiniForwardModal(true)}
       />
 
-      <Text size="md" fw={500} c="dimmed" mt="md">
-        Browsing
-      </Text>
+      <Group gap="sm" c="dimmed" mb="0" mt="md">
+        <Icon icon="heroicons:square-2-stack" width={20} />
+        <Text size="md" fw={500}>
+          {"Browsing"}
+        </Text>
+      </Group>
 
       <Switch
         withThumbIndicator={false}
@@ -341,11 +358,11 @@ export default function SettingsPage() {
       <Stack gap="lg">
         {/* Server Authentication Section */}
         <Card withBorder padding="lg" className="bg-card">
-          <Group justify="space-between" mb="md">
+          <Group gap="sm" c="dimmed" mb="md" mt="md" justify="space-between">
             <Group gap="sm">
-              <Icon icon="lucide:server" width={20} />
-              <Text fw={600} size="lg">
-                Server Connection
+              <Icon icon="heroicons:server-stack" width={20} />
+              <Text size="md" fw={500}>
+                {"Server"}
               </Text>
             </Group>
             {isCheckingServer && isAuthenticated ? (
@@ -434,39 +451,26 @@ export default function SettingsPage() {
 
         {/* Player Settings Section */}
         <Card withBorder padding="lg" className="bg-card">
-          <Group gap="sm" mb="md">
-            <Icon icon="lucide:eye" width={20} />
-            <Text fw={600} size="lg">
-              Visual Settings
-            </Text>
-          </Group>
           {/* <Divider mb="md" /> */}
           <VisualSettings />
         </Card>
 
         {/* About Section */}
         <Card withBorder padding="lg" className="bg-card">
-          <Group gap="sm" mb="md">
-            <Icon icon="lucide:info" width={20} />
-            <Text fw={600} size="lg">
-              About
-            </Text>
-          </Group>
-
           {/* <Divider mb="md" /> */}
 
-          <Stack gap="xs">
+          <Stack gap="md">
+            <Group gap="sm" c="dimmed" mb="0" mt="0">
+              <Icon icon="heroicons:information-circle" width={20} />
+              <Text size="md" fw={500}>
+                {"About"}
+              </Text>
+            </Group>
             <Group gap="xs">
               <Text size="md" c="dimmed">
                 App Name:
               </Text>
               <Text size="md">Absolve</Text>
-            </Group>
-            <Group gap="xs">
-              <Text size="md" c="dimmed">
-                Description:
-              </Text>
-              <Text size="md">Audiobookshelf client</Text>
             </Group>
             <Group gap="xs">
               <Text size="md" c="dimmed">

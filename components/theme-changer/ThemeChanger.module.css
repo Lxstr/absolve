@@ -1,0 +1,8 @@
+.label {
+  justify-self: baseline !important;
+  width: -webkit-fill-available !important;
+}
+
+:global(.mantine-SegmentedControl-innerLabel svg) {
+  margin: auto !important;
+}

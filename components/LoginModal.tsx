@@ -1,294 +1,322 @@
 import { useState, useEffect } from "react";
 import {
-	Modal,
-	TextInput,
-	PasswordInput,
-	Button,
-	Stack,
-	Text,
-	Alert,
+  Modal,
+  TextInput,
+  PasswordInput,
+  Button,
+  Stack,
+  Text,
+  Alert,
 } from "@mantine/core";
 import { Icon } from "@iconify/react";
 import {
-	useAuthModal,
-	useSession,
-	getUsername,
-	getServerUrl,
+  useAuthModal,
+  useSession,
+  getUsername,
+  getServerUrl,
 } from "../utils/session";
 import { http } from "../utils/http";
 import { AbsDatabase } from "../plugins/capacitor/AbsDatabase";
+import { useMediaQuery } from "@mantine/hooks";
 
 interface LoginResponse {
-	user?: {
-		id?: string;
-		username?: string;
-		accessToken?: string;
-		token?: string;
-		refreshToken?: string;
-	};
-	serverVersion?: string;
-	version?: string;
+  user?: {
+    id?: string;
+    username?: string;
+    accessToken?: string;
+    token?: string;
+    refreshToken?: string;
+  };
+  serverVersion?: string;
+  version?: string;
 }
 
 export function LoginModal() {
-	const { isOpen, isLoading, error, mode, close, setLoading, setError } =
-		useAuthModal();
-	const { setSession } = useSession();
+  const { isOpen, isLoading, error, mode, close, setLoading, setError } =
+    useAuthModal();
+  const { setSession } = useSession();
 
-	const [username, setUsername] = useState(getUsername() || "");
-	const [password, setPassword] = useState("");
-	const [server, setServer] = useState(getServerUrl() || "");
+  const [username, setUsername] = useState(getUsername() || "");
+  const [password, setPassword] = useState("");
+  const [server, setServer] = useState(getServerUrl() || "");
 
-	// When modal opens or session updates (post-hydration), refresh the form fields
-	useEffect(() => {
-		if (!isOpen) return;
-		const fallbackUsername = getUsername() || "";
-		const fallbackServer = getServerUrl() || "";
-		if (fallbackUsername) setUsername(fallbackUsername);
-		if (fallbackServer) setServer(fallbackServer);
-		// Intentionally depends only on `isOpen` to avoid re-sync loops while editing fields
-	}, [isOpen]);
+  // When modal opens or session updates (post-hydration), refresh the form fields
+  useEffect(() => {
+    if (!isOpen) return;
+    const fallbackUsername = getUsername() || "";
+    const fallbackServer = getServerUrl() || "";
+    if (fallbackUsername) setUsername(fallbackUsername);
+    if (fallbackServer) setServer(fallbackServer);
+    // Intentionally depends only on `isOpen` to avoid re-sync loops while editing fields
+  }, [isOpen]);
 
-	const handleSubmit = async (e: React.FormEvent) => {
-		e.preventDefault();
+  // Persist username and server URL as user types (debounced to avoid too many writes)
+  useEffect(() => {
+    if (!username && !server) return;
 
-		if (!username || !password) {
-			setError("Please enter username and password");
-			return;
-		}
+    const timeoutId = setTimeout(() => {
+      // Save to session store which persists to localStorage
+      // Only update username/serverUrl, don't clear other session data
+      const currentSession = useSession.getState();
+      setSession({
+        ...currentSession,
+        username: username || currentSession.username,
+        serverUrl: server || currentSession.serverUrl,
+      });
+    }, 500); // Debounce: save 500ms after user stops typing
 
-		setLoading(true);
-		setError(null);
+    return () => clearTimeout(timeoutId);
+  }, [username, server, setSession]);
 
-		try {
-			// Use server URL if provided, otherwise use default API proxy
-			let serverUrl = server.trim();
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
 
-			// Add protocol if missing (default to https)
-			if (
-				serverUrl &&
-				!serverUrl.startsWith("http://") &&
-				!serverUrl.startsWith("https://")
-			) {
-				serverUrl = `https://${serverUrl}`;
-			}
+    if (!username || !password) {
+      setError("Please enter username and password");
+      return;
+    }
 
-			// Remove trailing slash
-			if (serverUrl.endsWith("/")) {
-				serverUrl = serverUrl.slice(0, -1);
-			}
+    setLoading(true);
+    setError(null);
 
-			// Check platform: native has no CORS, dev web uses proxy
-			const isNative =
-				typeof window !== "undefined" &&
-				"Capacitor" in window &&
-				(
-					window as { Capacitor?: { isNativePlatform?: () => boolean } }
-				).Capacitor?.isNativePlatform?.();
+    try {
+      // Use server URL if provided, otherwise use default API proxy
+      let serverUrl = server.trim();
 
-			const isDev = import.meta.env.DEV;
+      // Add protocol if missing (default to https)
+      if (
+        serverUrl &&
+        !serverUrl.startsWith("http://") &&
+        !serverUrl.startsWith("https://")
+      ) {
+        serverUrl = `https://${serverUrl}`;
+      }
 
-			// Native/Prod: direct server URL
-			// Dev web: proxy (to avoid CORS during development)
-			let loginUrl: string;
-			if (isNative || !isDev) {
-				if (!serverUrl) {
-					setError("Server URL is required");
-					setLoading(false);
-					return;
-				}
-				loginUrl = `${serverUrl}/login`;
-			} else {
-				// Dev mode with proxy
-				loginUrl = "/login";
-			}
+      // Remove trailing slash
+      if (serverUrl.endsWith("/")) {
+        serverUrl = serverUrl.slice(0, -1);
+      }
 
-			console.log("[login] Attempting login to:", loginUrl);
-			console.log("[login] With credentials:", {
-				username,
-				passwordLength: password.length,
-			});
+      // Check platform: native has no CORS, dev web uses proxy
+      const isNative =
+        typeof window !== "undefined" &&
+        "Capacitor" in window &&
+        (
+          window as { Capacitor?: { isNativePlatform?: () => boolean } }
+        ).Capacitor?.isNativePlatform?.();
 
-			let responseData: LoginResponse;
-			try {
-				const response = await http.post<LoginResponse>(
-					loginUrl,
-					{
-						username,
-						password,
-					},
-					{
-						headers: {
-							"x-return-tokens": "true",
-						},
-					},
-				);
-				responseData = response.data;
-			} catch (err) {
-				console.error("[login] Login request failed:", err);
-				// Try to extract error message from response
-				let errorMessage = "Login failed";
-				if (err instanceof Error) {
-					// Check if error message contains JSON response
-					const match = err.message.match(/\{.*\}/);
-					if (match) {
-						try {
-							const errorData = JSON.parse(match[0]);
-							errorMessage =
-								errorData.error || errorData.message || errorMessage;
-						} catch {
-							// If not JSON, use the error message as-is
-							errorMessage = err.message.includes("401")
-								? "Invalid username or password"
-								: err.message;
-						}
-					} else {
-						errorMessage = err.message.includes("401")
-							? "Invalid username or password"
-							: err.message;
-					}
-				}
-				setError(errorMessage);
-				setLoading(false);
-				return;
-			}
+      const isDev = import.meta.env.DEV;
 
-			console.log("[login] Response received:", responseData);
+      // Native/Prod: direct server URL
+      // Dev web: proxy (to avoid CORS during development)
+      let loginUrl: string;
+      if (isNative || !isDev) {
+        if (!serverUrl) {
+          setError("Server URL is required");
+          setLoading(false);
+          return;
+        }
+        loginUrl = `${serverUrl}/login`;
+      } else {
+        // Dev mode with proxy
+        loginUrl = "/login";
+      }
 
-			const token = responseData.user?.accessToken || responseData.user?.token;
-			const userId = responseData.user?.id;
-			const returnedUsername = responseData.user?.username;
-			const refreshToken = responseData.user?.refreshToken;
-			const serverVersion =
-				responseData.serverVersion || responseData.version || "";
+      console.log("[login] Attempting login to:", loginUrl);
+      console.log("[login] With credentials:", {
+        username,
+        passwordLength: password.length,
+      });
 
-			if (!token) {
-				setError("Login failed - no token received");
-				setLoading(false);
-				return;
-			}
+      let responseData: LoginResponse;
+      try {
+        const response = await http.post<LoginResponse>(
+          loginUrl,
+          {
+            username,
+            password,
+          },
+          {
+            headers: {
+              "x-return-tokens": "true",
+            },
+          },
+        );
+        responseData = response.data;
+      } catch (err) {
+        console.error("[login] Login request failed:", err);
+        // Try to extract error message from response
+        let errorMessage = "Login failed";
+        if (err instanceof Error) {
+          // Check if error message contains JSON response
+          const match = err.message.match(/\{.*\}/);
+          if (match) {
+            try {
+              const errorData = JSON.parse(match[0]);
+              errorMessage =
+                errorData.error || errorData.message || errorMessage;
+            } catch {
+              // If not JSON, use the error message as-is
+              errorMessage = err.message.includes("401")
+                ? "Invalid username or password"
+                : err.message;
+            }
+          } else {
+            errorMessage = err.message.includes("401")
+              ? "Invalid username or password"
+              : err.message;
+          }
+        }
+        setError(errorMessage);
+        setLoading(false);
+        return;
+      }
 
-			// Update session store (save normalized server URL)
-			setSession({
-				token,
-				refreshToken: refreshToken || null,
-				username: returnedUsername || username,
-				userId: userId || null,
-				serverUrl: serverUrl || null,
-			});
+      console.log("[login] Response received:", responseData);
 
-			// Save server connection config to native storage (for Android plugin)
-			try {
-				// Generate ID similar to Android: base64 URL-safe encoded "address@username"
-				// Android uses Base64.URL_SAFE | Base64.NO_WRAP
-				const idString = `${serverUrl}@${returnedUsername || username}`;
-				const configId = btoa(idString)
-					.replace(/\+/g, "-")
-					.replace(/\//g, "_")
-					.replace(/=/g, "");
+      const token = responseData.user?.accessToken || responseData.user?.token;
+      const userId = responseData.user?.id;
+      const returnedUsername = responseData.user?.username;
+      const refreshToken = responseData.user?.refreshToken;
+      const serverVersion =
+        responseData.serverVersion || responseData.version || "";
 
-				const serverConnectionConfig = {
-					id: configId,
-					index: 0, // Will be updated by native plugin if needed
-					name: `${serverUrl} (${returnedUsername || username})`,
-					userId: userId || "",
-					username: returnedUsername || username,
-					version: serverVersion,
-					token: token,
-					refreshToken: refreshToken || null,
-					address: serverUrl,
-					customHeaders: null,
-				};
+      if (!token) {
+        setError("Login failed - no token received");
+        setLoading(false);
+        return;
+      }
 
-				await AbsDatabase.setCurrentServerConnectionConfig(
-					serverConnectionConfig,
-				);
-				console.log("[login] Saved server connection config to native storage");
-			} catch (err) {
-				console.error("[login] Failed to save server connection config:", err);
-				// Don't fail login if this fails, but log it
-			}
+      // Update session store (save normalized server URL)
+      setSession({
+        token,
+        refreshToken: refreshToken || null,
+        username: returnedUsername || username,
+        userId: userId || null,
+        serverUrl: serverUrl || null,
+      });
 
-			// Clear form and close modal
-			setUsername("");
-			setPassword("");
-			close();
-		} catch (err) {
-			console.error("[login] Login failed:", err);
-			const message = err instanceof Error ? err.message : "Login failed";
-			setError(message);
-		}
-	};
+      // Save server connection config to native storage (for Android plugin)
+      try {
+        // Generate ID similar to Android: base64 URL-safe encoded "address@username"
+        // Android uses Base64.URL_SAFE | Base64.NO_WRAP
+        const idString = `${serverUrl}@${returnedUsername || username}`;
+        const configId = btoa(idString)
+          .replace(/\+/g, "-")
+          .replace(/\//g, "_")
+          .replace(/=/g, "");
 
-	const title =
-		mode === "reauth" ? "Session Expired" : "Login to Audiobookshelf";
+        const serverConnectionConfig = {
+          id: configId,
+          index: 0, // Will be updated by native plugin if needed
+          name: `${serverUrl} (${returnedUsername || username})`,
+          userId: userId || "",
+          username: returnedUsername || username,
+          version: serverVersion,
+          token: token,
+          refreshToken: refreshToken || null,
+          address: serverUrl,
+          customHeaders: null,
+        };
 
-	const description =
-		mode === "reauth"
-			? "Your session has expired. Please log in again."
-			: "Enter your Audiobookshelf server credentials.";
+        await AbsDatabase.setCurrentServerConnectionConfig(
+          serverConnectionConfig,
+        );
+        console.log("[login] Saved server connection config to native storage");
+      } catch (err) {
+        console.error("[login] Failed to save server connection config:", err);
+        // Don't fail login if this fails, but log it
+      }
 
-	return (
-		<Modal
-			opened={isOpen}
-			onClose={close}
-			title={title}
-			centered
-			closeOnClickOutside={mode !== "reauth"}
-			closeOnEscape={mode !== "reauth"}
-			withCloseButton={mode !== "reauth"}
-		>
-			<form onSubmit={handleSubmit}>
-				<Stack gap="md">
-					<Text size="sm" c="dimmed">
-						{description}
-					</Text>
+      // Clear form and close modal
+      setUsername("");
+      setPassword("");
+      close();
+    } catch (err) {
+      console.error("[login] Login failed:", err);
+      const message = err instanceof Error ? err.message : "Login failed";
+      setError(message);
+    }
+  };
 
-					{error && (
-						<Alert
-							color="red"
-							icon={<Icon icon="lucide:alert-circle" />}
-							title="Error"
-						>
-							{error}
-						</Alert>
-					)}
+  const title =
+    mode === "reauth" ? "Session Expired" : "Login to Audiobookshelf";
 
-					<TextInput
-						label="Server URL"
-						value={server}
-						required
-						onChange={(e) => setServer(e.target.value)}
-						leftSection={<Icon icon="lucide:server" width={16} />}
-					/>
+  const description =
+    mode === "reauth"
+      ? "Your session has expired. Please log in again."
+      : "Enter your Audiobookshelf server credentials.";
 
-					<TextInput
-						label="Username"
-						value={username}
-						onChange={(e) => setUsername(e.target.value)}
-						required
-						leftSection={<Icon icon="lucide:user" width={16} />}
-						autoFocus
-					/>
+  const isMobile = useMediaQuery("(max-width: 768px)");
 
-					<PasswordInput
-						label="Password"
-						value={password}
-						onChange={(e) => setPassword(e.target.value)}
-						required
-						leftSection={<Icon icon="lucide:lock" width={16} />}
-					/>
+  return (
+    <Modal
+      opened={isOpen}
+      onClose={close}
+      title={title}
+      fullScreen={isMobile}
+      maw="300px"
+      centered
+      closeOnClickOutside={mode !== "reauth"}
+      closeOnEscape={mode !== "reauth"}
+      withCloseButton={mode !== "reauth"}
+    >
+      <form onSubmit={handleSubmit}>
+        <Stack gap="md">
+          <Text size="sm" c="dimmed">
+            {description}
+          </Text>
 
-					<Button
-						type="submit"
-						loading={isLoading}
-						fullWidth
-						leftSection={!isLoading && <Icon icon="lucide:log-in" width={16} />}
-					>
-						{isLoading ? "Logging in..." : "Login"}
-					</Button>
-				</Stack>
-			</form>
-		</Modal>
-	);
+          {error && (
+            <Alert
+              color="red"
+              icon={<Icon icon="lucide:alert-circle" />}
+              title="Error"
+            >
+              {error}
+            </Alert>
+          )}
+
+          <TextInput
+            label="Server URL"
+            value={server}
+            required
+            onChange={(e) => {
+              const value = e.target.value
+                .replace(/\s/g, "") // Remove all spaces
+                .toLowerCase(); // Force lowercase
+              setServer(value);
+            }}
+            leftSection={<Icon icon="lucide:server" width={16} />}
+          />
+
+          <TextInput
+            label="Username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            required
+            leftSection={<Icon icon="lucide:user" width={16} />}
+            autoFocus
+          />
+
+          <PasswordInput
+            label="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            leftSection={<Icon icon="lucide:lock" width={16} />}
+          />
+
+          <Button
+            type="submit"
+            loading={isLoading}
+            fullWidth
+            leftSection={!isLoading && <Icon icon="lucide:log-in" width={16} />}
+          >
+            {isLoading ? "Logging in..." : "Login"}
+          </Button>
+        </Stack>
+      </form>
+    </Modal>
+  );
 }
