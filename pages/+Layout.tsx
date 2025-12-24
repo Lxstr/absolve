@@ -38,11 +38,10 @@ import { PlayerManager } from "../components/PlayerManager";
 import { BackButtonHandler } from "../components/BackButtonHandler";
 import { PullToRefresh } from "../components/PullToRefresh";
 import { TabCache } from "../components/TabCache";
+import { LibrarySortButton } from "../components/LibrarySortButton";
 import { usePageContext } from "vike-react/usePageContext";
 import { usePlayerPreferences } from "../utils/preferences";
 import { Icon } from "@iconify/react";
-import { useLibrarySort } from "../utils/librarySort";
-import { Menu } from "@mantine/core";
 
 // Query keys for Layout-specific queries
 const queryKeys = {
@@ -163,77 +162,11 @@ const navLinks = [
   },
 ];
 
-function LibrarySortButton() {
-  const { sortField, sortDesc, setSortField, setSortDirection } =
-    useLibrarySort();
-
-  const sortOptions = [
-    { value: "addedAt" as const, label: "Date Added" },
-    { value: "title" as const, label: "Title" },
-    { value: "author" as const, label: "Author" },
-    { value: "publishedYear" as const, label: "Year Published" },
-  ];
-
-  return (
-    <Menu position="bottom-end" withinPortal>
-      <Menu.Target>
-        <ActionIcon
-          variant="transparent"
-          color="gray"
-          size="lg"
-          aria-label="Sort options"
-        >
-          <Icon icon="heroicons:bars-arrow-up" width={20} height={20} />
-        </ActionIcon>
-      </Menu.Target>
-      <Menu.Dropdown className="bg-toolbar">
-        <Menu.Label>Sort by</Menu.Label>
-        {sortOptions.map((option) => (
-          <Menu.Item
-            key={option.value}
-            leftSection={
-              sortField === option.value ? (
-                <Icon icon="heroicons:check" width={16} height={16} />
-              ) : null
-            }
-            onClick={() => setSortField(option.value)}
-          >
-            {option.label}
-          </Menu.Item>
-        ))}
-        <Menu.Divider />
-        <Menu.Label>Order</Menu.Label>
-        <Menu.Item
-          leftSection={
-            sortDesc === 0 ? (
-              <Icon icon="heroicons:check" width={16} height={16} />
-            ) : null
-          }
-          onClick={() => setSortDirection("asc")}
-        >
-          Ascending
-        </Menu.Item>
-        <Menu.Item
-          leftSection={
-            sortDesc === 1 ? (
-              <Icon icon="heroicons:check" width={16} height={16} />
-            ) : null
-          }
-          onClick={() => setSortDirection("desc")}
-        >
-          Descending
-        </Menu.Item>
-      </Menu.Dropdown>
-    </Menu>
-  );
-}
-
 function HeaderTitle() {
   const pageContext = usePageContext();
   const { urlPathname, routeParams } = pageContext;
   const bookId = routeParams?.id;
   const isBookPage = urlPathname.startsWith("/book/");
-  const isLibraryPage = urlPathname === "/library";
 
   const queryClient = useQueryClient();
 
@@ -686,7 +619,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             padding="md"
           >
             <AppShell.Header className="bg-toolbar content-center">
-              <Group wrap="nowrap" my="xs" gap="sm" px="sm" justify="space-between">
+              <Group
+                wrap="nowrap"
+                my="xs"
+                gap="sm"
+                px="sm"
+                justify="space-between"
+              >
                 <Group wrap="nowrap" gap="sm" style={{ flex: 1, minWidth: 0 }}>
                   {isBookPage && (
                     <ActionIcon
@@ -696,7 +635,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                       aria-label="Go back"
                       onClick={handleBack}
                     >
-                      <Icon icon="heroicons:arrow-left" width={20} height={20} />
+                      <Icon
+                        icon="heroicons:arrow-left"
+                        width={20}
+                        height={20}
+                      />
                     </ActionIcon>
                   )}
                   <HeaderTitle />

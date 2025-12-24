@@ -6,7 +6,11 @@ import { useSession } from "../../utils/session";
 import { usePullToRefresh } from "../../utils/pullToRefresh";
 import { useState, useEffect, useRef } from "react";
 import type { Book } from "../../utils/types";
-import { useLibrarySort } from "../../utils/librarySort";
+import {
+  useLibrarySort,
+  getApiSortField,
+  type SortField,
+} from "../../utils/librarySort";
 
 const LIBRARY_ID = "9535b62f-0c2f-429b-8cc6-fe4160c91281";
 
@@ -36,7 +40,7 @@ async function fetchBooks({
   token: string;
   limit?: number;
   etag?: string;
-  sortField?: string;
+  sortField?: SortField;
   sortDesc?: number;
   endpoint?: string;
   selection?: string;
@@ -54,6 +58,9 @@ async function fetchBooks({
   if (etag) {
     headers["If-None-Match"] = etag;
   }
+
+  // Convert user-friendly sort field to API format
+  const apiSortField = sortField ? getApiSortField(sortField as SortField) : "";
 
   const response = await authenticatedHttp.get<{
     results?: Array<{
@@ -89,7 +96,7 @@ async function fetchBooks({
       page: pageParam.toString(),
       expanded: "1",
       minified: "1",
-      sort: sortField || "",
+      sort: apiSortField,
       desc: (sortDesc || 0).toString(),
     },
     headers,
