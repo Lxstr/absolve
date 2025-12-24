@@ -88,17 +88,6 @@ export default function SettingsPage() {
     staleTime: 10000,
   });
 
-  const handleLogout = async () => {
-    const { logout } = await import("../../utils/auth");
-    await logout();
-  };
-
-  const handleChangeServer = () => {
-    // Reset session and open login modal
-    reset();
-    openLogin();
-  };
-
   return (
     <Container size="xs">
       <Stack gap="lg">
