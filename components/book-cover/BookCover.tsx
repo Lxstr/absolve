@@ -45,8 +45,10 @@ export function BookCover({
     >
       {imageLoading && (
         <Skeleton
-          mih={minHeight}
+          mah={maxHeight}
           maw={maxHeight}
+          mih={minHeight}
+          miw={minHeight}
           style={{ position: "absolute", inset: 0 }}
         />
       )}
