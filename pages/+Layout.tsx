@@ -11,25 +11,12 @@ import {
   Group,
   ActionIcon,
   Stack,
-  Title,
-  useMantineColorScheme,
-  Tooltip,
 } from "@mantine/core";
 import { ModalsProvider } from "@mantine/modals";
 import { useDisclosure } from "@mantine/hooks";
 import { Notifications, showNotification } from "@mantine/notifications";
-import {
-  QueryClient,
-  QueryClientProvider,
-  useQueryClient,
-} from "@tanstack/react-query";
-import {
-  useState,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useCallback,
-} from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useRef, useCallback } from "react";
 import { Tab } from "../components/Tab";
 import { LoginModal } from "../components/LoginModal";
 import { MiniPlayer } from "../components/MiniPlayer";
@@ -43,7 +30,9 @@ import { LibraryFilterSelect } from "../components/LibraryFilterSelect";
 import { usePageContext } from "vike-react/usePageContext";
 import { usePlayerPreferences } from "../utils/preferences";
 import { Icon } from "@iconify/react";
-
+import { HeaderTitle } from "../components/HeaderTitle";
+import { useEffect } from "react";
+import { useMantineColorScheme } from "@mantine/core";
 // Query keys for Layout-specific queries
 const queryKeys = {
   book: (bookId: string) => ["absplayer", "book", bookId] as const,
@@ -162,109 +151,6 @@ const navLinks = [
     selectedIcon: "heroicons:cog-6-tooth-solid",
   },
 ];
-
-function HeaderTitle() {
-  const pageContext = usePageContext();
-  const { urlPathname, routeParams } = pageContext;
-  const itemId = routeParams?.id;
-  const isBookPage = urlPathname.startsWith("/book/");
-  const isSeriesPage = urlPathname.startsWith("/series/");
-
-  const queryClient = useQueryClient();
-
-  // Read item title from cache only - don't fetch, let the page handle that
-  // Use a state to force re-render when cache updates
-  const [itemTitle, setItemTitle] = useState<string | undefined>(undefined);
-
-  useEffect(() => {
-    if ((!isBookPage && !isSeriesPage) || !itemId) {
-      setItemTitle(undefined);
-      return;
-    }
-
-    // Check cache immediately
-    if (isBookPage) {
-      const cached = queryClient.getQueryData<{ title: string }>(
-        queryKeys.book(itemId),
-      );
-      if (cached?.title) {
-        setItemTitle(cached.title);
-      }
-    } else if (isSeriesPage) {
-      const cached = queryClient.getQueryData<{ name: string }>(
-        ["absplayer", "series", itemId],
-      );
-      if (cached?.name) {
-        setItemTitle(cached.name);
-      }
-    }
-
-    // Subscribe to cache changes
-    const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
-      if (isBookPage) {
-        if (
-          event.query.queryKey[0] === "absplayer" &&
-          event.query.queryKey[1] === "book" &&
-          event.query.queryKey[2] === itemId
-        ) {
-          const data = event.query.state.data as { title?: string } | undefined;
-          if (data?.title) {
-            setItemTitle(data.title);
-          }
-        }
-      } else if (isSeriesPage) {
-        if (
-          event.query.queryKey[0] === "absplayer" &&
-          event.query.queryKey[1] === "series" &&
-          event.query.queryKey[2] === itemId
-        ) {
-          const data = event.query.state.data as { name?: string } | undefined;
-          if (data?.name) {
-            setItemTitle(data.name);
-          }
-        }
-      }
-    });
-
-    return () => unsubscribe();
-  }, [isBookPage, isSeriesPage, itemId, queryClient]);
-
-  // Get current page name from pathname
-  const getPageName = () => {
-    if (urlPathname === "/") return "Home";
-    const matchingLink = navLinks.find(
-      (link) => link.href !== "/" && urlPathname.startsWith(link.href),
-    );
-    if (matchingLink) return matchingLink.label;
-    if (isBookPage) {
-      // Return book title if available, otherwise fallback to "Book"
-      return itemTitle || "Book";
-    }
-    if (isSeriesPage) {
-      // Return series title if available, otherwise fallback to "Series"
-      return itemTitle || "Series";
-    }
-    // Fallback: capitalize first letter of pathname
-    const pathSegment = urlPathname.split("/").filter(Boolean)[0];
-    if (pathSegment) {
-      return pathSegment.charAt(0).toUpperCase() + pathSegment.slice(1);
-    }
-    return "Audiobooks";
-  };
-
-  const currentPageName = getPageName();
-
-  return (
-    // <Tooltip label={currentPageName}>
-    <Title
-      order={3}
-      className="overflow-hidden text-ellipsis whitespace-nowrap max-w-full line-clamp-1"
-    >
-      {currentPageName}
-    </Title>
-    // </Tooltip>
-  );
-}
 
 const getFontFamily = (fontType: string) => {
   switch (fontType) {

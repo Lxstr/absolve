@@ -29,6 +29,7 @@ import {
   useHasHydrated,
 } from "../../../utils/session";
 import { usePlayer, playBook } from "../../../utils/player";
+import { useUI } from "../../../utils/ui";
 import { CoverModal } from "../../../components/CoverModal";
 import { useImageUrl } from "../../../utils/imageUrl";
 
@@ -169,6 +170,20 @@ export default function Page() {
       : bookError
         ? String(bookError)
         : null;
+
+  const setPageTitle = useUI((state) => state.setPageTitle);
+
+  // Set page title when book data is loaded
+  useEffect(() => {
+    if (book?.title) {
+      setPageTitle(book.title);
+    } else {
+      setPageTitle(null);
+    }
+    return () => {
+      setPageTitle(null);
+    };
+  }, [book?.title, setPageTitle]);
 
   const { data: progressData } = useQuery({
     queryKey: ["absplayer", "book-progress", bookId],

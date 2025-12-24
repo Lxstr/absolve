@@ -8,7 +8,8 @@ import {
 import { usePageContext } from "vike-react/usePageContext";
 import { useSession } from "../../../utils/session";
 import { usePullToRefresh } from "../../../utils/pullToRefresh";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useUI } from "../../../utils/ui";
 import type { Book } from "../../../utils/types";
 import { usePlayerPreferences } from "../../../utils/preferences";
 import {
@@ -287,6 +288,20 @@ export default function Page() {
     enabled: !!seriesId && !!token,
     retry: 2,
   });
+
+  const setPageTitle = useUI((state) => state.setPageTitle);
+
+  // Set page title when series data is loaded
+  useEffect(() => {
+    if (series?.name) {
+      setPageTitle(series.name);
+    } else {
+      setPageTitle(null);
+    }
+    return () => {
+      setPageTitle(null);
+    };
+  }, [series?.name, setPageTitle]);
 
   // Infinite query for books in series
   const {

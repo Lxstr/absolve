@@ -61,6 +61,7 @@ export function VerticalBookGrid({
       }
     };
   }, [hasNextPage, isFetchingNextPage]);
+
   if (isLoading && books.length === 0) {
     return (
       <SimpleGrid cols={gridCols} spacing="md">
@@ -121,4 +122,3 @@ export function VerticalBookGrid({
     </>
   );
 }
-
