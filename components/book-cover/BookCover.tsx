@@ -37,8 +37,8 @@ export function BookCoverImage({
     <div
       style={{
         position: "relative",
-        height: `${height}px`,
-        width: `${height}px`,
+        // height: `${height}px`,
+        // width: `${height}px`,
       }}
     >
       {imageLoading && (
@@ -48,8 +48,8 @@ export function BookCoverImage({
         radius={radius}
         src={imageUrl}
         alt={`Cover for ${title}`}
-        height={height}
-        width={height}
+        mah={height}
+        maw={height}
         fit="cover"
         loading="lazy"
         fallbackSrc={`https://placehold.co/${height}x${height}?text=No Cover Found`}

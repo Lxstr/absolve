@@ -108,7 +108,7 @@ export function BookCard({
   const hasMovedRef = useRef(false);
   const [isTouchOnlyDevice, setIsTouchOnlyDevice] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
-  const height = 120;
+  const height = undefined;
   const [expandedBookData, setExpandedBookData] =
     useState<LibraryItemExpanded | null>(null);
   const [isLoadingExpanded, setIsLoadingExpanded] = useState(false);
