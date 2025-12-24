@@ -24,7 +24,7 @@ export default function Page() {
       <HorizontalBookScroll
         mode="personalized"
         libraryId={LIBRARY_ID}
-        shelfId="recent-series"
+        shelfId="continue-series"
         pageSize={15}
         endpoint=""
         sortField=""
