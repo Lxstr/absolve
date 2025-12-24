@@ -239,6 +239,7 @@ export default function Page() {
   const queryClient = useQueryClient();
   const { sortField, sortDesc } = useLibrarySort();
   const filters = useLibraryFilter();
+  const collapseSeries = usePlayerPreferences((s) => s.collapseSeries);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const pageSize = 20;
   const endpoint = `libraries/${LIBRARY_ID}/items`;
@@ -298,7 +299,7 @@ export default function Page() {
       sortDesc,
       filterString,
       pageSize,
-      filters.collapseSeries,
+      collapseSeries,
     ),
     enabled: !!token,
     initialPageParam: 0,
@@ -340,7 +341,7 @@ export default function Page() {
         filter: filterString || undefined,
         endpoint,
         selection: "results",
-        collapseSeries: filters.collapseSeries,
+        collapseSeries,
       });
 
       // If 304 Not Modified (null returned), use cached data

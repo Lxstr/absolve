@@ -59,6 +59,7 @@ export interface PlayerPreferences {
   fontSize: number; // Base font size in pixels (scales all rem-based sizes)
   showTabBarText: boolean; // Show text labels in tab bar (mobile footer)
   minCardSize: number; // Minimum card size in pixels for horizontal book scrolls
+  collapseSeries: boolean; // Collapse series into single entries in library view
 }
 
 export interface PlayerPreferencesActions {
@@ -85,6 +86,7 @@ export interface PlayerPreferencesActions {
   setFontSize: (value: number) => void;
   setShowTabBarText: (value: boolean) => void;
   setMinCardSize: (value: number) => void;
+  setCollapseSeries: (value: boolean) => void;
 }
 
 const defaultPreferences: PlayerPreferences = {
@@ -111,6 +113,7 @@ const defaultPreferences: PlayerPreferences = {
   fontSize: 16, // Default 16px (18px on mobile via CSS media query)
   showTabBarText: true, // Show text labels in tab bar by default
   minCardSize: 120, // Default minimum card size in pixels
+  collapseSeries: false, // Don't collapse series by default
 };
 
 export const usePlayerPreferences = create<PlayerPreferences & PlayerPreferencesActions>()(
@@ -140,6 +143,7 @@ export const usePlayerPreferences = create<PlayerPreferences & PlayerPreferences
       setFontSize: (fontSize) => set({ fontSize }),
       setShowTabBarText: (showTabBarText) => set({ showTabBarText }),
       setMinCardSize: (minCardSize) => set({ minCardSize }),
+      setCollapseSeries: (collapseSeries) => set({ collapseSeries }),
     }),
     {
       name: "absolve-player-preferences",

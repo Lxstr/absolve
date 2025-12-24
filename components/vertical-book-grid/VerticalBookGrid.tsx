@@ -68,7 +68,10 @@ export function VerticalBookGrid({
         {Array.from({ length: 12 }, (_, i) => (
           <Skeleton
             key={`loading-skeleton-${Date.now()}-${i}`}
-            height={minCardSize}
+            style={{
+              aspectRatio: "1/1",
+              height: "100%",
+            }}
             radius="md"
           />
         ))}
