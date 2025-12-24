@@ -39,6 +39,7 @@ import { BackButtonHandler } from "../components/BackButtonHandler";
 import { PullToRefresh } from "../components/PullToRefresh";
 import { TabCache } from "../components/TabCache";
 import { LibrarySortButton } from "../components/LibrarySortButton";
+import { LibraryFilterSelect } from "../components/LibraryFilterSelect";
 import { usePageContext } from "vike-react/usePageContext";
 import { usePlayerPreferences } from "../utils/preferences";
 import { Icon } from "@iconify/react";
@@ -644,7 +645,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   )}
                   <HeaderTitle />
                 </Group>
-                {urlPathname === "/library" && <LibrarySortButton />}
+                {urlPathname === "/library" && (
+                  <Group gap="xs">
+                    <LibraryFilterSelect />
+                    <LibrarySortButton />
+                  </Group>
+                )}
               </Group>
             </AppShell.Header>
 

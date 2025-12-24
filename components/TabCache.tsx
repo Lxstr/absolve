@@ -9,7 +9,7 @@ import {
 import { usePageContext } from "vike-react/usePageContext";
 
 // Tab routes that should be cached
-const TAB_ROUTES = ["/", "/settings"];
+const TAB_ROUTES = ["/", "/library", "/settings"];
 
 interface TabCacheProps {
   children: ReactNode;

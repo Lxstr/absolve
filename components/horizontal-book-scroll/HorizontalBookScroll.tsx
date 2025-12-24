@@ -17,6 +17,7 @@ import {
 import { navigate } from "vike/client/router";
 import { useSession, useAuthModal, useHasHydrated } from "../../utils/session";
 import { notifications } from "@mantine/notifications";
+import { usePlayerPreferences } from "../../utils/preferences";
 
 // Query keys specific to this page
 // Note: username is added at component level since it's reactive
@@ -318,6 +319,8 @@ export default function HorizontalBookScroll({
   const username = useSession((s) => s.username);
   const hasHydrated = useHasHydrated();
   const { openLogin } = useAuthModal();
+  const minCardSize = usePlayerPreferences((s) => s.minCardSize);
+  const height = minCardSize;
 
   // Open login modal if no token (only after hydration from localStorage)
   useEffect(() => {
@@ -719,17 +722,15 @@ export default function HorizontalBookScroll({
             overflowX: "auto",
             overflowY: "hidden",
             WebkitOverflowScrolling: "touch",
+            height: `${height}px`,
           }}
         >
-          <BookCard></BookCard>
-          <BookCard></BookCard>
-          <BookCard></BookCard>
-          <BookCard></BookCard>
-          <BookCard></BookCard>
-          <BookCard></BookCard>
-          <BookCard></BookCard>
-          <BookCard></BookCard>
-          <BookCard></BookCard>
+          {Array.from({ length: 10 }, (_, i) => (
+            <BookCard
+              height={height}
+              key={`skeleton-${Date.now()}-${i}`}
+            ></BookCard>
+          ))}
         </Box>
       )}
       {books.length > 0 && (
@@ -749,6 +750,7 @@ export default function HorizontalBookScroll({
           {books.map((book) => (
             <BookCard
               key={book.id}
+              height={height}
               book={book}
               onClick={() => navigate(`/book/${book.id}`)}
               menuOpened={openMenuId === book.id}
@@ -769,7 +771,7 @@ export default function HorizontalBookScroll({
                   {/* Skeleton cards that match the exact size of real cards */}
                   {Array.from({ length: 3 }, (_, i) => {
                     const skeletonId = `skeleton-${data?.pages.length || 0}-${i}`;
-                    return <BookCard key={skeletonId} />;
+                    return <BookCard height={height} key={skeletonId} />;
                   })}
                 </>
               )}

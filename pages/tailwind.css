@@ -243,6 +243,19 @@
     animation: pull-refresh-spin 1s linear infinite;
   }
 
+  /* Select */
+  svg.mantine-ComboboxChevron-chevron {
+    display: none !important;
+  }
+
+  div[data-combined-clear-section="true"] {
+    padding-right: 0 !important;
+  }
+  div[data-position="right"].mantine-Select-section {
+    width: 40px !important;
+  }
+  /* End Select */
+
   td:first-of-type {
     width: 10px;
   }

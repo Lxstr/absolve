@@ -11,6 +11,10 @@ import {
   getApiSortField,
   type SortField,
 } from "../../utils/librarySort";
+import {
+  useLibraryFilter,
+  getApiFilterString,
+} from "../../utils/libraryFilter";
 
 const LIBRARY_ID = "9535b62f-0c2f-429b-8cc6-fe4160c91281";
 
@@ -21,8 +25,19 @@ const queryKeys = {
     endpoint: string,
     sort: string,
     desc: number,
+    filter: string,
     limit: number,
-  ) => ["absplayer", "books", username, endpoint, sort, desc, limit] as const,
+  ) =>
+    [
+      "absplayer",
+      "books",
+      username,
+      endpoint,
+      sort,
+      desc,
+      filter,
+      limit,
+    ] as const,
 };
 
 // Books query function with ETag support
@@ -33,6 +48,7 @@ async function fetchBooks({
   etag,
   sortField,
   sortDesc,
+  filter,
   endpoint,
   selection = "results",
 }: {
@@ -42,6 +58,7 @@ async function fetchBooks({
   etag?: string;
   sortField?: SortField;
   sortDesc?: number;
+  filter?: string;
   endpoint?: string;
   selection?: string;
 }): Promise<{
@@ -61,6 +78,20 @@ async function fetchBooks({
 
   // Convert user-friendly sort field to API format
   const apiSortField = sortField ? getApiSortField(sortField as SortField) : "";
+
+  const params: Record<string, string> = {
+    limit: limit.toString(),
+    page: pageParam.toString(),
+    expanded: "1",
+    minified: "1",
+    sort: apiSortField,
+    desc: (sortDesc || 0).toString(),
+  };
+
+  // Add filter parameter if provided
+  if (filter) {
+    params.filter = filter;
+  }
 
   const response = await authenticatedHttp.get<{
     results?: Array<{
@@ -91,14 +122,7 @@ async function fetchBooks({
     }>;
     total?: number;
   }>(booksUrl, token, {
-    params: {
-      limit: limit.toString(),
-      page: pageParam.toString(),
-      expanded: "1",
-      minified: "1",
-      sort: apiSortField,
-      desc: (sortDesc || 0).toString(),
-    },
+    params,
     headers,
   });
 
@@ -166,10 +190,14 @@ export default function Page() {
   const { token, username } = useSession();
   const queryClient = useQueryClient();
   const { sortField, sortDesc } = useLibrarySort();
+  const filters = useLibraryFilter();
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const observerTargetRef = useRef<HTMLDivElement>(null);
   const pageSize = 20;
   const endpoint = `libraries/${LIBRARY_ID}/items`;
+
+  // Build filter string for API
+  const filterString = getApiFilterString(filters);
 
   // Listen for pull-to-refresh and invalidate book-related queries
   usePullToRefresh([
@@ -196,6 +224,7 @@ export default function Page() {
       endpoint,
       sortField,
       sortDesc,
+      filterString,
       pageSize,
     ),
     enabled: !!token,
@@ -212,7 +241,16 @@ export default function Page() {
           nextPage: number | null;
           etag?: string;
         }>;
-      }>(queryKeys.books(username, endpoint, sortField, sortDesc, pageSize));
+      }>(
+        queryKeys.books(
+          username,
+          endpoint,
+          sortField,
+          sortDesc,
+          filterString,
+          pageSize,
+        ),
+      );
 
       // Get the ETag for THIS specific page (if it exists in cache)
       const etag = queryData?.pages?.[pageParam as number]?.etag;
@@ -225,6 +263,7 @@ export default function Page() {
         limit: pageSize,
         sortField,
         sortDesc,
+        filter: filterString || undefined,
         endpoint,
         selection: "results",
       });
@@ -241,6 +280,7 @@ export default function Page() {
           limit: pageSize,
           sortField,
           sortDesc,
+          filter: filterString || undefined,
           endpoint,
           selection: "results",
         })) as {

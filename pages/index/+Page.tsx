@@ -20,6 +20,7 @@ export default function Page() {
         selection="libraryItems"
         sortDesc={1}
         title="Continue listening"
+        height={200}
       />
       <HorizontalBookScroll
         mode="personalized"

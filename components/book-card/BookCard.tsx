@@ -89,9 +89,11 @@ interface BookCardProps {
   onClick?: () => void;
   menuOpened?: boolean;
   onMenuChange?: (opened: boolean) => void;
+  height?: number;
 }
 
 export function BookCard({
+  height,
   book,
   onClick,
   menuOpened: controlledMenuOpened,
@@ -108,7 +110,6 @@ export function BookCard({
   const hasMovedRef = useRef(false);
   const [isTouchOnlyDevice, setIsTouchOnlyDevice] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
-  const height = undefined;
   const [expandedBookData, setExpandedBookData] =
     useState<LibraryItemExpanded | null>(null);
   const [isLoadingExpanded, setIsLoadingExpanded] = useState(false);
