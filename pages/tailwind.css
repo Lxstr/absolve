@@ -198,14 +198,8 @@
   /* Modals */
   .mantine-Modal-inner,
   .mantine-Modal-content {
-    padding-bottom: calc(
-      var(--mantine-spacing-md) + env(safe-area-inset-bottom, 0px) +
-        var(--modal-inner-y-offset, var(--modal-y-offset))
-    ) !important;
-    padding-top: calc(
-      var(--mantine-spacing-md) + env(safe-area-inset-top, 0px) +
-        var(--modal-inner-y-offset, var(--modal-y-offset))
-    ) !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-top: env(safe-area-inset-top, 0px);
   }
   /* End Modals */
 
