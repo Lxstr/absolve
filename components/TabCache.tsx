@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, ReactNode, useMemo, memo } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useMemo,
+  memo,
+  type ReactNode,
+} from "react";
 import { usePageContext } from "vike-react/usePageContext";
 
 // Tab routes that should be cached
@@ -79,21 +86,17 @@ export function TabCache({ children }: TabCacheProps) {
     }
   }, [currentRoute, isTabRoute, children]);
 
-  // For non-tab routes, just render children normally
-  if (!isTabRoute) {
-    return <>{children}</>;
-  }
-
   // Render all preloaded/cached routes
   const routesToRender = Array.from(cachedRoutes);
-  if (currentRoute && !cachedRoutes.has(currentRoute)) {
+  if (isTabRoute && currentRoute && !cachedRoutes.has(currentRoute)) {
     routesToRender.push(currentRoute);
   }
 
   return (
     <>
+      {/* Render cached tab routes (hidden when on non-tab route) */}
       {routesToRender.map((route) => {
-        const isActive = route === currentRoute;
+        const isActive = isTabRoute && route === currentRoute;
         // For active route, always use current children (latest from Vike)
         // For inactive routes, use cached children (preloaded or previously visited)
         const cachedContent = childrenCacheRef.current.get(route);
@@ -108,6 +111,8 @@ export function TabCache({ children }: TabCacheProps) {
           </CachedView>
         );
       })}
+      {/* Render current children for non-tab routes */}
+      {!isTabRoute && children}
     </>
   );
 }
