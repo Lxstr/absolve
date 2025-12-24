@@ -1,17 +1,16 @@
-import { Card, Image, Text, Skeleton, Menu, ActionIcon } from "@mantine/core";
+import { Card, Text, Skeleton, Menu, ActionIcon } from "@mantine/core";
 import { useState, useRef, useEffect } from "react";
 import type { Book, LibraryItemExpanded } from "../../utils/types";
 import { usePlayerPreferences } from "../../utils/preferences";
-import { usePlayer, playBook } from "../../utils/player";
+import { playBook } from "../../utils/player";
 import { Icon } from "@iconify/react";
 import { useSession } from "../../utils/session";
 import { api } from "../../utils/http";
 import { useQueryClient } from "@tanstack/react-query";
-import { navigate } from "vike/client/router";
-import { useImageUrl } from "../../utils/imageUrl";
 import { useLongPress } from "@mantine/hooks";
 import { showNotification } from "@mantine/notifications";
 import { modals } from "@mantine/modals";
+import { BookCoverImage } from "../book-cover/BookCover";
 
 function getErrorMessage(error: unknown) {
   if (error && typeof error === "object") {
@@ -92,47 +91,6 @@ interface BookCardProps {
   onMenuChange?: (opened: boolean) => void;
 }
 
-// Inner component that manages its own loading state
-// Keyed by coverUrl so it remounts and resets state when URL changes
-function BookCoverImage({
-  coverUrl,
-  title,
-  height,
-}: {
-  coverUrl?: string;
-  title?: string;
-  height?: number;
-}) {
-  const [imageLoading, setImageLoading] = useState(true);
-
-  if (!coverUrl) {
-    return <Skeleton height={height} />;
-  }
-
-  return (
-    <div style={{ position: "relative", height: `${height}px` }}>
-      {imageLoading && (
-        <Skeleton height={height} style={{ position: "absolute", inset: 0 }} />
-      )}
-      <Image
-        radius="sm"
-        src={`${coverUrl}?width=${height ? height * 2 : 120}&format=webp`}
-        alt={`Cover for ${title}`}
-        height={height}
-        fit="cover"
-        loading="lazy"
-        style={{
-          imageRendering: "auto",
-          opacity: imageLoading ? 0 : 1,
-          transition: "opacity 0.2s",
-        }}
-        onLoad={() => setImageLoading(false)}
-        onError={() => setImageLoading(false)}
-      />
-    </div>
-  );
-}
-
 export function BookCard({
   book,
   onClick,
@@ -151,7 +109,6 @@ export function BookCard({
   const [isTouchOnlyDevice, setIsTouchOnlyDevice] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const height = 120;
-  const buildImageUrl = useImageUrl();
   const [expandedBookData, setExpandedBookData] =
     useState<LibraryItemExpanded | null>(null);
   const [isLoadingExpanded, setIsLoadingExpanded] = useState(false);
@@ -490,17 +447,10 @@ export function BookCard({
           <Card.Section style={{ position: "relative" }}>
             <BookCoverImage
               key={coverUrl}
-              coverUrl={
-                coverUrl
-                  ? buildImageUrl(coverUrl, {
-                      // Only add timestamp if updatedAt exists
-                      // Using Date.now() would prevent caching on every render
-                      ...(updatedAt && { timestamp: updatedAt }),
-                    })
-                  : undefined
-              }
+              coverUrl={coverUrl}
               title={title}
               height={height}
+              timestamp={updatedAt}
             />
             {!menuOpened &&
             !isLoadingExpanded &&

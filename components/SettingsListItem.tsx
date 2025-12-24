@@ -8,6 +8,7 @@ interface SettingsListItemProps {
   value?: string | ReactNode;
   onClick?: () => void;
   rightSection?: ReactNode;
+  leftSection?: ReactNode;
 }
 
 export function SettingsListItem({
@@ -16,13 +17,18 @@ export function SettingsListItem({
   value,
   onClick,
   rightSection,
+  leftSection,
 }: SettingsListItemProps) {
   const content = (
     <Group justify="space-between" className="mantine-Switch-body">
       <Box>
-        <Text size="md" fw={500} className="mantine-Switch-label">
-          {label}
-        </Text>
+        <Group gap="xs">
+          {leftSection && <>{leftSection}</>}
+          <Text size="md" fw={500} className="mantine-Switch-label">
+            {label}
+          </Text>
+        </Group>
+
         {description && (
           <Text size="sm" c="dimmed" className="mantine-Switch-description">
             {description}
@@ -54,4 +60,3 @@ export function SettingsListItem({
 
   return <div style={{ width: "100%" }}>{content}</div>;
 }
-

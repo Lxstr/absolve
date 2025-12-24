@@ -3,7 +3,6 @@ import {
   Group,
   Text,
   ActionIcon,
-  Image,
   Progress,
   Paper,
   Loader,
@@ -11,8 +10,7 @@ import {
 import { Icon } from "@iconify/react";
 import { usePlayer, getProgress, playBook } from "../utils/player";
 import { usePlayerPreferences } from "../utils/preferences";
-import { useImageUrl } from "../utils/imageUrl";
-import { useMemo } from "react";
+import { BookCoverImage } from "./book-cover/BookCover";
 
 export function MiniPlayer() {
   const {
@@ -26,14 +24,6 @@ export function MiniPlayer() {
   } = usePlayer();
 
   const { miniSkipBackward, miniSkipForward } = usePlayerPreferences();
-  const buildImageUrl = useImageUrl();
-
-  // Build cover URL - memoized to prevent unnecessary re-renders
-  // Hook must be called unconditionally (before early return checks)
-  const coverSrc = useMemo(() => {
-    if (!book?.coverUrl) return undefined;
-    return `${buildImageUrl(book.coverUrl)}?width=120&format=webp`;
-  }, [book?.coverUrl, buildImageUrl]);
 
   // Early return AFTER all hooks are called
   if (!isVisible || !book) return null;
@@ -89,13 +79,11 @@ export function MiniPlayer() {
       <Box m="6px">
         <Group gap="sm" wrap="nowrap" justify="space-between">
           <Group align="center" gap="xs" wrap="nowrap">
-            <Image
-              src={coverSrc}
-              alt={book.title}
-              w={48}
-              h={48}
+            <BookCoverImage
+              coverUrl={book.coverUrl}
+              title={book.title}
+              height={46}
               radius="sm"
-              fallbackSrc="https://placehold.co/48x48?text=♪"
             />
             <Box>
               <Text size="sm" fw={500} lineClamp={1}>

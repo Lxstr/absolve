@@ -35,6 +35,10 @@ export default function SettingsPage() {
   const queryClient = useQueryClient();
 
   const isAuthenticated = !!token;
+  console.log("isAuthenticated", isAuthenticated);
+  console.log("token", token);
+  console.log("username", username);
+  console.log("serverUrl", serverUrl);
 
   const {
     miniSkipBackward,
@@ -108,11 +112,7 @@ export default function SettingsPage() {
               </Text>
             </Group>
             {isCheckingServer && isAuthenticated ? (
-              <Badge
-                color="gray"
-                variant="light"
-                leftSection={<Loader size={10} />}
-              >
+              <Badge variant="light" leftSection={<Loader size={10} />}>
                 Checking...
               </Badge>
             ) : (
@@ -122,59 +122,47 @@ export default function SettingsPage() {
                 }
                 variant="light"
               >
-                {isAuthenticated && serverStatus?.online
-                  ? "Server Online"
-                  : "Server Offline"}
+                {isAuthenticated && serverStatus?.online ? (
+                  <Icon icon="heroicons:wifi" width={16} />
+                ) : (
+                  <Icon
+                    icon="heroicons:exclamation-triangle"
+                    width={16}
+                    aria-label="Server Offline"
+                  />
+                )}
               </Badge>
             )}
           </Group>
-
-          {/* <Divider mb="md" /> */}
-
           {isAuthenticated ? (
             <Stack gap="md">
-              <Group gap="xs">
-                <Icon icon="lucide:globe" width={16} color="gray" />
-                <Text size="md" c="dimmed">
-                  {serverUrl
-                    ?.replace(/^(https?:\/\/)?(www\.)?/i, "")
-                    .replace(/\/$/, "") || "Using proxy (development mode)"}
-                </Text>
-              </Group>
-
-              <Group gap="xs">
-                <Icon icon="lucide:user" width={16} color="gray" />
-                <Text size="md" c="dimmed">
-                  {username || "Unknown"}
-                </Text>
-              </Group>
-
-              <Group>
-                {/* <Button
-                  variant="light"
-                  leftSection={<Icon icon="lucide:wifi" width={16} />}
-                  onClick={() => recheckServer()}
-                  loading={isCheckingServer}
-                >
-                  Test Connection
-                </Button> */}
-                <Button
-                  variant="light"
-                  color="blue"
-                  leftSection={<Icon icon="lucide:refresh-cw" width={16} />}
-                  onClick={handleChangeServer}
-                >
-                  Change Server
-                </Button>
-                <Button
-                  variant="light"
-                  color="red"
-                  leftSection={<Icon icon="lucide:log-out" width={16} />}
-                  onClick={handleLogout}
-                >
-                  Logout
-                </Button>
-              </Group>
+              <SettingsListItem
+                label="Address"
+                value={
+                  isAuthenticated ? (
+                    <Text size="md">
+                      {serverUrl
+                        ?.replace(/^(https?:\/\/)?(www\.)?/i, "")
+                        .replace(/\/$/, "") || "Using proxy (development mode)"}
+                    </Text>
+                  ) : (
+                    <Text size="md">Unknown</Text>
+                  )
+                }
+                onClick={openLogin}
+              />
+              <SettingsListItem
+                label="User"
+                value={username || ""}
+                onClick={openLogin}
+                rightSection={
+                  isAuthenticated ? (
+                    <Icon icon="lucide:chevron-right" width={16} />
+                  ) : (
+                    <Icon icon="lucide:log-in" width={16} />
+                  )
+                }
+              />
             </Stack>
           ) : (
             <Stack gap="md">

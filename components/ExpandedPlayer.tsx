@@ -535,7 +535,7 @@ export function ExpandedPlayer() {
               className="bg-transparent!"
             >
               {isLoading ? (
-                <Loader size="md" color="var(--mantine-color-text)" />
+                <Loader size="md" />
               ) : (
                 <Icon
                   // icon={

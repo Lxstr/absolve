@@ -191,6 +191,14 @@ export const useSession = create<SessionStore>()(
         } catch (error) {
           console.warn("[session] Failed to clear Preferences:", error);
         }
+        // Clear persisted state in localStorage (web)
+        try {
+          if (typeof window !== "undefined") {
+            localStorage.removeItem("absolve-session");
+          }
+        } catch (error) {
+          console.warn("[session] Failed to clear localStorage:", error);
+        }
       },
     }),
     {
@@ -272,10 +280,18 @@ export const useHasHydrated = () => {
       }
       
       // Load tokens from secure storage after hydration
+      // Only reload if we have persisted session data (username/serverUrl) indicating we were logged in
+      // If persisted state is empty/null, it means we logged out, so don't reload tokens
+      const persistedSession = getPersistedSession();
+      const hasPersistedSession = persistedSession && (persistedSession.username || persistedSession.serverUrl);
+      
       const token = await getSecure("absolve_access_token");
       const serverUrl = useSession.getState().serverUrl;
       
-      if (token) {
+      // Only reload token if:
+      // 1. Token exists in secure storage AND
+      // 2. We have persisted session data (indicating we were logged in, not logged out)
+      if (token && hasPersistedSession) {
         // Only load refresh token on native (web uses HTTP-only cookie)
         let refreshToken = null;
         try {
@@ -291,6 +307,18 @@ export const useHasHydrated = () => {
           token: token,
           refreshToken: refreshToken,
         });
+      } else if (!hasPersistedSession && token) {
+        // If no persisted session (logged out) but secure storage still has token,
+        // clear secure storage to prevent reload on next hydration
+        await removeSecure("absolve_access_token");
+        try {
+          const { Capacitor } = await import("@capacitor/core");
+          if (Capacitor.isNativePlatform()) {
+            await removeSecure("absolve_refresh_token");
+          }
+        } catch {
+          // Ignore
+        }
       }
       
       // On web: If we have a serverUrl (or are in dev mode with proxy) but no valid access token (or it's expired),
