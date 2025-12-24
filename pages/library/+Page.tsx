@@ -4,8 +4,9 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { navigate } from "vike/client/router";
 import { useSession } from "../../utils/session";
 import { usePullToRefresh } from "../../utils/pullToRefresh";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import type { Book } from "../../utils/types";
+import { usePlayerPreferences } from "../../utils/preferences";
 import {
   useLibrarySort,
   getApiSortField,
@@ -195,6 +196,68 @@ export default function Page() {
   const observerTargetRef = useRef<HTMLDivElement>(null);
   const pageSize = 20;
   const endpoint = `libraries/${LIBRARY_ID}/items`;
+  const minCardSize = usePlayerPreferences((s) => s.minCardSize);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState<number | null>(null);
+
+  // Measure container width for accurate grid calculation
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const updateWidth = () => {
+      if (containerRef.current) {
+        setContainerWidth(containerRef.current.clientWidth);
+      } else {
+        // Fallback to window width if container not ready
+        setContainerWidth(window.innerWidth);
+      }
+    };
+
+    updateWidth();
+    window.addEventListener("resize", updateWidth);
+
+    // Use ResizeObserver if available for more accurate measurements
+    let resizeObserver: ResizeObserver | null = null;
+    if (containerRef.current && typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(() => {
+        updateWidth();
+      });
+      resizeObserver.observe(containerRef.current);
+    }
+
+    return () => {
+      window.removeEventListener("resize", updateWidth);
+      if (resizeObserver && containerRef.current) {
+        resizeObserver.unobserve(containerRef.current);
+      }
+    };
+  }, []);
+
+  // Calculate grid columns based on minCardSize and available width
+  // Account for padding (md = 16px on each side = 32px total) and gap (md = 16px between cards)
+  const gridCols = useMemo(() => {
+    if (containerWidth === null) {
+      // Default fallback while measuring
+      return 3;
+    }
+
+    // Account for navbar on desktop (150px) and padding
+    const isDesktop = containerWidth >= 768;
+    const navbarWidth = isDesktop ? 150 : 0;
+    const padding = 32; // Container padding (16px * 2)
+    const gap = 16; // md spacing between cards
+
+    // Calculate usable width
+    const usableWidth = containerWidth - navbarWidth - padding;
+
+    // Calculate how many cards fit: (width - gaps) / (cardSize + gap)
+    // For n cards: n * cardSize + (n-1) * gap <= usableWidth
+    // Solving: n <= (usableWidth + gap) / (cardSize + gap)
+    const cols = Math.floor((usableWidth + gap) / (minCardSize + gap));
+
+    // Ensure minimum of 2 columns and maximum reasonable limit
+    return Math.max(2, Math.min(cols, 10));
+  }, [minCardSize, containerWidth]);
 
   // Build filter string for API
   const filterString = getApiFilterString(filters);
@@ -341,27 +404,25 @@ export default function Page() {
   }
 
   return (
-    <Container className="mx-auto max-w-full! px-4! py-4!">
+    <Container ref={containerRef} className="mx-auto max-w-full! px-4! py-4!">
       {isLoading && books.length === 0 ? (
-        <SimpleGrid cols={{ base: 2, sm: 3, md: 4, lg: 5, xl: 6 }} spacing="md">
+        <SimpleGrid cols={gridCols} spacing="md">
           {Array.from({ length: 12 }, (_, i) => (
             <Skeleton
               key={`loading-skeleton-${Date.now()}-${i}`}
-              height={200}
+              height={minCardSize}
               radius="md"
             />
           ))}
         </SimpleGrid>
       ) : (
         <>
-          <SimpleGrid
-            cols={{ base: 3, xs: 3, sm: 3, md: 4, lg: 5, xl: 6 }}
-            spacing="md"
-          >
+          <SimpleGrid cols={gridCols} spacing="md">
             {books.map((book) => (
               <BookCard
                 key={book.id}
                 book={book}
+                height={minCardSize}
                 onClick={() => navigate(`/book/${book.id}`)}
                 menuOpened={openMenuId === book.id}
                 onMenuChange={(opened) => {
@@ -380,7 +441,7 @@ export default function Page() {
                   Array.from({ length: 6 }, (_, i) => (
                     <Skeleton
                       key={`next-page-skeleton-${Date.now()}-${i}`}
-                      height={200}
+                      height={minCardSize}
                       radius="md"
                     />
                   ))}

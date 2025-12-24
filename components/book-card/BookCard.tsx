@@ -10,7 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLongPress } from "@mantine/hooks";
 import { showNotification } from "@mantine/notifications";
 import { modals } from "@mantine/modals";
-import { BookCoverImage } from "../book-cover/BookCover";
+import { BookCover } from "../book-cover/BookCover";
 
 function getErrorMessage(error: unknown) {
   if (error && typeof error === "object") {
@@ -89,15 +89,15 @@ interface BookCardProps {
   onClick?: () => void;
   menuOpened?: boolean;
   onMenuChange?: (opened: boolean) => void;
-  height?: number;
+  maxHeight?: number;
 }
 
 export function BookCard({
-  height,
   book,
   onClick,
   menuOpened: controlledMenuOpened,
   onMenuChange,
+  maxHeight,
 }: BookCardProps) {
   const { id, title, author, coverUrl, updatedAt } = book || {};
   const { showTitle, showAuthor } = usePlayerPreferences();
@@ -113,6 +113,8 @@ export function BookCard({
   const [expandedBookData, setExpandedBookData] =
     useState<LibraryItemExpanded | null>(null);
   const [isLoadingExpanded, setIsLoadingExpanded] = useState(false);
+  const { minCardSize } = usePlayerPreferences();
+  const minHeight = minCardSize; // TODO: constants file
 
   // Detect if device is touch-only using cached detection (runs once for entire app)
   useEffect(() => {
@@ -418,8 +420,8 @@ export function BookCard({
           key={id}
           padding={0}
           style={{
-            minWidth: `${height}px`,
-            maxWidth: `${height}px`,
+            minWidth: `${minHeight}px`,
+            maxWidth: `${maxHeight}px`,
             flexShrink: 0,
             cursor: onClick ? "pointer" : "default",
           }}
@@ -446,11 +448,12 @@ export function BookCard({
           onMouseUp={longPressHandlers.onMouseUp}
         >
           <Card.Section style={{ position: "relative" }}>
-            <BookCoverImage
+            <BookCover
               key={coverUrl}
               coverUrl={coverUrl}
               title={title}
-              height={height}
+              minHeight={minHeight}
+              maxHeight={maxHeight}
               timestamp={updatedAt}
             />
             {!menuOpened &&

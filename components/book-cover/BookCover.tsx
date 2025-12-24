@@ -4,16 +4,18 @@ import { useImageUrl } from "../../utils/imageUrl";
 
 // Inner component that manages its own loading state
 // Keyed by coverUrl so it remounts and resets state when URL changes
-export function BookCoverImage({
+export function BookCover({
   coverUrl,
   title,
-  height,
+  minHeight,
+  maxHeight,
   radius = "sm",
   timestamp,
 }: {
   coverUrl?: string;
   title?: string;
-  height?: number;
+  minHeight?: number;
+  maxHeight?: number;
   radius?: string;
   timestamp?: number | string;
 }) {
@@ -26,11 +28,11 @@ export function BookCoverImage({
       coverUrl,
       timestamp ? { timestamp } : undefined,
     );
-    return `${baseUrl}?width=${height ? height * 2 : 120}&format=webp`;
-  }, [coverUrl, buildImageUrl, timestamp, height]);
+    return `${baseUrl}?width=${maxHeight ? maxHeight * 2 : 120}&format=webp`;
+  }, [coverUrl, buildImageUrl, timestamp, maxHeight]);
 
   if (!coverUrl || !imageUrl) {
-    return <Skeleton height={height} />;
+    return <Skeleton mih={minHeight} maw={maxHeight} />;
   }
 
   return (
@@ -42,17 +44,23 @@ export function BookCoverImage({
       }}
     >
       {imageLoading && (
-        <Skeleton height={height} style={{ position: "absolute", inset: 0 }} />
+        <Skeleton
+          mih={minHeight}
+          maw={maxHeight}
+          style={{ position: "absolute", inset: 0 }}
+        />
       )}
       <Image
         radius={radius}
         src={imageUrl}
         alt={`Cover for ${title}`}
-        mah={height}
-        maw={height}
+        mah={maxHeight}
+        maw={maxHeight}
+        mih={minHeight}
+        miw={minHeight}
         fit="cover"
         loading="lazy"
-        fallbackSrc={`https://placehold.co/${height}x${height}?text=No Cover Found`}
+        fallbackSrc={`https://placehold.co/${maxHeight}x${maxHeight}?text=No Cover Found`}
         style={{
           imageRendering: "auto",
           opacity: imageLoading ? 0 : 1,

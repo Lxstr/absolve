@@ -10,7 +10,7 @@ import {
 import { Icon } from "@iconify/react";
 import { usePlayer, getProgress, playBook } from "../utils/player";
 import { usePlayerPreferences } from "../utils/preferences";
-import { BookCoverImage } from "./book-cover/BookCover";
+import { BookCover } from "./book-cover/BookCover";
 
 export function MiniPlayer() {
   const {
@@ -79,10 +79,10 @@ export function MiniPlayer() {
       <Box m="6px">
         <Group gap="sm" wrap="nowrap" justify="space-between">
           <Group align="center" gap="xs" wrap="nowrap">
-            <BookCoverImage
+            <BookCover
               coverUrl={book.coverUrl}
               title={book.title}
-              height={46}
+              maxHeight={46}
               radius="sm"
             />
             <Box>

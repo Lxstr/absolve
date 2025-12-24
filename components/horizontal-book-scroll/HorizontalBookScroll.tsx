@@ -320,7 +320,6 @@ export default function HorizontalBookScroll({
   const hasHydrated = useHasHydrated();
   const { openLogin } = useAuthModal();
   const minCardSize = usePlayerPreferences((s) => s.minCardSize);
-  const height = minCardSize;
 
   // Open login modal if no token (only after hydration from localStorage)
   useEffect(() => {
@@ -722,12 +721,12 @@ export default function HorizontalBookScroll({
             overflowX: "auto",
             overflowY: "hidden",
             WebkitOverflowScrolling: "touch",
-            height: `${height}px`,
+            height: `${minCardSize}px`,
           }}
         >
           {Array.from({ length: 10 }, (_, i) => (
             <BookCard
-              height={height}
+              maxHeight={minCardSize}
               key={`skeleton-${Date.now()}-${i}`}
             ></BookCard>
           ))}
@@ -750,7 +749,7 @@ export default function HorizontalBookScroll({
           {books.map((book) => (
             <BookCard
               key={book.id}
-              height={height}
+              maxHeight={minCardSize}
               book={book}
               onClick={() => navigate(`/book/${book.id}`)}
               menuOpened={openMenuId === book.id}
@@ -771,7 +770,9 @@ export default function HorizontalBookScroll({
                   {/* Skeleton cards that match the exact size of real cards */}
                   {Array.from({ length: 3 }, (_, i) => {
                     const skeletonId = `skeleton-${data?.pages.length || 0}-${i}`;
-                    return <BookCard height={height} key={skeletonId} />;
+                    return (
+                      <BookCard maxHeight={minCardSize} key={skeletonId} />
+                    );
                   })}
                 </>
               )}
