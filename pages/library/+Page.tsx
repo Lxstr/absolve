@@ -116,6 +116,14 @@ async function fetchBooks({
         };
       };
       title?: string;
+      collapsedSeries?: {
+        id: string;
+        name: string;
+        nameIgnorePrefix?: string;
+        sequence?: string | null;
+        numBooks?: number;
+        libraryItemIds?: string[];
+      };
       userMediaProgress?: {
         id: string;
         libraryItemId: string;
@@ -162,6 +170,14 @@ async function fetchBooks({
       };
     };
     title?: string;
+    collapsedSeries?: {
+      id: string;
+      name: string;
+      nameIgnorePrefix?: string;
+      sequence?: string | null;
+      numBooks?: number;
+      libraryItemIds?: string[];
+    };
     userMediaProgress?: {
       id: string;
       libraryItemId: string;
@@ -177,17 +193,39 @@ async function fetchBooks({
     };
   };
 
-  const books = items.map((item: LibraryItem) => ({
-    id: item.id,
-    title: item.media?.metadata?.title || item.title || "Unknown Title",
-    author:
-      item.media?.metadata?.authorName ||
-      item.media?.metadata?.authors?.[0]?.name,
-    publishedYear: item.media?.metadata?.publishedYear,
-    coverUrl: item.id ? `/api/items/${item.id}/cover` : undefined,
-    updatedAt: item.updatedAt,
-    userMediaProgress: item.userMediaProgress,
-  }));
+  const books = items.map((item: LibraryItem) => {
+    // Handle collapsed series - use series name and ID
+    if (item.collapsedSeries) {
+      // Use the first book's cover from the series
+      const firstBookId = item.collapsedSeries.libraryItemIds?.[0] || item.id;
+      return {
+        id: item.collapsedSeries.id,
+        title: item.collapsedSeries.name,
+        author: undefined,
+        publishedYear: undefined,
+        coverUrl: firstBookId ? `/api/items/${firstBookId}/cover` : undefined,
+        updatedAt: item.updatedAt,
+        userMediaProgress: item.userMediaProgress,
+        isCollapsedSeries: true,
+        numBooks:
+          item.collapsedSeries.numBooks ||
+          item.collapsedSeries.libraryItemIds?.length ||
+          0,
+      };
+    }
+    // Regular book item
+    return {
+      id: item.id,
+      title: item.media?.metadata?.title || item.title || "Unknown Title",
+      author:
+        item.media?.metadata?.authorName ||
+        item.media?.metadata?.authors?.[0]?.name,
+      publishedYear: item.media?.metadata?.publishedYear,
+      coverUrl: item.id ? `/api/items/${item.id}/cover` : undefined,
+      updatedAt: item.updatedAt,
+      userMediaProgress: item.userMediaProgress,
+    };
+  });
 
   const total = data.total || items.length;
   const hasMore = (pageParam + 1) * limit < total;

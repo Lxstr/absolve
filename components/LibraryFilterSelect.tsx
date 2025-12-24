@@ -118,7 +118,8 @@ export function LibraryFilterSelect() {
       opened={opened}
       onChange={setOpened}
       closeOnClickOutside={true}
-      closeOnEscape={true}
+      closeOnEscape={false}
+      clickOutsideEvents={["mouseup", "touchend"]}
     >
       <Popover.Target>
         <ActionIcon
@@ -137,22 +138,14 @@ export function LibraryFilterSelect() {
           />
         </ActionIcon>
       </Popover.Target>
-      <Popover.Dropdown
-        className="bg-toolbar"
-        w={300}
-        p="md"
-        onClick={(e) => {
-          // Prevent clicks inside the dropdown from closing the popover
-          e.stopPropagation();
-        }}
-      >
+      <Popover.Dropdown className="bg-toolbar" w={300} p="md">
         <Stack gap="md">
           <Select
             label="Author"
             placeholder="Search authors..."
             searchable
             clearable
-            comboboxProps={{ withinPortal: true }}
+            comboboxProps={{ withinPortal: false }}
             data={authorOptions}
             value={authorId}
             onChange={(value) => {
@@ -186,7 +179,7 @@ export function LibraryFilterSelect() {
             placeholder="Search series..."
             searchable
             clearable
-            comboboxProps={{ withinPortal: true }}
+            comboboxProps={{ withinPortal: false }}
             data={seriesOptions}
             value={seriesId}
             onChange={(value) => {
@@ -212,7 +205,7 @@ export function LibraryFilterSelect() {
             placeholder="Search collections..."
             searchable
             clearable
-            comboboxProps={{ withinPortal: true }}
+            comboboxProps={{ withinPortal: false }}
             data={collectionOptions}
             value={collectionId}
             onChange={(value) => {

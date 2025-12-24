@@ -6,6 +6,9 @@ export type Book = {
   publishedYear?: string;
   coverUrl?: string;
   updatedAt?: string;
+  userMediaProgress?: UserMediaProgress;
+  isCollapsedSeries?: boolean;
+  numBooks?: number;
 };
 
 export type UserMediaProgress = {

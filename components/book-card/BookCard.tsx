@@ -1,4 +1,4 @@
-import { Card, Text, Skeleton, Menu, ActionIcon } from "@mantine/core";
+import { Card, Text, Menu, ActionIcon, Badge } from "@mantine/core";
 import { useState, useRef, useEffect } from "react";
 import type { Book, LibraryItemExpanded } from "../../utils/types";
 import { usePlayerPreferences } from "../../utils/preferences";
@@ -99,7 +99,15 @@ export function BookCard({
   onMenuChange,
   maxHeight,
 }: BookCardProps) {
-  const { id, title, author, coverUrl, updatedAt } = book || {};
+  const {
+    id,
+    title,
+    author,
+    coverUrl,
+    updatedAt,
+    isCollapsedSeries,
+    numBooks,
+  } = book || {};
   const { showTitle, showAuthor } = usePlayerPreferences();
   const { token } = useSession();
   const queryClient = useQueryClient();
@@ -456,6 +464,29 @@ export function BookCard({
               maxHeight={maxHeight}
               timestamp={updatedAt}
             />
+            {isCollapsedSeries && numBooks && numBooks > 0 && (
+              <Badge
+                size="sm"
+                variant="filled"
+                color="dark"
+                // className="dark:bg-black! light:bg-gray-50!"
+                style={{
+                  position: "absolute",
+                  top: 8,
+                  right: 8,
+                  opacity: 0.9,
+                  zIndex: 10,
+                }}
+              >
+                <Text
+                  size="xs"
+                  className="dark:text-gray-50! light:text-gray-800!"
+                  fw={600}
+                >
+                  {numBooks} {numBooks === 1 ? "" : ""}
+                </Text>
+              </Badge>
+            )}
             {!menuOpened &&
             !isLoadingExpanded &&
             (isMouseHovered || isKeyboardFocused) &&
