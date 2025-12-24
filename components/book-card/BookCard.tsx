@@ -472,8 +472,8 @@ export function BookCard({
                 // className="dark:bg-black! light:bg-gray-50!"
                 style={{
                   position: "absolute",
-                  top: 8,
-                  right: 8,
+                  bottom: 8,
+                  left: 8,
                   opacity: 0.9,
                   zIndex: 10,
                 }}

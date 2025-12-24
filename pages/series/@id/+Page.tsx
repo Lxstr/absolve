@@ -12,11 +12,7 @@ import { useState, useMemo, useEffect } from "react";
 import { useUI } from "../../../utils/ui";
 import type { Book } from "../../../utils/types";
 import { usePlayerPreferences } from "../../../utils/preferences";
-import {
-  useLibrarySort,
-  getApiSortField,
-  type SortField,
-} from "../../../utils/librarySort";
+import { getApiSortField, type SortField } from "../../../utils/librarySort";
 import { VerticalBookGrid } from "../../../components/vertical-book-grid/VerticalBookGrid";
 
 const LIBRARY_ID = "9535b62f-0c2f-429b-8cc6-fe4160c91281";
@@ -103,7 +99,7 @@ async function fetchBooks({
   token: string;
   limit?: number;
   etag?: string;
-  sortField?: SortField;
+  sortField?: SortField | string;
   sortDesc?: number;
   filter?: string;
   endpoint?: string;
@@ -123,7 +119,13 @@ async function fetchBooks({
     headers["If-None-Match"] = etag;
   }
 
-  const apiSortField = sortField ? getApiSortField(sortField as SortField) : "";
+  // Use sortField directly if it's a string (for sequence), otherwise convert via getApiSortField
+  const apiSortField =
+    typeof sortField === "string"
+      ? sortField
+      : sortField
+        ? getApiSortField(sortField as SortField)
+        : "";
 
   const params: Record<string, string> = {
     limit: limit.toString(),
@@ -238,7 +240,9 @@ export default function Page() {
   const seriesId = pageContext.routeParams?.id;
   const { token, username } = useSession();
   const queryClient = useQueryClient();
-  const { sortField, sortDesc } = useLibrarySort();
+  // Always sort by sequence for series pages
+  const sortField = "sequence";
+  const sortDesc = 0; // ascending
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const pageSize = 20;
   const endpoint = `libraries/${LIBRARY_ID}/items`;
