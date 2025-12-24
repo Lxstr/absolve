@@ -196,7 +196,8 @@
   /* End Navbar */
 
   /* Modals */
-  div.mantine-Modal-inner {
+  div.mantine-Modal-inner,
+  div.mantine-Modal-content {
     padding-bottom: calc(
       env(safe-area-inset-bottom, 0px) +
         var(--modal-inner-y-offset, var(--modal-y-offset))
