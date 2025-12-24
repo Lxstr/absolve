@@ -29,6 +29,19 @@ export function PullToRefresh({
 
   // Find the scrollable container
   const getScrollContainer = useCallback(() => {
+    // First, check if there's an active TabCache scroll container
+    // TabCache creates divs with data-cache-id and overflowY: auto
+    // The active one won't have display: none
+    const cachedViews = document.querySelectorAll('[data-cache-id]');
+    for (const view of cachedViews) {
+      const computedStyle = window.getComputedStyle(view as HTMLElement);
+      if (computedStyle.display !== 'none') {
+        // This is the active scroll container
+        return view as HTMLElement;
+      }
+    }
+    
+    // Fallback to provided ref
     if (scrollElementRef?.current) {
       return scrollElementRef.current;
     }
@@ -300,35 +313,65 @@ export function PullToRefresh({
   useEffect(() => {
     if (disabled) return;
 
-    const container = getScrollContainer();
+    // Use a stable parent container for event listeners
+    // This ensures events work even when TabCache switches active containers
+    const stableContainer = scrollElementRef?.current || 
+      (document.querySelector('[data-mantine-component="AppShell.Main"]') as HTMLElement) ||
+      document.documentElement;
 
-    // Add overscroll-behavior to prevent browser default pull-to-refresh
-    const originalOverscroll = container.style.overscrollBehavior;
-    container.style.overscrollBehavior = "contain";
+    // Apply overscroll-behavior to all potential scroll containers
+    const cachedViews = document.querySelectorAll('[data-cache-id]');
+    const originalOverscrolls = new Map<HTMLElement, string>();
+    cachedViews.forEach((view) => {
+      const el = view as HTMLElement;
+      originalOverscrolls.set(el, el.style.overscrollBehavior);
+      el.style.overscrollBehavior = "contain";
+    });
+    // Also apply to stable container
+    const originalOverscroll = stableContainer.style.overscrollBehavior;
+    stableContainer.style.overscrollBehavior = "contain";
 
-    // Attach events to the container instead of window
-    // This ensures dropdowns (in portals) won't trigger pull-to-refresh
-    container.addEventListener("touchstart", handleTouchStart, {
+    // Attach events to the stable container
+    // Handlers will dynamically find the active scroll container
+    stableContainer.addEventListener("touchstart", handleTouchStart, {
       passive: false,
     });
-    container.addEventListener("touchmove", handleTouchMove, {
+    stableContainer.addEventListener("touchmove", handleTouchMove, {
       passive: false,
     });
-    container.addEventListener("touchend", handleTouchEnd);
-    container.addEventListener("mousedown", handleMouseDown);
-    container.addEventListener("mousemove", handleMouseMove);
-    container.addEventListener("mouseup", handleMouseUp);
-    container.addEventListener("scroll", handleScroll, { passive: true });
+    stableContainer.addEventListener("touchend", handleTouchEnd);
+    stableContainer.addEventListener("mousedown", handleMouseDown);
+    stableContainer.addEventListener("mousemove", handleMouseMove);
+    stableContainer.addEventListener("mouseup", handleMouseUp);
+    
+    // Attach scroll listeners to all potential scroll containers
+    const scrollHandlers: Array<{ element: HTMLElement; handler: () => void }> = [];
+    cachedViews.forEach((view) => {
+      const el = view as HTMLElement;
+      el.addEventListener("scroll", handleScroll, { passive: true });
+      scrollHandlers.push({ element: el, handler: handleScroll });
+    });
+    // Also attach to stable container
+    stableContainer.addEventListener("scroll", handleScroll, { passive: true });
+    scrollHandlers.push({ element: stableContainer, handler: handleScroll });
 
     return () => {
-      container.style.overscrollBehavior = originalOverscroll;
-      container.removeEventListener("touchstart", handleTouchStart);
-      container.removeEventListener("touchmove", handleTouchMove);
-      container.removeEventListener("touchend", handleTouchEnd);
-      container.removeEventListener("mousedown", handleMouseDown);
-      container.removeEventListener("mousemove", handleMouseMove);
-      container.removeEventListener("mouseup", handleMouseUp);
-      container.removeEventListener("scroll", handleScroll);
+      // Restore original overscroll behavior
+      originalOverscrolls.forEach((original, el) => {
+        el.style.overscrollBehavior = original;
+      });
+      stableContainer.style.overscrollBehavior = originalOverscroll;
+      
+      // Remove event listeners
+      stableContainer.removeEventListener("touchstart", handleTouchStart);
+      stableContainer.removeEventListener("touchmove", handleTouchMove);
+      stableContainer.removeEventListener("touchend", handleTouchEnd);
+      stableContainer.removeEventListener("mousedown", handleMouseDown);
+      stableContainer.removeEventListener("mousemove", handleMouseMove);
+      stableContainer.removeEventListener("mouseup", handleMouseUp);
+      scrollHandlers.forEach(({ element, handler }) => {
+        element.removeEventListener("scroll", handler);
+      });
     };
   }, [
     disabled,
@@ -339,7 +382,7 @@ export function PullToRefresh({
     handleMouseMove,
     handleMouseUp,
     handleScroll,
-    getScrollContainer,
+    scrollElementRef,
   ]);
 
   // Calculate progress: 1.0 when pullDistance equals threshold (full pull)
