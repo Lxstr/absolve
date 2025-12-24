@@ -33,11 +33,9 @@ const CachedView = memo(
       <div
         ref={containerRef}
         data-cache-id={cacheId}
+        className="cached-tab-view"
         style={{
-          // Hide inactive routes from layout while keeping them mounted
           display: isActive ? "block" : "none",
-          height: "100%",
-          overflowY: "auto",
         }}
         aria-hidden={!isActive}
       >

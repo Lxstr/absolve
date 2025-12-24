@@ -260,36 +260,90 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     }
   }, [fontSize]);
 
+  // Helper function to find the active scroll container
+  // TabCache creates divs with data-cache-id and overflowY: auto
+  // The active one won't have display: none
+  const getScrollContainer = useCallback(() => {
+    // First, check if there's an active TabCache scroll container
+    const cachedViews = document.querySelectorAll('[data-cache-id]');
+    for (const view of cachedViews) {
+      const computedStyle = window.getComputedStyle(view as HTMLElement);
+      if (computedStyle.display !== 'none') {
+        // This is the active scroll container
+        return view as HTMLElement;
+      }
+    }
+    
+    // Fallback to main element
+    if (mainRef.current) {
+      return mainRef.current;
+    }
+    
+    // Try to find the main element
+    const main = document.querySelector(
+      '[data-mantine-component="AppShell.Main"]',
+    ) as HTMLElement;
+    if (main) {
+      return main;
+    }
+    
+    // Fallback to document element
+    return document.documentElement || document.body;
+  }, []);
+
   // Handle navbar hide/show on scroll
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    let mainElement: HTMLElement | null = null;
+    let scrollElement: HTMLElement | null = null;
     let frameId: number | null = null;
     let cleanup: (() => void) | null = null;
     let rafId: number | null = null;
     let ticking = false;
 
     const setupScrollListener = () => {
-      mainElement = mainRef.current;
-      if (!mainElement) {
-        // Retry on next frame if ref not ready
+      // Clean up previous listener if it exists
+      cleanup?.();
+      
+      scrollElement = getScrollContainer();
+      if (!scrollElement) {
+        // Retry on next frame if element not ready
         frameId = requestAnimationFrame(setupScrollListener);
         return;
       }
 
+      // Reset scroll tracking when switching containers
+      lastScrollY.current = scrollElement.scrollTop;
+
       const handleScroll = () => {
-        if (!mainElement || ticking) return;
+        // Always get the current active scroll container
+        const activeScrollElement = getScrollContainer();
+        if (!activeScrollElement || ticking) return;
+
+        // If the active container changed, re-attach listener to the new one
+        if (activeScrollElement !== scrollElement) {
+          scrollElement?.removeEventListener("scroll", handleScroll);
+          scrollElement = activeScrollElement;
+          scrollElement.addEventListener("scroll", handleScroll, { passive: true });
+          lastScrollY.current = scrollElement.scrollTop;
+          // Reset scroll offsets when switching containers
+          headerScrollOffset.current = 0;
+          footerScrollOffset.current = 0;
+          document.documentElement.style.setProperty("--header-scroll-offset", "0px");
+          document.documentElement.style.setProperty("--footer-scroll-offset", "0px");
+        }
 
         ticking = true;
 
         rafId = requestAnimationFrame(() => {
-          if (!mainElement) {
+          // Re-fetch in case it changed during the frame
+          const currentActiveElement = getScrollContainer();
+          if (!currentActiveElement) {
             ticking = false;
             return;
           }
 
-          const currentScrollY = mainElement.scrollTop;
+          const currentScrollY = currentActiveElement.scrollTop;
           const scrollDelta = currentScrollY - lastScrollY.current;
 
           const headerElement = document.querySelector(
@@ -363,13 +417,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         );
       }
 
-      mainElement.addEventListener("scroll", handleScroll, { passive: true });
+      scrollElement.addEventListener("scroll", handleScroll, { passive: true });
 
       cleanup = () => {
         if (rafId !== null) {
           cancelAnimationFrame(rafId);
         }
-        mainElement?.removeEventListener("scroll", handleScroll);
+        scrollElement?.removeEventListener("scroll", handleScroll);
       };
     };
 
@@ -381,7 +435,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       }
       cleanup?.();
     };
-  }, []);
+  }, [getScrollContainer, urlPathname]); // Re-setup when route changes
 
   return (
     <QueryClientProvider client={queryClient}>

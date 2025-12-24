@@ -83,6 +83,7 @@ export function MiniPlayer() {
               coverUrl={book.coverUrl}
               title={book.title}
               maxHeight={46}
+              minHeight={46}
               radius="sm"
             />
             <Box>

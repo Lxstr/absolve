@@ -513,25 +513,28 @@ export function BookCard({
               </ActionIcon>
             ) : null}
           </Card.Section>
-          <Card.Section
-            px={0}
-            className="bg-transparent!"
-            style={{
-              paddingTop: "calc(var(--mantine-spacing-xs) * 0.5)",
-              paddingBottom: "var(--mantine-spacing-xs)",
-            }}
-          >
-            {title && showTitle && (
-              <Text size="sm" fw={500} lineClamp={2}>
-                {title}
-              </Text>
-            )}
-            {author && showAuthor && (
-              <Text size="sm" c="dimmed" lineClamp={1}>
-                {author}
-              </Text>
-            )}
-          </Card.Section>
+          {showTitle ||
+            (showAuthor && (
+              <Card.Section
+                px={0}
+                className="bg-transparent!"
+                style={{
+                  paddingTop: "calc(var(--mantine-spacing-xs) * 0.5)",
+                  paddingBottom: "var(--mantine-spacing-xs)",
+                }}
+              >
+                {title && showTitle && (
+                  <Text size="sm" fw={500} lineClamp={2}>
+                    {title}
+                  </Text>
+                )}
+                {author && showAuthor && (
+                  <Text size="sm" c="dimmed" lineClamp={1}>
+                    {author}
+                  </Text>
+                )}
+              </Card.Section>
+            ))}
         </Card>
       </Menu.Target>
 

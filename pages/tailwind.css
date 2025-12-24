@@ -209,6 +209,21 @@
   }
   /* End Modals */
 
+  .cached-tab-view {
+    padding-top: calc(
+      var(--app-shell-header-height) + env(safe-area-inset-top, 0px)
+    );
+    padding-bottom: calc(
+      var(--mini-player-height) + var(--app-shell-footer-height) +
+        env(safe-area-inset-bottom, 0px)
+    );
+    top: 0;
+    position: fixed;
+    height: 100vh !important;
+    overflow-y: auto;
+    width: -webkit-fill-available;
+  }
+
   /* Secondary Controls */
   .secondary-controls {
     padding-bottom: env(safe-area-inset-bottom, 0px) !important;
