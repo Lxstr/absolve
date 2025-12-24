@@ -406,6 +406,7 @@ export default function HorizontalBookScroll({
       return result as { books: Book[]; etag?: string };
     },
     staleTime: 5 * 60 * 1000,
+    refetchOnMount: false, // Don't refetch when component mounts - use cached data and rely on pull-to-refresh for manual updates
   });
 
   // Extract books array from the result
