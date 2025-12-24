@@ -1,11 +1,10 @@
-import { BookCard } from "../../components/book-card/BookCard";
-import { Container, SimpleGrid, Box, Skeleton } from "@mantine/core";
+import { Container, Box } from "@mantine/core";
+import { VerticalBookGrid } from "../../components/vertical-book-grid/VerticalBookGrid";
 import { useElementSize } from "@mantine/hooks";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { navigate } from "vike/client/router";
 import { useSession } from "../../utils/session";
 import { usePullToRefresh } from "../../utils/pullToRefresh";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useMemo } from "react";
 import type { Book } from "../../utils/types";
 import { usePlayerPreferences } from "../../utils/preferences";
 import {
@@ -241,7 +240,6 @@ export default function Page() {
   const { sortField, sortDesc } = useLibrarySort();
   const filters = useLibraryFilter();
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const observerTargetRef = useRef<HTMLDivElement>(null);
   const pageSize = 20;
   const endpoint = `libraries/${LIBRARY_ID}/items`;
   const minCardSize = usePlayerPreferences((s) => s.minCardSize);
@@ -377,31 +375,6 @@ export default function Page() {
   const books =
     data?.pages.flatMap((page: { books: Book[] }) => page.books) ?? [];
 
-  // Intersection Observer for infinite scroll
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting && hasNextPage && !isFetchingNextPage) {
-          fetchNextPage();
-        }
-      },
-      {
-        rootMargin: "200px", // Start loading before reaching the bottom
-      },
-    );
-
-    const currentTarget = observerTargetRef.current;
-    if (currentTarget) {
-      observer.observe(currentTarget);
-    }
-
-    return () => {
-      if (currentTarget) {
-        observer.unobserve(currentTarget);
-      }
-    };
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
-
   if (!token) {
     return (
       <Container className="mx-auto max-w-full! px-4! py-8!">
@@ -420,56 +393,19 @@ export default function Page() {
 
   return (
     <Container ref={containerRef} className="mx-auto max-w-full! px-4! py-4!">
-      {isLoading && books.length === 0 ? (
-        <SimpleGrid cols={gridCols} spacing="md">
-          {Array.from({ length: 12 }, (_, i) => (
-            <Skeleton
-              key={`loading-skeleton-${Date.now()}-${i}`}
-              height={minCardSize}
-              radius="md"
-            />
-          ))}
-        </SimpleGrid>
-      ) : (
-        <>
-          <SimpleGrid cols={gridCols} spacing="md">
-            {books.map((book) => (
-              <BookCard
-                key={book.id}
-                book={book}
-                height={minCardSize}
-                onClick={() => navigate(`/book/${book.id}`)}
-                menuOpened={openMenuId === book.id}
-                onMenuChange={(opened) => {
-                  setOpenMenuId(opened ? book.id : null);
-                }}
-              />
-            ))}
-            {/* Observer target for infinite scroll */}
-            {hasNextPage && (
-              <>
-                <div
-                  ref={observerTargetRef}
-                  style={{ minWidth: "1px", height: "1px" }}
-                />
-                {isFetchingNextPage &&
-                  Array.from({ length: 6 }, (_, i) => (
-                    <Skeleton
-                      key={`next-page-skeleton-${Date.now()}-${i}`}
-                      height={minCardSize}
-                      radius="md"
-                    />
-                  ))}
-              </>
-            )}
-          </SimpleGrid>
-          {books.length === 0 && !isLoading && (
-            <Box py="xl" ta="center">
-              No books found in your library.
-            </Box>
-          )}
-        </>
-      )}
+      <VerticalBookGrid
+        books={books}
+        isLoading={isLoading}
+        gridCols={gridCols}
+        minCardSize={minCardSize}
+        openMenuId={openMenuId}
+        onMenuChange={(opened, bookId) => {
+          setOpenMenuId(opened ? bookId : null);
+        }}
+        hasNextPage={hasNextPage ?? false}
+        isFetchingNextPage={isFetchingNextPage}
+        onLoadMore={fetchNextPage}
+      />
     </Container>
   );
 }
