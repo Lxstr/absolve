@@ -1,4 +1,4 @@
-import { SimpleGrid, Box, Skeleton } from "@mantine/core";
+import { Box, Skeleton } from "@mantine/core";
 import { useEffect, useRef } from "react";
 import { navigate } from "vike/client/router";
 import type { Book } from "../../utils/types";
@@ -7,7 +7,6 @@ import { BookCard } from "../book-card/BookCard";
 interface VerticalBookGridProps {
   books: Book[];
   isLoading: boolean;
-  gridCols: number;
   minCardSize: number;
   openMenuId: string | null;
   onMenuChange: (opened: boolean, bookId: string) => void;
@@ -19,7 +18,6 @@ interface VerticalBookGridProps {
 export function VerticalBookGrid({
   books,
   isLoading,
-  gridCols,
   minCardSize,
   openMenuId,
   onMenuChange,
@@ -62,12 +60,18 @@ export function VerticalBookGrid({
     };
   }, [hasNextPage, isFetchingNextPage]);
 
+  // CSS Grid with auto-fill - browser calculates columns automatically
+  const gridStyle: React.CSSProperties = {
+    display: "grid",
+    gridTemplateColumns: `repeat(auto-fill, minmax(${minCardSize}px, 1fr))`,
+    gap: "16px", // md spacing
+  };
+
   if (isLoading && books.length === 0) {
-    // Create enough skeletons to fill at least 3-4 rows
-    const skeletonCount = Math.max(gridCols * 4, 12);
+    // Create enough skeletons - CSS will handle the layout
     return (
-      <SimpleGrid cols={gridCols} spacing="md">
-        {Array.from({ length: skeletonCount }, (_, i) => (
+      <div style={gridStyle}>
+        {Array.from({ length: 12 }, (_, i) => (
           <Skeleton
             key={`loading-skeleton-${Date.now()}-${i}`}
             style={{
@@ -77,13 +81,13 @@ export function VerticalBookGrid({
             radius="md"
           />
         ))}
-      </SimpleGrid>
+      </div>
     );
   }
 
   return (
     <>
-      <SimpleGrid cols={gridCols} spacing="md">
+      <div style={gridStyle}>
         {books.map((book) => (
           <BookCard
             key={book.id}
@@ -112,16 +116,16 @@ export function VerticalBookGrid({
             }}
           />
         )}
-        {/* Loading skeletons for next page - ensure they align with grid */}
+        {/* Loading skeletons for next page - CSS will handle the layout */}
         {hasNextPage && isFetchingNextPage &&
-          Array.from({ length: Math.max(gridCols, 6) }, (_, i) => (
+          Array.from({ length: 6 }, (_, i) => (
             <Skeleton
               key={`next-page-skeleton-${Date.now()}-${i}`}
               height={minCardSize}
               radius="md"
             />
           ))}
-      </SimpleGrid>
+      </div>
       {books.length === 0 && !isLoading && (
         <Box py="xl" ta="center">
           No books found in your library.
