@@ -69,6 +69,9 @@ export function BookCover({
           transition: "opacity 0.2s",
           //   width: `${height}px`,
           //   height: `${height}px`,
+          aspectRatio: "1/1",
+          width: "100%",
+          height: "100%",
         }}
         onLoad={() => setImageLoading(false)}
         onError={() => setImageLoading(false)}
