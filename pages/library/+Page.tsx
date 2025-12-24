@@ -28,6 +28,7 @@ const queryKeys = {
     desc: number,
     filter: string,
     limit: number,
+    collapseSeries: boolean,
   ) =>
     [
       "absplayer",
@@ -38,6 +39,7 @@ const queryKeys = {
       desc,
       filter,
       limit,
+      collapseSeries,
     ] as const,
 };
 
@@ -52,6 +54,7 @@ async function fetchBooks({
   filter,
   endpoint,
   selection = "results",
+  collapseSeries = false,
 }: {
   pageParam?: number;
   token: string;
@@ -62,6 +65,7 @@ async function fetchBooks({
   filter?: string;
   endpoint?: string;
   selection?: string;
+  collapseSeries?: boolean;
 }): Promise<{
   books: Book[];
   total: number;
@@ -92,6 +96,11 @@ async function fetchBooks({
   // Add filter parameter if provided
   if (filter) {
     params.filter = filter;
+  }
+
+  // Add collapseSeries parameter if enabled
+  if (collapseSeries) {
+    params.collapseseries = "1";
   }
 
   const response = await authenticatedHttp.get<{
@@ -289,6 +298,7 @@ export default function Page() {
       sortDesc,
       filterString,
       pageSize,
+      filters.collapseSeries,
     ),
     enabled: !!token,
     initialPageParam: 0,
@@ -312,6 +322,7 @@ export default function Page() {
           sortDesc,
           filterString,
           pageSize,
+          filters.collapseSeries,
         ),
       );
 
@@ -329,6 +340,7 @@ export default function Page() {
         filter: filterString || undefined,
         endpoint,
         selection: "results",
+        collapseSeries: filters.collapseSeries,
       });
 
       // If 304 Not Modified (null returned), use cached data
@@ -346,6 +358,7 @@ export default function Page() {
           filter: filterString || undefined,
           endpoint,
           selection: "results",
+          collapseSeries: filters.collapseSeries,
         })) as {
           books: Book[];
           total: number;

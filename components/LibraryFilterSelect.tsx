@@ -1,4 +1,13 @@
-import { ActionIcon, Menu, Select, Stack, Button, Group } from "@mantine/core";
+import {
+  ActionIcon,
+  Popover,
+  Select,
+  Stack,
+  Button,
+  Group,
+  Switch,
+  Divider,
+} from "@mantine/core";
 import { Icon } from "@iconify/react";
 import { useLibraryFilter } from "../utils/libraryFilter";
 import { useQuery } from "@tanstack/react-query";
@@ -55,9 +64,11 @@ export function LibraryFilterSelect() {
     authorId,
     seriesId,
     collectionId,
+    collapseSeries,
     setAuthorId,
     setSeriesId,
     setCollectionId,
+    setCollapseSeries,
     clearFilters,
   } = useLibraryFilter();
 
@@ -101,19 +112,21 @@ export function LibraryFilterSelect() {
   }));
 
   return (
-    <Menu
+    <Popover
       position="bottom-end"
       withinPortal
       opened={opened}
       onChange={setOpened}
-      closeOnItemClick={false}
+      closeOnClickOutside={true}
+      closeOnEscape={true}
     >
-      <Menu.Target>
+      <Popover.Target>
         <ActionIcon
           variant="transparent"
           color="gray"
           size="lg"
           aria-label="Filter options"
+          onClick={() => setOpened((o) => !o)}
         >
           <Icon
             icon={
@@ -123,17 +136,48 @@ export function LibraryFilterSelect() {
             height={20}
           />
         </ActionIcon>
-      </Menu.Target>
-      <Menu.Dropdown className="bg-toolbar" w={300} p="md">
+      </Popover.Target>
+      <Popover.Dropdown
+        className="bg-toolbar"
+        w={300}
+        p="md"
+        onClick={(e) => {
+          // Prevent clicks inside the dropdown from closing the popover
+          e.stopPropagation();
+        }}
+      >
         <Stack gap="md">
           <Select
             label="Author"
             placeholder="Search authors..."
             searchable
             clearable
+            comboboxProps={{ withinPortal: true }}
             data={authorOptions}
             value={authorId}
-            onChange={(value) => setAuthorId(value)}
+            onChange={(value) => {
+              if (value === null) {
+                setAuthorId(null);
+              } else if (
+                typeof value === "string" &&
+                authorOptions.some((opt) => opt.value === value)
+              ) {
+                setAuthorId(value);
+              }
+            }}
+            onOptionSubmit={(value) => {
+              if (value === null) {
+                return;
+              }
+              if (typeof value === "string") {
+                const optionExists = authorOptions.some(
+                  (opt) => opt.value === value,
+                );
+                if (optionExists) {
+                  setAuthorId(value);
+                }
+              }
+            }}
             className="bg-toolbar"
           />
 
@@ -142,9 +186,24 @@ export function LibraryFilterSelect() {
             placeholder="Search series..."
             searchable
             clearable
+            comboboxProps={{ withinPortal: true }}
             data={seriesOptions}
             value={seriesId}
-            onChange={(value) => setSeriesId(value)}
+            onChange={(value) => {
+              if (value === null) {
+                setSeriesId(null);
+              } else if (
+                typeof value === "string" &&
+                seriesOptions.some((opt) => opt.value === value)
+              ) {
+                setSeriesId(value);
+              }
+            }}
+            onOptionSubmit={(value) => {
+              if (typeof value === "string") {
+                setSeriesId(value);
+              }
+            }}
             className="bg-toolbar"
           />
 
@@ -153,9 +212,24 @@ export function LibraryFilterSelect() {
             placeholder="Search collections..."
             searchable
             clearable
+            comboboxProps={{ withinPortal: true }}
             data={collectionOptions}
             value={collectionId}
-            onChange={(value) => setCollectionId(value)}
+            onChange={(value) => {
+              if (value === null) {
+                setCollectionId(null);
+              } else if (
+                typeof value === "string" &&
+                collectionOptions.some((opt) => opt.value === value)
+              ) {
+                setCollectionId(value);
+              }
+            }}
+            onOptionSubmit={(value) => {
+              if (typeof value === "string") {
+                setCollectionId(value);
+              }
+            }}
             className="bg-toolbar"
           />
 
@@ -172,8 +246,18 @@ export function LibraryFilterSelect() {
               </Button>
             </Group>
           )}
+          <Divider my="0" />
+          <Switch
+            withThumbIndicator={false}
+            label="Collapse series"
+            checked={collapseSeries}
+            onChange={(e) => setCollapseSeries(e.currentTarget.checked)}
+            labelPosition="left"
+            size="md"
+            styles={{ body: { justifyContent: "space-between" } }}
+          />
         </Stack>
-      </Menu.Dropdown>
-    </Menu>
+      </Popover.Dropdown>
+    </Popover>
   );
 }

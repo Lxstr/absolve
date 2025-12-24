@@ -5,12 +5,14 @@ export interface LibraryFilterState {
   authorId: string | null;
   seriesId: string | null;
   collectionId: string | null;
+  collapseSeries: boolean;
 }
 
 export interface LibraryFilterActions {
   setAuthorId: (id: string | null) => void;
   setSeriesId: (id: string | null) => void;
   setCollectionId: (id: string | null) => void;
+  setCollapseSeries: (collapse: boolean) => void;
   clearFilters: () => void;
 }
 
@@ -20,14 +22,17 @@ export const useLibraryFilter = create<
   authorId: null,
   seriesId: null,
   collectionId: null,
+  collapseSeries: false,
   setAuthorId: (id) => set({ authorId: id }),
   setSeriesId: (id) => set({ seriesId: id }),
   setCollectionId: (id) => set({ collectionId: id }),
+  setCollapseSeries: (collapse) => set({ collapseSeries: collapse }),
   clearFilters: () =>
     set({
       authorId: null,
       seriesId: null,
       collectionId: null,
+      collapseSeries: false,
     }),
 }));
 
