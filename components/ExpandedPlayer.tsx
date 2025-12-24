@@ -753,7 +753,8 @@ export function ExpandedPlayer() {
             onClose={() => setShowChapters(false)}
             title="Chapters"
             centered
-            size="lg"
+            size="md"
+            fullScreen={isMobile}
             styles={{
               body: {
                 padding: 0,
