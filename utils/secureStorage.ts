@@ -143,26 +143,12 @@ export async function setSecure(
       return false;
     }
 
-    // Log token format for debugging
-    console.log(`[secureStorage] Storing key "${key}":`, {
-      type: typeof value,
-      length: value.length,
-      isJWT: value.split(".").length === 3,
-      preview: value.substring(0, 30) + "..." + (value.length > 60 ? value.substring(value.length - 30) : ""),
-      firstChar: value[0],
-      lastChar: value[value.length - 1],
-    });
-
     const isNative = await isNativePlatform();
 
     if (isNative) {
       // Use native secure storage plugin
       const { SecureStorage } = await import("@aparajita/capacitor-secure-storage");
-      console.log(`[secureStorage] SecureStorage value:`, value);
-      console.log(`[secureStorage] Storing key "${key}" on native platform`);
-
       await SecureStorage.set(key, value);
-      console.log(`[secureStorage] Successfully stored key "${key}"`);
       return true;
     } else {
       // Web: Encrypt and store in localStorage
@@ -185,28 +171,18 @@ export async function getSecure(key: string): Promise<string | null> {
 
     if (isNative) {
       const { SecureStorage } = await import("@aparajita/capacitor-secure-storage");
-      console.log(`[secureStorage] Retrieving key "${key}" from native platform`);
       const result = await SecureStorage.get( key as string );
-      console.log(`[secureStorage] Get result for "${key}":`, {
-        result,
-        type: typeof result,
-        isString: typeof result === "string",
-        hasValue: result && typeof result === "object" && "value" in result,
-        hasData: result && typeof result === "object" && "data" in result,
-      });
-      // Handle case where result might be null
       if (!result) return null;
       
       // Check if result is an object with data property (plugin format)
       if (typeof result === "object" && "data" in result) {
         const data = (result as { data: string }).data;
         if (!data) return null;
-        // The data might be JSON-encoded (wrapped in quotes), try to parse it
+        // The data is JSON-encoded, parse it to get the actual value
         try {
           const parsed = JSON.parse(data);
           return typeof parsed === "string" ? parsed : data;
         } catch {
-          // If parsing fails, return the data as-is
           return data;
         }
       }
@@ -216,7 +192,7 @@ export async function getSecure(key: string): Promise<string | null> {
         return (result as { value: string }).value || null;
       }
       
-      // Otherwise assume result is the value directly (if plugin API changed)
+      // Otherwise assume result is the value directly
       return typeof result === "string" ? result : null;
     } else {
       // Web: Decrypt from localStorage
@@ -233,7 +209,6 @@ export async function getSecure(key: string): Promise<string | null> {
     )) {
       return null;
     }
-    console.error(`[secureStorage] Failed to get key "${key}":`, error);
     return null;
   }
 }
