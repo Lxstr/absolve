@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useState, useEffect } from "react";
-import { setSecure, getSecure, removeSecure, isNativePlatform } from "./secureStorage";
+import { setSecure, getSecure, removeSecure } from "./secureStorage";
 import { Preferences } from "@capacitor/preferences";
 import { tryRefreshAccessToken, isTokenExpiredOrExpiringSoon } from "./http";
 
@@ -258,20 +258,26 @@ export const useHasHydrated = () => {
   const [authCheckComplete, setAuthCheckComplete] = useState(false);
 
   useEffect(() => {
-    const unsub = useSession.persist.onFinishHydration(async () => {
-      setHydrated(true);
+    console.log("[session] useHasHydrated hook mounted, hasHydrated:", useSession.persist.hasHydrated());
+    
+    async function runTokenRestoration() {
       
       // Load username/serverUrl from Capacitor Preferences on native
+      let loadedUsername: string | null = null;
+      let loadedServerUrl: string | null = null;
       try {
         const { Capacitor } = await import("@capacitor/core");
         if (Capacitor.isNativePlatform()) {
           const usernameResult = await Preferences.get({ key: "absolve_username" });
           const serverUrlResult = await Preferences.get({ key: "absolve_server_url" });
           
-          if (usernameResult.value || serverUrlResult.value) {
+          loadedUsername = usernameResult.value || null;
+          loadedServerUrl = serverUrlResult.value || null;
+          
+          if (loadedUsername || loadedServerUrl) {
             useSession.setState({
-              username: usernameResult.value || null,
-              serverUrl: serverUrlResult.value || null,
+              username: loadedUsername,
+              serverUrl: loadedServerUrl,
             });
           }
         }
@@ -282,11 +288,25 @@ export const useHasHydrated = () => {
       // Load tokens from secure storage after hydration
       // Only reload if we have persisted session data (username/serverUrl) indicating we were logged in
       // If persisted state is empty/null, it means we logged out, so don't reload tokens
+      // Check both: loaded values from Preferences (native) and localStorage (for web)
+      const storeState = useSession.getState();
       const persistedSession = getPersistedSession();
-      const hasPersistedSession = persistedSession && (persistedSession.username || persistedSession.serverUrl);
+      // Use loaded values directly (source of truth for native) OR check localStorage (for web)
+      const hasPersistedSession = 
+        (loadedUsername || loadedServerUrl) || // From Preferences (native) - directly use loaded values
+        (persistedSession && (persistedSession.username || persistedSession.serverUrl)); // From localStorage (web)
       
       const token = await getSecure("absolve_access_token");
-      const serverUrl = useSession.getState().serverUrl;
+      const serverUrl = loadedServerUrl || storeState.serverUrl || (persistedSession?.serverUrl || null);
+      const username = loadedUsername || storeState.username || (persistedSession?.username || null);
+      
+      console.log("[session] Hydration check:", {
+        hasPersistedSession,
+        hasToken: !!token,
+        loadedUsername,
+        loadedServerUrl,
+        tokenFromSecureStorage: !!token,
+      });
       
       // Only reload token if:
       // 1. Token exists in secure storage AND
@@ -303,10 +323,16 @@ export const useHasHydrated = () => {
           // Ignore
         }
         
-        useSession.getState().setSession({
+        console.log("[session] Restoring token from secure storage");
+        // Use setState directly to restore in-memory state without re-saving to secure storage
+        // (we just loaded from secure storage, so no need to save again)
+        useSession.setState({
           token: token,
           refreshToken: refreshToken,
+          username: username || undefined,
+          serverUrl: serverUrl || undefined,
         });
+        console.log("[session] Token restored successfully");
       } else if (!hasPersistedSession && token) {
         // If no persisted session (logged out) but secure storage still has token,
         // clear secure storage to prevent reload on next hydration
@@ -321,11 +347,12 @@ export const useHasHydrated = () => {
         }
       }
       
-      // On web: If we have a serverUrl (or are in dev mode with proxy) but no valid access token (or it's expired),
-      // attempt to refresh using the HTTP-only cookie
-      // This handles the case where user closes browser and reopens - cookie persists
+      // If we have a serverUrl (or are in dev mode with proxy) but no valid access token (or it's expired),
+      // attempt to refresh using the refresh token
+      // - Web: Uses HTTP-only cookie (automatically sent)
+      // - Native: Uses refresh token from secure storage in x-refresh-token header
       const isDev = import.meta.env.DEV;
-      const shouldAttemptRefresh = serverUrl || isDev; // In dev mode, proxy handles routing
+      const shouldAttemptRefresh = (serverUrl || isDev) && hasPersistedSession; // Only if we have session data
       
       if (shouldAttemptRefresh) {
         const currentToken = token || useSession.getState().token;
@@ -339,7 +366,7 @@ export const useHasHydrated = () => {
               console.log("[session] Silent refresh successful");
               // Token is already set by tryRefreshAccessToken
             } else {
-              console.log("[session] Silent refresh failed - refresh token cookie may have expired");
+              console.log("[session] Silent refresh failed - refresh token may have expired");
               // Don't clear session here - let the app show login modal if needed
             }
           } catch (error) {
@@ -351,8 +378,25 @@ export const useHasHydrated = () => {
       
       // Mark auth check as complete - now it's safe to check if we need to show login modal
       setAuthCheckComplete(true);
-    });
-    return unsub;
+    }
+    
+    // Check if hydration is already complete (might have happened before listener was set up)
+    const alreadyHydrated = useSession.persist.hasHydrated();
+    if (alreadyHydrated) {
+      console.log("[session] Hydration already complete, running token restoration immediately");
+      setHydrated(true);
+      // Run the restoration logic immediately
+      runTokenRestoration();
+    } else {
+      // Set up listener for when hydration completes
+      console.log("[session] Setting up hydration listener, waiting for Zustand to finish...");
+      const unsub = useSession.persist.onFinishHydration(async () => {
+        console.log("[session] Zustand hydration finished, starting token restoration");
+        setHydrated(true);
+        await runTokenRestoration();
+      });
+      return unsub;
+    }
   }, []);
 
   return hydrated && authCheckComplete;

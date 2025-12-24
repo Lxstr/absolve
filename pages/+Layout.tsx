@@ -33,6 +33,7 @@ import { Icon } from "@iconify/react";
 import { HeaderTitle } from "../components/HeaderTitle";
 import { useEffect } from "react";
 import { useMantineColorScheme } from "@mantine/core";
+import { useHasHydrated } from "../utils/session";
 // Query keys for Layout-specific queries
 const queryKeys = {
   book: (bookId: string) => ["absplayer", "book", bookId] as const,
@@ -200,6 +201,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const { showBorders, showCards, fontFamily, fontSize } =
     usePlayerPreferences();
   const { urlPathname } = usePageContext();
+  
+  // Ensure session hydration runs on app startup
+  // This hook triggers token restoration from secure storage
+  useHasHydrated();
   const isBookPage = urlPathname.startsWith("/book/");
   const isSeriesPage = urlPathname.startsWith("/series/");
   const mainRef = useRef<HTMLElement | null>(null);
