@@ -1,6 +1,6 @@
 import {
   ActionIcon,
-  Popover,
+  Modal,
   Select,
   Stack,
   Button,
@@ -112,40 +112,37 @@ export function LibraryFilterSelect() {
   }));
 
   return (
-    <Popover
-      position="bottom-end"
-      withinPortal
-      opened={opened}
-      onChange={setOpened}
-      closeOnClickOutside={true}
-      closeOnEscape={false}
-      clickOutsideEvents={["mouseup", "touchend"]}
-    >
-      <Popover.Target>
-        <ActionIcon
-          variant="transparent"
-          color="gray"
-          size="lg"
-          aria-label="Filter options"
-          onClick={() => setOpened((o) => !o)}
-        >
-          <Icon
-            icon={
-              hasActiveFilters ? "heroicons:funnel-solid" : "heroicons:funnel"
-            }
-            width={20}
-            height={20}
-          />
-        </ActionIcon>
-      </Popover.Target>
-      <Popover.Dropdown className="bg-toolbar" w={300} p="md">
+    <>
+      <ActionIcon
+        variant="transparent"
+        color="gray"
+        size="lg"
+        aria-label="Filter options"
+        onClick={() => setOpened(true)}
+      >
+        <Icon
+          icon={
+            hasActiveFilters ? "heroicons:funnel-solid" : "heroicons:funnel"
+          }
+          width={20}
+          height={20}
+        />
+      </ActionIcon>
+
+      <Modal
+        opened={opened}
+        onClose={() => setOpened(false)}
+        title="Filter options"
+        size="sm"
+        centered
+      >
         <Stack gap="md">
           <Select
             label="Author"
             placeholder="Search authors..."
             searchable
             clearable
-            comboboxProps={{ withinPortal: false }}
+            comboboxProps={{ withinPortal: true }}
             data={authorOptions}
             value={authorId}
             onChange={(value) => {
@@ -179,7 +176,7 @@ export function LibraryFilterSelect() {
             placeholder="Search series..."
             searchable
             clearable
-            comboboxProps={{ withinPortal: false }}
+            comboboxProps={{ withinPortal: true }}
             data={seriesOptions}
             value={seriesId}
             onChange={(value) => {
@@ -205,7 +202,7 @@ export function LibraryFilterSelect() {
             placeholder="Search collections..."
             searchable
             clearable
-            comboboxProps={{ withinPortal: false }}
+            comboboxProps={{ withinPortal: true }}
             data={collectionOptions}
             value={collectionId}
             onChange={(value) => {
@@ -250,7 +247,7 @@ export function LibraryFilterSelect() {
             styles={{ body: { justifyContent: "space-between" } }}
           />
         </Stack>
-      </Popover.Dropdown>
-    </Popover>
+      </Modal>
+    </>
   );
 }

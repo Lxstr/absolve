@@ -59,20 +59,51 @@ export function PullToRefresh({
 
   const startX = useRef<number | null>(null);
 
+  // Check if target is inside the scrollable container
+  const isInsideContainer = useCallback(
+    (target: HTMLElement | null, container: HTMLElement): boolean => {
+      if (!target) return false;
+      return container.contains(target);
+    },
+    [],
+  );
+
   const handleTouchStart = useCallback(
     (e: TouchEvent) => {
       if (disabled || isRefreshing || !isAtTop()) return;
+      
+      const container = getScrollContainer();
+      const target = e.target as HTMLElement;
+      
+      // Only start pull if touch is inside the main scrollable container
+      if (!isInsideContainer(target, container)) {
+        return;
+      }
+      
       startY.current = e.touches[0].clientY;
       startX.current = e.touches[0].clientX;
       currentY.current = e.touches[0].clientY;
       isPulling.current = false;
     },
-    [disabled, isRefreshing, isAtTop],
+    [disabled, isRefreshing, isAtTop, getScrollContainer, isInsideContainer],
   );
 
   const handleTouchMove = useCallback(
     (e: TouchEvent) => {
       if (startY.current === null || startX.current === null) return;
+
+      const container = getScrollContainer();
+      const target = e.target as HTMLElement;
+      
+      // Cancel pull if touch moves outside the container
+      if (!isInsideContainer(target, container)) {
+        isPulling.current = false;
+        setPullDistance(0);
+        startY.current = null;
+        startX.current = null;
+        currentY.current = null;
+        return;
+      }
 
       // Check if we're still at top, but don't cancel if we've already started pulling
       if (!isPulling.current && !isAtTop()) {
@@ -107,7 +138,7 @@ export function PullToRefresh({
         currentY.current = null;
       }
     },
-    [isAtTop, resistance, maxPull],
+    [isAtTop, resistance, maxPull, getScrollContainer, isInsideContainer],
   );
 
   const handleTouchEnd = useCallback(async () => {
@@ -141,16 +172,37 @@ export function PullToRefresh({
   const handleMouseDown = useCallback(
     (e: MouseEvent) => {
       if (disabled || isRefreshing || !isAtTop() || e.button !== 0) return;
+      
+      const container = getScrollContainer();
+      const target = e.target as HTMLElement;
+      
+      // Only start pull if click is inside the main scrollable container
+      if (!isInsideContainer(target, container)) {
+        return;
+      }
+      
       startY.current = e.clientY;
       currentY.current = e.clientY;
       isPulling.current = false;
     },
-    [disabled, isRefreshing, isAtTop],
+    [disabled, isRefreshing, isAtTop, getScrollContainer, isInsideContainer],
   );
 
   const handleMouseMove = useCallback(
     (e: MouseEvent) => {
       if (startY.current === null) return;
+
+      const container = getScrollContainer();
+      const target = e.target as HTMLElement;
+      
+      // Cancel pull if mouse moves outside the container
+      if (!isInsideContainer(target, container)) {
+        isPulling.current = false;
+        setPullDistance(0);
+        startY.current = null;
+        currentY.current = null;
+        return;
+      }
 
       // Check if we're still at top, but don't cancel if we've already started pulling
       if (!isPulling.current && !isAtTop()) {
@@ -181,7 +233,7 @@ export function PullToRefresh({
         currentY.current = null;
       }
     },
-    [isAtTop, resistance, maxPull],
+    [isAtTop, resistance, maxPull, getScrollContainer, isInsideContainer],
   );
 
   const handleMouseUp = useCallback(async () => {
@@ -254,28 +306,28 @@ export function PullToRefresh({
     const originalOverscroll = container.style.overscrollBehavior;
     container.style.overscrollBehavior = "contain";
 
-    // Use window for touch events to ensure they're captured properly
-    // Use container for mouse events and scroll
-    window.addEventListener("touchstart", handleTouchStart, {
+    // Attach events to the container instead of window
+    // This ensures dropdowns (in portals) won't trigger pull-to-refresh
+    container.addEventListener("touchstart", handleTouchStart, {
       passive: false,
     });
-    window.addEventListener("touchmove", handleTouchMove, {
+    container.addEventListener("touchmove", handleTouchMove, {
       passive: false,
     });
-    window.addEventListener("touchend", handleTouchEnd);
+    container.addEventListener("touchend", handleTouchEnd);
     container.addEventListener("mousedown", handleMouseDown);
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("mouseup", handleMouseUp);
+    container.addEventListener("mousemove", handleMouseMove);
+    container.addEventListener("mouseup", handleMouseUp);
     container.addEventListener("scroll", handleScroll, { passive: true });
 
     return () => {
       container.style.overscrollBehavior = originalOverscroll;
-      window.removeEventListener("touchstart", handleTouchStart);
-      window.removeEventListener("touchmove", handleTouchMove);
-      window.removeEventListener("touchend", handleTouchEnd);
+      container.removeEventListener("touchstart", handleTouchStart);
+      container.removeEventListener("touchmove", handleTouchMove);
+      container.removeEventListener("touchend", handleTouchEnd);
       container.removeEventListener("mousedown", handleMouseDown);
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("mouseup", handleMouseUp);
+      container.removeEventListener("mousemove", handleMouseMove);
+      container.removeEventListener("mouseup", handleMouseUp);
       container.removeEventListener("scroll", handleScroll);
     };
   }, [
