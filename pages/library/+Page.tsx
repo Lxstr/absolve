@@ -4,7 +4,7 @@ import { useElementSize } from "@mantine/hooks";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "../../utils/session";
 import { usePullToRefresh } from "../../utils/pullToRefresh";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import type { Book } from "../../utils/types";
 import { usePlayerPreferences } from "../../utils/preferences";
 import {
@@ -18,6 +18,28 @@ import {
 } from "../../utils/libraryFilter";
 
 const LIBRARY_ID = "9535b62f-0c2f-429b-8cc6-fe4160c91281";
+
+// Grid calculation constants
+const GRID_PADDING = 32; // Container padding (16px * 2)
+const GRID_GAP = 16; // md spacing between cards
+const NAVBAR_WIDTH = 150; // Navbar width on desktop
+const DESKTOP_BREAKPOINT = 640; // "sm" breakpoint
+const MIN_COLS = 2;
+const MAX_COLS = 10;
+
+// Calculate available width from window (cached)
+function getEstimatedAvailableWidth(): number {
+  if (typeof window === "undefined") return 0;
+  const isDesktop = window.innerWidth >= DESKTOP_BREAKPOINT;
+  const navbarWidth = isDesktop ? NAVBAR_WIDTH : 0;
+  return window.innerWidth - navbarWidth - GRID_PADDING;
+}
+
+// Calculate grid columns from available width and card size
+function calculateGridCols(availableWidth: number, minCardSize: number): number {
+  const cols = Math.floor((availableWidth + GRID_GAP) / (minCardSize + GRID_GAP));
+  return Math.max(MIN_COLS, Math.min(cols, MAX_COLS));
+}
 
 // Query keys
 const queryKeys = {
@@ -245,28 +267,35 @@ export default function Page() {
   const endpoint = `libraries/${LIBRARY_ID}/items`;
   const minCardSize = usePlayerPreferences((s) => s.minCardSize);
   const { ref: containerRef, width: containerWidth } = useElementSize();
+  
+  // Cache estimated window width to avoid recalculating on every render
+  const estimatedWidthRef = useRef<number | null>(null);
+  
+  useEffect(() => {
+    // Update cached estimate on mount and window resize
+    estimatedWidthRef.current = getEstimatedAvailableWidth();
+    
+    const handleResize = () => {
+      estimatedWidthRef.current = getEstimatedAvailableWidth();
+    };
+    
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   // Calculate grid columns based on minCardSize and available width
-  // Account for padding (md = 16px on each side = 32px total) and gap (md = 16px between cards)
+  // Memoized with stable calculation function
   const gridCols = useMemo(() => {
-    if (!containerWidth || containerWidth === 0) {
-      // Default fallback while measuring
-      return 3;
+    // Use measured width if available, otherwise use cached estimate
+    const availableWidth = containerWidth && containerWidth > 0
+      ? containerWidth - GRID_PADDING
+      : estimatedWidthRef.current ?? getEstimatedAvailableWidth();
+
+    if (availableWidth <= 0) {
+      return 3; // SSR or invalid width fallback
     }
 
-    const padding = 32; // Container padding (16px * 2)
-    const gap = 16; // md spacing between cards
-
-    // Calculate usable width (container width already accounts for navbar)
-    const usableWidth = containerWidth - padding;
-
-    // Calculate how many cards fit: (width - gaps) / (cardSize + gap)
-    // For n cards: n * cardSize + (n-1) * gap <= usableWidth
-    // Solving: n <= (usableWidth + gap) / (cardSize + gap)
-    const cols = Math.floor((usableWidth + gap) / (minCardSize + gap));
-
-    // Ensure minimum of 2 columns and maximum reasonable limit
-    return Math.max(2, Math.min(cols, 10));
+    return calculateGridCols(availableWidth, minCardSize);
   }, [minCardSize, containerWidth]);
 
   // Build filter string for API

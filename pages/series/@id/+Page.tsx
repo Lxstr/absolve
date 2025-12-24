@@ -8,7 +8,7 @@ import {
 import { usePageContext } from "vike-react/usePageContext";
 import { useSession } from "../../../utils/session";
 import { usePullToRefresh } from "../../../utils/pullToRefresh";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useUI } from "../../../utils/ui";
 import type { Book } from "../../../utils/types";
 import { usePlayerPreferences } from "../../../utils/preferences";
@@ -16,6 +16,28 @@ import { getApiSortField, type SortField } from "../../../utils/librarySort";
 import { VerticalBookGrid } from "../../../components/vertical-book-grid/VerticalBookGrid";
 
 const LIBRARY_ID = "9535b62f-0c2f-429b-8cc6-fe4160c91281";
+
+// Grid calculation constants
+const GRID_PADDING = 32; // Container padding (16px * 2)
+const GRID_GAP = 16; // md spacing between cards
+const NAVBAR_WIDTH = 150; // Navbar width on desktop
+const DESKTOP_BREAKPOINT = 640; // "sm" breakpoint
+const MIN_COLS = 2;
+const MAX_COLS = 10;
+
+// Calculate available width from window (cached)
+function getEstimatedAvailableWidth(): number {
+  if (typeof window === "undefined") return 0;
+  const isDesktop = window.innerWidth >= DESKTOP_BREAKPOINT;
+  const navbarWidth = isDesktop ? NAVBAR_WIDTH : 0;
+  return window.innerWidth - navbarWidth - GRID_PADDING;
+}
+
+// Calculate grid columns from available width and card size
+function calculateGridCols(availableWidth: number, minCardSize: number): number {
+  const cols = Math.floor((availableWidth + GRID_GAP) / (minCardSize + GRID_GAP));
+  return Math.max(MIN_COLS, Math.min(cols, MAX_COLS));
+}
 
 // Query keys
 const queryKeys = {
@@ -248,20 +270,35 @@ export default function Page() {
   const endpoint = `libraries/${LIBRARY_ID}/items`;
   const minCardSize = usePlayerPreferences((s) => s.minCardSize);
   const { ref: containerRef, width: containerWidth } = useElementSize();
+  
+  // Cache estimated window width to avoid recalculating on every render
+  const estimatedWidthRef = useRef<number | null>(null);
+  
+  useEffect(() => {
+    // Update cached estimate on mount and window resize
+    estimatedWidthRef.current = getEstimatedAvailableWidth();
+    
+    const handleResize = () => {
+      estimatedWidthRef.current = getEstimatedAvailableWidth();
+    };
+    
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   // Calculate grid columns based on minCardSize and available width
+  // Memoized with stable calculation function
   const gridCols = useMemo(() => {
-    if (!containerWidth || containerWidth === 0) {
-      return 3;
+    // Use measured width if available, otherwise use cached estimate
+    const availableWidth = containerWidth && containerWidth > 0
+      ? containerWidth - GRID_PADDING
+      : estimatedWidthRef.current ?? getEstimatedAvailableWidth();
+
+    if (availableWidth <= 0) {
+      return 3; // SSR or invalid width fallback
     }
 
-    const padding = 32; // Container padding (16px * 2)
-    const gap = 16; // md spacing between cards
-
-    const usableWidth = containerWidth - padding;
-    const cols = Math.floor((usableWidth + gap) / (minCardSize + gap));
-
-    return Math.max(2, Math.min(cols, 10));
+    return calculateGridCols(availableWidth, minCardSize);
   }, [minCardSize, containerWidth]);
 
   // Build filter string for series

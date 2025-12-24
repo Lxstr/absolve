@@ -63,9 +63,11 @@ export function VerticalBookGrid({
   }, [hasNextPage, isFetchingNextPage]);
 
   if (isLoading && books.length === 0) {
+    // Create enough skeletons to fill at least 3-4 rows
+    const skeletonCount = Math.max(gridCols * 4, 12);
     return (
       <SimpleGrid cols={gridCols} spacing="md">
-        {Array.from({ length: 12 }, (_, i) => (
+        {Array.from({ length: skeletonCount }, (_, i) => (
           <Skeleton
             key={`loading-skeleton-${Date.now()}-${i}`}
             style={{
@@ -99,23 +101,26 @@ export function VerticalBookGrid({
             }}
           />
         ))}
-        {/* Observer target for infinite scroll */}
+        {/* Observer target for infinite scroll - spans all columns */}
         {hasNextPage && (
-          <>
-            <div
-              ref={observerTargetRef}
-              style={{ minWidth: "1px", height: "1px" }}
-            />
-            {isFetchingNextPage &&
-              Array.from({ length: 6 }, (_, i) => (
-                <Skeleton
-                  key={`next-page-skeleton-${Date.now()}-${i}`}
-                  height={minCardSize}
-                  radius="md"
-                />
-              ))}
-          </>
+          <div
+            ref={observerTargetRef}
+            style={{
+              gridColumn: `1 / -1`,
+              minWidth: "1px",
+              height: "1px",
+            }}
+          />
         )}
+        {/* Loading skeletons for next page - ensure they align with grid */}
+        {hasNextPage && isFetchingNextPage &&
+          Array.from({ length: Math.max(gridCols, 6) }, (_, i) => (
+            <Skeleton
+              key={`next-page-skeleton-${Date.now()}-${i}`}
+              height={minCardSize}
+              radius="md"
+            />
+          ))}
       </SimpleGrid>
       {books.length === 0 && !isLoading && (
         <Box py="xl" ta="center">
