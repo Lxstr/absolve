@@ -14,6 +14,7 @@ import {
   Menu,
   Loader,
 } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import { Icon } from "@iconify/react";
 import {
   usePlayer,
@@ -79,6 +80,8 @@ export function ExpandedPlayer() {
     start: number;
     end: number;
   }> = (chapters?.length ? chapters : playbackSession?.chapters) ?? [];
+
+  const isMobile = useMediaQuery("(max-width: 768px)");
 
   // Debug: Log chapters on Android
   useEffect(() => {
