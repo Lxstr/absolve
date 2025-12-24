@@ -139,7 +139,6 @@ export function LibraryFilterSelect() {
         <Stack gap="md">
           <Select
             label="Author"
-            placeholder="Search authors..."
             searchable
             clearable
             comboboxProps={{ withinPortal: true }}
@@ -168,12 +167,10 @@ export function LibraryFilterSelect() {
                 }
               }
             }}
-            className="bg-toolbar"
           />
 
           <Select
             label="Series"
-            placeholder="Search series..."
             searchable
             clearable
             comboboxProps={{ withinPortal: true }}
@@ -194,12 +191,10 @@ export function LibraryFilterSelect() {
                 setSeriesId(value);
               }
             }}
-            className="bg-toolbar"
           />
 
           <Select
             label="Collection"
-            placeholder="Search collections..."
             searchable
             clearable
             comboboxProps={{ withinPortal: true }}
@@ -220,7 +215,6 @@ export function LibraryFilterSelect() {
                 setCollectionId(value);
               }
             }}
-            className="bg-toolbar"
           />
 
           {hasActiveFilters && (

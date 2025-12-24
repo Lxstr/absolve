@@ -36,6 +36,8 @@ const CachedView = memo(
         style={{
           // Hide inactive routes from layout while keeping them mounted
           display: isActive ? "block" : "none",
+          height: "100%",
+          overflowY: "auto",
         }}
         aria-hidden={!isActive}
       >
@@ -74,7 +76,7 @@ export function TabCache({ children }: TabCacheProps) {
   // Populate cache synchronously on first visit to ensure it's available for rendering
   if (isTabRoute && currentRoute && children) {
     const previousRoute = previousRouteRef.current;
-    
+
     // Update cache if route changed (navigated to different tab)
     if (previousRoute !== currentRoute) {
       childrenCacheRef.current.set(currentRoute, children);

@@ -91,7 +91,6 @@ export default function SettingsPage() {
   return (
     <Container size="xs">
       <Stack gap="lg">
-        {/* Server Authentication Section */}
         <Card withBorder padding="lg" className="bg-card">
           <Group gap="sm" c="dimmed" mb="md" mt="md" justify="space-between">
             <Group gap="sm">

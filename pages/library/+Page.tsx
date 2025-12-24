@@ -1,5 +1,6 @@
 import { BookCard } from "../../components/book-card/BookCard";
 import { Container, SimpleGrid, Box, Skeleton } from "@mantine/core";
+import { useElementSize } from "@mantine/hooks";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { navigate } from "vike/client/router";
 import { useSession } from "../../utils/session";
@@ -244,58 +245,21 @@ export default function Page() {
   const pageSize = 20;
   const endpoint = `libraries/${LIBRARY_ID}/items`;
   const minCardSize = usePlayerPreferences((s) => s.minCardSize);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [containerWidth, setContainerWidth] = useState<number | null>(null);
-
-  // Measure container width for accurate grid calculation
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const updateWidth = () => {
-      if (containerRef.current) {
-        setContainerWidth(containerRef.current.clientWidth);
-      } else {
-        // Fallback to window width if container not ready
-        setContainerWidth(window.innerWidth);
-      }
-    };
-
-    updateWidth();
-    window.addEventListener("resize", updateWidth);
-
-    // Use ResizeObserver if available for more accurate measurements
-    let resizeObserver: ResizeObserver | null = null;
-    if (containerRef.current && typeof ResizeObserver !== "undefined") {
-      resizeObserver = new ResizeObserver(() => {
-        updateWidth();
-      });
-      resizeObserver.observe(containerRef.current);
-    }
-
-    return () => {
-      window.removeEventListener("resize", updateWidth);
-      if (resizeObserver && containerRef.current) {
-        resizeObserver.unobserve(containerRef.current);
-      }
-    };
-  }, []);
+  const { ref: containerRef, width: containerWidth } = useElementSize();
 
   // Calculate grid columns based on minCardSize and available width
   // Account for padding (md = 16px on each side = 32px total) and gap (md = 16px between cards)
   const gridCols = useMemo(() => {
-    if (containerWidth === null) {
+    if (!containerWidth || containerWidth === 0) {
       // Default fallback while measuring
       return 3;
     }
 
-    // Account for navbar on desktop (150px) and padding
-    const isDesktop = containerWidth >= 768;
-    const navbarWidth = isDesktop ? 150 : 0;
     const padding = 32; // Container padding (16px * 2)
     const gap = 16; // md spacing between cards
 
-    // Calculate usable width
-    const usableWidth = containerWidth - navbarWidth - padding;
+    // Calculate usable width (container width already accounts for navbar)
+    const usableWidth = containerWidth - padding;
 
     // Calculate how many cards fit: (width - gaps) / (cardSize + gap)
     // For n cards: n * cardSize + (n-1) * gap <= usableWidth
