@@ -603,7 +603,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <MantineProvider theme={theme} defaultColorScheme="auto">
         <ModalsProvider>
           <StatusBarConfig />
-          <ScrollRestorer scrollElementRef={mainRef} />
+          {/* <ScrollRestorer scrollElementRef={mainRef} /> */}
           <PullToRefresh scrollElementRef={mainRef} />
           <BackButtonHandler />
           <LoginModal />
