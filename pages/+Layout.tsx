@@ -225,14 +225,14 @@ function HeaderTitle() {
   const currentPageName = getPageName();
 
   return (
-    <Tooltip label={currentPageName}>
-      <Title
-        order={3}
-        className="overflow-hidden text-ellipsis whitespace-nowrap max-w-full line-clamp-1"
-      >
-        {currentPageName}
-      </Title>
-    </Tooltip>
+    // <Tooltip label={currentPageName}>
+    <Title
+      order={3}
+      className="overflow-hidden text-ellipsis whitespace-nowrap max-w-full line-clamp-1"
+    >
+      {currentPageName}
+    </Title>
+    // </Tooltip>
   );
 }
 

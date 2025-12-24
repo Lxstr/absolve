@@ -190,3 +190,97 @@ export function getNextChapterTime(
   // Already in last chapter or not found
   return null;
 }
+
+/**
+ * Helper function to add timeout to a promise
+ */
+function withTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  errorMessage: string
+): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error(errorMessage)), timeoutMs)
+    ),
+  ]);
+}
+
+/**
+ * Unified function to play/pause a book or start a new listening session.
+ * 
+ * If the book is the currently playing book, it will toggle play/pause.
+ * If the book is different, it will start a new listening session.
+ * 
+ * @param bookId - The ID of the book to play
+ * @param bookInfo - Optional book information (title, author, coverUrl, chapters)
+ * @returns Promise that resolves when the operation completes
+ */
+export async function playBook(
+  bookId: string,
+  bookInfo?: {
+    title?: string;
+    author?: string;
+    coverUrl?: string;
+    chapters?: Array<{ title: string; start: number; end: number }>;
+  }
+): Promise<void> {
+  if (!bookId) {
+    console.warn("[playBook] Cannot play: missing bookId");
+    return;
+  }
+
+  const state = usePlayer.getState();
+  const isCurrentlyPlaying = state.book?.id === bookId && state.isPlaying;
+
+  try {
+    const { AbsAudioPlayer } = await import("../plugins/capacitor");
+
+    if (isCurrentlyPlaying) {
+      // If this is the currently playing book, just toggle play/pause
+      await AbsAudioPlayer.playPause();
+    } else {
+      // Start a new listening session for this book
+      // Add timeout to prevent hanging if server doesn't respond (30 seconds)
+      const result = await withTimeout(
+        AbsAudioPlayer.prepareLibraryItem({
+          libraryItemId: bookId,
+          playWhenReady: true,
+          playbackRate: state.playbackRate || 1,
+        }),
+        30000, // 30 second timeout
+        "Server request timed out. Please check your connection and try again."
+      );
+
+      if (result?.error) {
+        console.error("[playBook] Failed to prepare playback:", result.error);
+        usePlayer.getState().setPlaying(false);
+        usePlayer.getState().setLoading(false);
+        throw new Error(result.error);
+      }
+
+      // Update player state with book information
+      const { setBook, setChapters, setLoading } = usePlayer.getState();
+      setBook({
+        id: bookId,
+        title: bookInfo?.title || "Unknown",
+        author: bookInfo?.author,
+        coverUrl: bookInfo?.coverUrl,
+      });
+
+      // Set chapters if available
+      if (bookInfo?.chapters) {
+        setChapters(bookInfo.chapters);
+      }
+
+      // Set loading state - PlayerManager will clear this when playback starts
+      setLoading(true);
+    }
+  } catch (error) {
+    console.error("[playBook] Error playing book:", error);
+    usePlayer.getState().setPlaying(false);
+    usePlayer.getState().setLoading(false);
+    throw error;
+  }
+}

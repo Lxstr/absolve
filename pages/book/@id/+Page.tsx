@@ -23,13 +23,12 @@ import { usePageContext } from "vike-react/usePageContext";
 import DOMPurify from "dompurify";
 import { Icon } from "@iconify/react";
 import { useState, useEffect, useRef } from "react";
-import { AbsAudioPlayer } from "../../../plugins/capacitor";
 import {
   useSession,
   useAuthModal,
   useHasHydrated,
 } from "../../../utils/session";
-import { usePlayer } from "../../../utils/player";
+import { usePlayer, playBook } from "../../../utils/player";
 import { CoverModal } from "../../../components/CoverModal";
 import { useImageUrl } from "../../../utils/imageUrl";
 
@@ -134,10 +133,6 @@ export default function Page() {
   // Global player state - use individual selectors to avoid re-renders on unrelated changes
   const playerBookId = usePlayer((state) => state.book?.id);
   const isGlobalPlaying = usePlayer((state) => state.isPlaying);
-  const setPlaying = usePlayer((state) => state.setPlaying);
-  const setBook = usePlayer((state) => state.setBook);
-  const setChapters = usePlayer((state) => state.setChapters);
-  const setPlayerLoading = usePlayer((state) => state.setLoading);
 
   // Only show as playing if THIS book is the one playing
   const isPlaying = isGlobalPlaying && playerBookId === bookId;
@@ -210,6 +205,18 @@ export default function Page() {
     setIsCoverLoading(true);
   }, [bookId]);
 
+  // Clear loading state when playback actually starts
+  useEffect(() => {
+    if (isPlaying && isLoadingPlayback) {
+      // Playback has started, clear the loading state
+      if (playbackTimeoutRef.current) {
+        clearTimeout(playbackTimeoutRef.current);
+        playbackTimeoutRef.current = null;
+      }
+      setIsLoadingPlayback(false);
+    }
+  }, [isPlaying, isLoadingPlayback]);
+
   // Token is automatically persisted by Zustand store to localStorage under "absolve-session"
   // The Capacitor plugin reads from there, so no manual sync needed
 
@@ -262,20 +269,28 @@ export default function Page() {
       return;
     }
 
+    const state = usePlayer.getState();
+    const isCurrentlyPlaying = state.book?.id === bookId && state.isPlaying;
+
     setIsLoadingPlayback(true);
 
     // Safety timeout - stop loading after 10 seconds if nothing happens
     playbackTimeoutRef.current = setTimeout(() => {
       console.warn("Playback loading timeout - stopping spinner");
       setIsLoadingPlayback(false);
-      setPlayerLoading(false);
+      usePlayer.getState().setLoading(false);
       playbackTimeoutRef.current = null;
     }, 10000);
 
     try {
-      if (isPlaying) {
-        // Pause is immediate, so we can stop loading right away
-        await AbsAudioPlayer.playPause();
+      // If currently playing, pause is immediate, so we can stop loading right away
+      if (isCurrentlyPlaying) {
+        await playBook(bookId, {
+          title: book?.title,
+          author: book?.author,
+          coverUrl: book?.coverUrl,
+          chapters: book?.chapters,
+        });
         if (playbackTimeoutRef.current) {
           clearTimeout(playbackTimeoutRef.current);
           playbackTimeoutRef.current = null;
@@ -283,35 +298,12 @@ export default function Page() {
         setIsLoadingPlayback(false);
       } else {
         // Start playback - loading will stop when onPlayingUpdate fires with value: true
-        const result = await AbsAudioPlayer.prepareLibraryItem({
-          libraryItemId: bookId,
-          playWhenReady: true,
-          playbackRate: 1,
+        await playBook(bookId, {
+          title: book?.title,
+          author: book?.author,
+          coverUrl: book?.coverUrl,
+          chapters: book?.chapters,
         });
-        if (result?.error) {
-          if (playbackTimeoutRef.current) {
-            clearTimeout(playbackTimeoutRef.current);
-            playbackTimeoutRef.current = null;
-          }
-          console.error("Failed to prepare playback:", result.error);
-          setPlaying(false);
-          setIsLoadingPlayback(false);
-          setPlayerLoading(false);
-        } else {
-          // Set book in global player for mini player display
-          setBook({
-            id: bookId,
-            title: book?.title || "Unknown",
-            author: book?.author,
-            coverUrl: book?.coverUrl,
-          });
-          // Set chapters if available
-          if (book?.chapters) {
-            setChapters(book.chapters);
-          }
-          setPlayerLoading(true);
-          // Miniplayer will show automatically via PlayerManager event listeners
-        }
         // If successful, keep loading until onPlayingUpdate fires
         // Timeout will be cleared in the listener when playback starts
       }
@@ -321,8 +313,9 @@ export default function Page() {
         playbackTimeoutRef.current = null;
       }
       console.error("Error playing audio:", error);
-      setPlaying(false);
       setIsLoadingPlayback(false);
+      usePlayer.getState().setPlaying(false);
+      usePlayer.getState().setLoading(false);
     }
   };
 
@@ -566,7 +559,7 @@ export default function Page() {
                       variant="transparent"
                       size="md"
                       onClick={handlePlayPause}
-                      // disabled={isLoadingPlayback}
+                      disabled={isLoadingPlayback}
                       leftSection={
                         isLoadingPlayback ? (
                           <Loader

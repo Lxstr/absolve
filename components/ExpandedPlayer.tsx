@@ -21,6 +21,7 @@ import {
   getProgress,
   getPreviousChapterTime,
   getNextChapterTime,
+  playBook,
 } from "../utils/player";
 import { usePlayerPreferences, SKIP_VALUES } from "../utils/preferences";
 import { useState, useMemo, useEffect, useRef } from "react";
@@ -129,7 +130,13 @@ export function ExpandedPlayer() {
   const remaining = duration - currentTime;
 
   const handlePlayPause = async () => {
-    await AbsAudioPlayer.playPause();
+    if (!book?.id) return;
+    await playBook(book.id, {
+      title: book.title,
+      author: book.author,
+      coverUrl: book.coverUrl,
+      chapters: chapters,
+    });
   };
 
   const handleSeek = async (value: number) => {

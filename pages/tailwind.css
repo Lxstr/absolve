@@ -18,6 +18,7 @@
   :root {
     --mini-player-height: 60px;
     font-size: var(--app-font-size, 16px);
+    --mantine-color-disabled: unset !important;
   }
 
   @media (max-width: 767px) {

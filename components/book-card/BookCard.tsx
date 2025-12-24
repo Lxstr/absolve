@@ -2,7 +2,7 @@ import { Card, Image, Text, Skeleton, Menu, ActionIcon } from "@mantine/core";
 import { useState, useRef, useEffect } from "react";
 import type { Book, LibraryItemExpanded } from "../../utils/types";
 import { usePlayerPreferences } from "../../utils/preferences";
-import { usePlayer } from "../../utils/player";
+import { usePlayer, playBook } from "../../utils/player";
 import { Icon } from "@iconify/react";
 import { useSession } from "../../utils/session";
 import { api } from "../../utils/http";
@@ -142,7 +142,6 @@ export function BookCard({
   const { id, title, author, coverUrl, updatedAt } = book || {};
   const { showTitle, showAuthor } = usePlayerPreferences();
   const { token } = useSession();
-  const setPlayerBook = usePlayer((state) => state.setBook);
   const queryClient = useQueryClient();
   const [internalMenuOpened, setInternalMenuOpened] = useState(false);
   const [isMouseHovered, setIsMouseHovered] = useState(false);
@@ -271,25 +270,17 @@ export function BookCard({
     if (!id || !token) return;
     setMenuOpened(false);
     try {
-      const { AbsAudioPlayer } = await import("../../plugins/capacitor");
-      const result = await AbsAudioPlayer.prepareLibraryItem({
-        libraryItemId: id,
-        playWhenReady: true,
-        playbackRate: 1,
+      await playBook(id, {
+        title: title || "Unknown",
+        author,
+        coverUrl,
       });
-      if (!result?.error) {
-        // Set book in player - miniplayer will show automatically
-        setPlayerBook({
-          id,
-          title: title || "Unknown",
-          author,
-          coverUrl,
-        });
-        // Navigate to book page
-        navigate(`/book/${id}`);
-      }
     } catch (error) {
-      console.error("Failed to play book:", error);
+      showNotification({
+        title: "Failed to play book",
+        message: getErrorMessage(error),
+        color: "red",
+      });
     }
   };
 
@@ -359,14 +350,12 @@ export function BookCard({
           return false;
         },
       });
-
       showNotification({
         title: "Marked as finished",
         message: undefined,
         color: "green",
       });
     } catch (error) {
-      console.error("Failed to mark as finished:", error);
       showNotification({
         title: "Failed to update progress",
         message: getErrorMessage(error),

@@ -9,7 +9,7 @@ import {
   Loader,
 } from "@mantine/core";
 import { Icon } from "@iconify/react";
-import { usePlayer, getProgress } from "../utils/player";
+import { usePlayer, getProgress, playBook } from "../utils/player";
 import { usePlayerPreferences } from "../utils/preferences";
 import { useImageUrl } from "../utils/imageUrl";
 import { useMemo } from "react";
@@ -42,8 +42,12 @@ export function MiniPlayer() {
 
   const handlePlayPause = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    const { AbsAudioPlayer } = await import("../plugins/capacitor");
-    await AbsAudioPlayer.playPause();
+    if (!book?.id) return;
+    await playBook(book.id, {
+      title: book.title,
+      author: book.author,
+      coverUrl: book.coverUrl,
+    });
   };
 
   const handleSkipBackward = async (e: React.MouseEvent) => {
