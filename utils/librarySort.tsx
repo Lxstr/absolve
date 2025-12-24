@@ -1,12 +1,18 @@
 // Library sort state store (transient UI state)
 import { create } from "zustand";
 
-export type SortField = "addedAt" | "title" | "author" | "publishedYear";
+export type SortField =
+  | "addedAt"
+  | "fileModified"
+  | "title"
+  | "author"
+  | "publishedYear";
 export type SortDirection = "asc" | "desc";
 
 // Map user-friendly field names to API format (JavaScript object notation)
 export const SORT_FIELD_MAP: Record<SortField, string> = {
   addedAt: "addedAt",
+  fileModified: "mtimeMs",
   title: "media.metadata.title",
   author: "media.metadata.authorName",
   publishedYear: "media.metadata.publishedYear",

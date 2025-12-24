@@ -8,6 +8,7 @@ export function LibrarySortButton() {
 
   const sortOptions = [
     { value: "addedAt" as const, label: "Date Added" },
+    { value: "fileModified" as const, label: "File Modified" },
     { value: "title" as const, label: "Title" },
     { value: "author" as const, label: "Author" },
     { value: "publishedYear" as const, label: "Year Published" },
