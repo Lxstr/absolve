@@ -32,7 +32,8 @@ import {
 } from "react";
 import { Tab } from "../components/Tab";
 import { LoginModal } from "../components/LoginModal";
-import { Player } from "../components/Player";
+import { MiniPlayer } from "../components/MiniPlayer";
+import { ExpandedPlayer } from "../components/ExpandedPlayer";
 import { PlayerManager } from "../components/PlayerManager";
 import { BackButtonHandler } from "../components/BackButtonHandler";
 import { PullToRefresh } from "../components/PullToRefresh";
@@ -660,7 +661,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   <TabCache>{children}</TabCache>
                 </AppShell.Main>
                 <Notifications position="top-right" />
-                <Player />
+                <MiniPlayer />
+                <ExpandedPlayer />
               </div>
             </div>
             <AppShell.Footer hiddenFrom="sm" withBorder className="bg-toolbar!">
