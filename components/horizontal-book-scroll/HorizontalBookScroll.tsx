@@ -751,7 +751,13 @@ export default function HorizontalBookScroll({
               key={book.id}
               maxHeight={minCardSize}
               book={book}
-              onClick={() => navigate(`/book/${book.id}`)}
+              onClick={() =>
+                navigate(
+                  book.isCollapsedSeries
+                    ? `/series/${book.id}`
+                    : `/book/${book.id}`,
+                )
+              }
               menuOpened={openMenuId === book.id}
               onMenuChange={(opened) => {
                 setOpenMenuId(opened ? book.id : null);

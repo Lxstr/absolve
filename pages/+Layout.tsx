@@ -166,45 +166,68 @@ const navLinks = [
 function HeaderTitle() {
   const pageContext = usePageContext();
   const { urlPathname, routeParams } = pageContext;
-  const bookId = routeParams?.id;
+  const itemId = routeParams?.id;
   const isBookPage = urlPathname.startsWith("/book/");
+  const isSeriesPage = urlPathname.startsWith("/series/");
 
   const queryClient = useQueryClient();
 
-  // Read book title from cache only - don't fetch, let the book page handle that
+  // Read item title from cache only - don't fetch, let the page handle that
   // Use a state to force re-render when cache updates
-  const [bookTitle, setBookTitle] = useState<string | undefined>(undefined);
+  const [itemTitle, setItemTitle] = useState<string | undefined>(undefined);
 
   useEffect(() => {
-    if (!isBookPage || !bookId) {
-      setBookTitle(undefined);
+    if ((!isBookPage && !isSeriesPage) || !itemId) {
+      setItemTitle(undefined);
       return;
     }
 
     // Check cache immediately
-    const cached = queryClient.getQueryData<{ title: string }>(
-      queryKeys.book(bookId),
-    );
-    if (cached?.title) {
-      setBookTitle(cached.title);
+    if (isBookPage) {
+      const cached = queryClient.getQueryData<{ title: string }>(
+        queryKeys.book(itemId),
+      );
+      if (cached?.title) {
+        setItemTitle(cached.title);
+      }
+    } else if (isSeriesPage) {
+      const cached = queryClient.getQueryData<{ name: string }>(
+        ["absplayer", "series", itemId],
+      );
+      if (cached?.name) {
+        setItemTitle(cached.name);
+      }
     }
 
     // Subscribe to cache changes
     const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
-      if (
-        event.query.queryKey[0] === "absplayer" &&
-        event.query.queryKey[1] === "book" &&
-        event.query.queryKey[2] === bookId
-      ) {
-        const data = event.query.state.data as { title?: string } | undefined;
-        if (data?.title) {
-          setBookTitle(data.title);
+      if (isBookPage) {
+        if (
+          event.query.queryKey[0] === "absplayer" &&
+          event.query.queryKey[1] === "book" &&
+          event.query.queryKey[2] === itemId
+        ) {
+          const data = event.query.state.data as { title?: string } | undefined;
+          if (data?.title) {
+            setItemTitle(data.title);
+          }
+        }
+      } else if (isSeriesPage) {
+        if (
+          event.query.queryKey[0] === "absplayer" &&
+          event.query.queryKey[1] === "series" &&
+          event.query.queryKey[2] === itemId
+        ) {
+          const data = event.query.state.data as { name?: string } | undefined;
+          if (data?.name) {
+            setItemTitle(data.name);
+          }
         }
       }
     });
 
     return () => unsubscribe();
-  }, [isBookPage, bookId, queryClient]);
+  }, [isBookPage, isSeriesPage, itemId, queryClient]);
 
   // Get current page name from pathname
   const getPageName = () => {
@@ -215,7 +238,11 @@ function HeaderTitle() {
     if (matchingLink) return matchingLink.label;
     if (isBookPage) {
       // Return book title if available, otherwise fallback to "Book"
-      return bookTitle || "Book";
+      return itemTitle || "Book";
+    }
+    if (isSeriesPage) {
+      // Return series title if available, otherwise fallback to "Series"
+      return itemTitle || "Series";
     }
     // Fallback: capitalize first letter of pathname
     const pathSegment = urlPathname.split("/").filter(Boolean)[0];
@@ -288,6 +315,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     usePlayerPreferences();
   const { urlPathname } = usePageContext();
   const isBookPage = urlPathname.startsWith("/book/");
+  const isSeriesPage = urlPathname.startsWith("/series/");
   const mainRef = useRef<HTMLElement | null>(null);
   const lastScrollY = useRef(0);
   const headerScrollOffset = useRef(0);
@@ -499,7 +527,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 justify="space-between"
               >
                 <Group wrap="nowrap" gap="sm" style={{ flex: 1, minWidth: 0 }}>
-                  {isBookPage && (
+                  {(isBookPage || isSeriesPage) && (
                     <ActionIcon
                       variant="transparent"
                       color="gray"

@@ -82,7 +82,13 @@ export function VerticalBookGrid({
           <BookCard
             key={book.id}
             book={book}
-            onClick={() => navigate(`/book/${book.id}`)}
+            onClick={() =>
+              navigate(
+                book.isCollapsedSeries
+                  ? `/series/${book.id}`
+                  : `/book/${book.id}`,
+              )
+            }
             menuOpened={openMenuId === book.id}
             onMenuChange={(opened) => {
               onMenuChange(opened, book.id);
