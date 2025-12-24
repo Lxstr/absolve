@@ -97,7 +97,7 @@ export function MiniPlayer() {
 
           <Group gap="sm" wrap="nowrap" px="xs">
             {isLoading ? (
-              <Loader size="sm" px="xs" />
+              <Loader size="sm" px="lg" />
             ) : (
               <>
                 {/* Skip Backward (if enabled) */}
