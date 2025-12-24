@@ -4,8 +4,9 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { navigate } from "vike/client/router";
 import { useSession } from "../../utils/session";
 import { usePullToRefresh } from "../../utils/pullToRefresh";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { Book } from "../../utils/types";
+import { useLibrarySort } from "../../utils/librarySort";
 
 const LIBRARY_ID = "9535b62f-0c2f-429b-8cc6-fe4160c91281";
 
@@ -157,12 +158,11 @@ async function fetchBooks({
 export default function Page() {
   const { token, username } = useSession();
   const queryClient = useQueryClient();
+  const { sortField, sortDesc } = useLibrarySort();
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const observerTargetRef = useRef<HTMLDivElement>(null);
   const pageSize = 20;
   const endpoint = `libraries/${LIBRARY_ID}/items`;
-  const sortField = "addedAt";
-  const sortDesc = 1;
 
   // Listen for pull-to-refresh and invalidate book-related queries
   usePullToRefresh([
@@ -178,7 +178,12 @@ export default function Page() {
     isFetchingNextPage,
     isLoading,
     error: booksError,
-  } = useInfiniteQuery({
+  } = useInfiniteQuery<{
+    books: Book[];
+    total: number;
+    nextPage: number | null;
+    etag?: string;
+  }>({
     queryKey: queryKeys.books(
       username,
       endpoint,
@@ -244,7 +249,8 @@ export default function Page() {
   });
 
   // Flatten all pages into a single array of books
-  const books = data?.pages.flatMap((page) => page.books) ?? [];
+  const books =
+    data?.pages.flatMap((page: { books: Book[] }) => page.books) ?? [];
 
   // Intersection Observer for infinite scroll
   useEffect(() => {
@@ -292,7 +298,11 @@ export default function Page() {
       {isLoading && books.length === 0 ? (
         <SimpleGrid cols={{ base: 2, sm: 3, md: 4, lg: 5, xl: 6 }} spacing="md">
           {Array.from({ length: 12 }, (_, i) => (
-            <Skeleton key={i} height={200} radius="md" />
+            <Skeleton
+              key={`loading-skeleton-${Date.now()}-${i}`}
+              height={200}
+              radius="md"
+            />
           ))}
         </SimpleGrid>
       ) : (
@@ -321,7 +331,11 @@ export default function Page() {
                 />
                 {isFetchingNextPage &&
                   Array.from({ length: 6 }, (_, i) => (
-                    <Skeleton key={`skeleton-${i}`} height={200} radius="md" />
+                    <Skeleton
+                      key={`next-page-skeleton-${Date.now()}-${i}`}
+                      height={200}
+                      radius="md"
+                    />
                   ))}
               </>
             )}
